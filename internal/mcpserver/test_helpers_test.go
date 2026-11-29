@@ -10,7 +10,6 @@ import (
 
 func requireRealServer(t *testing.T) (string, string) {
 	t.Helper()
-	testedition.Require(t, "internal/mcpserver")
 	if testing.Short() {
 		t.Skip("skipping integration test in short mode")
 	}

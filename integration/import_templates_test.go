@@ -7,7 +7,7 @@ import (
 )
 
 func TestImportTemplates_CRUD(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Uses Bazaar/Library catalogue creation, categories or version-management fixtures. Operator-defined template launch is covered separately.")
 	t.Parallel()
 	c := userClient(t)
 
@@ -169,7 +169,7 @@ func TestImportTemplates_CRUD(t *testing.T) {
 }
 
 func TestTemplateCategories_List(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Uses Bazaar/Library catalogue creation, categories or version-management fixtures. Operator-defined template launch is covered separately.")
 	t.Parallel()
 	c := userClient(t)
 

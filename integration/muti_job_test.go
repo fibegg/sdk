@@ -7,7 +7,7 @@ import (
 )
 
 func TestMutiJob_SpecConfig(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Requires Task job mode or Task trigger configuration.")
 	t.Parallel()
 	c := userClient(t)
 

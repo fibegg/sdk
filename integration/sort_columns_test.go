@@ -10,7 +10,6 @@ import (
 // TestSortColumns_AllSupportedColumns verifies every documented sort column
 // produces results sorted correctly for both asc and desc directions.
 func TestSortColumns_AllSupportedColumns(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := contractClient(t)
 
@@ -21,7 +20,7 @@ func TestSortColumns_AllSupportedColumns(t *testing.T) {
 		_ = seedSecret(t, c, "sortB")
 	}
 
-	runEdition(t, "agents created_at_asc", func(t *testing.T) {
+	t.Run("agents created_at_asc", func(t *testing.T) {
 		t.Parallel()
 		r, err := c.Agents.List(ctx(), &fibe.AgentListParams{Sort: "created_at_asc", PerPage: 50})
 		requireNoError(t, err)
@@ -34,7 +33,7 @@ func TestSortColumns_AllSupportedColumns(t *testing.T) {
 		requireSortedByTime(t, "agents created_at_asc", times, true)
 	})
 
-	runEdition(t, "agents created_at_desc", func(t *testing.T) {
+	t.Run("agents created_at_desc", func(t *testing.T) {
 		t.Parallel()
 		r, err := c.Agents.List(ctx(), &fibe.AgentListParams{Sort: "created_at_desc", PerPage: 50})
 		requireNoError(t, err)
@@ -47,7 +46,7 @@ func TestSortColumns_AllSupportedColumns(t *testing.T) {
 		requireSortedByTime(t, "agents created_at_desc", times, false)
 	})
 
-	runEdition(t, "specs created_at_asc", func(t *testing.T) {
+	t.Run("specs created_at_asc", func(t *testing.T) {
 		t.Parallel()
 		r, err := c.Specs.List(ctx(), &fibe.SpecListParams{Sort: "created_at_asc", PerPage: 50})
 		requireNoError(t, err)
@@ -60,7 +59,7 @@ func TestSortColumns_AllSupportedColumns(t *testing.T) {
 		requireSortedByTime(t, "specs created_at_asc", times, true)
 	})
 
-	runEdition(t, "repositories created_at_desc", func(t *testing.T) {
+	t.Run("repositories created_at_desc", func(t *testing.T) {
 		t.Parallel()
 		r, err := c.Repositories.List(ctx(), &fibe.RepositoryListParams{Sort: "created_at_desc", PerPage: 50})
 		requireNoError(t, err)
@@ -71,7 +70,7 @@ func TestSortColumns_AllSupportedColumns(t *testing.T) {
 		requireSortedByTime(t, "repositories created_at_desc", times, false)
 	})
 
-	runEdition(t, "hosts created_at_asc", func(t *testing.T) {
+	t.Run("hosts created_at_asc", func(t *testing.T) {
 		t.Parallel()
 		r, err := c.Hosts.List(ctx(), &fibe.HostListParams{Sort: "created_at_asc", PerPage: 50})
 		requireNoError(t, err)
@@ -82,7 +81,8 @@ func TestSortColumns_AllSupportedColumns(t *testing.T) {
 		requireSortedByTime(t, "hosts created_at_asc", times, true)
 	})
 
-	runEdition(t, "secrets created_at_desc", func(t *testing.T) {
+	t.Run("secrets created_at_desc", func(t *testing.T) {
+		requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
 		t.Parallel()
 		r, err := c.Secrets.List(ctx(), &fibe.SecretListParams{Sort: "created_at_desc", PerPage: 50})
 		requireNoError(t, err)
@@ -95,7 +95,7 @@ func TestSortColumns_AllSupportedColumns(t *testing.T) {
 		requireSortedByTime(t, "secrets created_at_desc", times, false)
 	})
 
-	runEdition(t, "api_keys created_at_asc", func(t *testing.T) {
+	t.Run("api_keys created_at_asc", func(t *testing.T) {
 		t.Parallel()
 		r, err := c.APIKeys.List(ctx(), &fibe.APIKeyListParams{Sort: "created_at_asc", PerPage: 50})
 		requireNoError(t, err)
@@ -108,7 +108,8 @@ func TestSortColumns_AllSupportedColumns(t *testing.T) {
 		requireSortedByTime(t, "api_keys created_at_asc", times, true)
 	})
 
-	runEdition(t, "webhooks created_at_asc", func(t *testing.T) {
+	t.Run("webhooks created_at_asc", func(t *testing.T) {
+		requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
 		t.Parallel()
 		r, err := c.WebhookEndpoints.List(ctx(), &fibe.WebhookEndpointListParams{Sort: "created_at_asc", PerPage: 50})
 		requireNoError(t, err)
@@ -121,7 +122,8 @@ func TestSortColumns_AllSupportedColumns(t *testing.T) {
 		requireSortedByTime(t, "webhooks created_at_asc", times, true)
 	})
 
-	runEdition(t, "audit_logs created_at_desc is default", func(t *testing.T) {
+	t.Run("audit_logs created_at_desc is default", func(t *testing.T) {
+		requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
 		t.Parallel()
 		r, err := c.AuditLogs.List(ctx(), &fibe.AuditLogListParams{Sort: "created_at_desc", PerPage: 25})
 		requireNoError(t, err)
@@ -134,7 +136,6 @@ func TestSortColumns_AllSupportedColumns(t *testing.T) {
 }
 
 func TestSortColumns_InvalidSortIsRejected(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 

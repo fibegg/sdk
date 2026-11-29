@@ -1,13 +1,14 @@
 package integration
 
 import (
-	"github.com/fibegg/sdk/internal/testedition"
 	"testing"
+
+	"github.com/fibegg/sdk/internal/testedition"
 )
 
-func requireEdition(t *testing.T) { t.Helper(); testedition.Require(t, "integration") }
-func communityEdition() bool      { return testedition.Current() == testedition.Community }
-func runEdition(t *testing.T, name string, body func(*testing.T)) bool {
+func requireEnterprise(t *testing.T, reason string) {
 	t.Helper()
-	return testedition.Run(t, "integration", name, body)
+	testedition.RequireEnterprise(t, reason)
 }
+
+func communityEdition() bool { return testedition.Current() == testedition.Community }

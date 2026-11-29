@@ -75,9 +75,6 @@ func ToolsDocsCheck() error {
 }
 
 func IntegrationTest() error {
-	if err := sh.RunV("go", "run", "./scripts/test-edition", "--edition", testEdition(), "--json"); err != nil {
-		return err
-	}
 	return runIntegrationTests(nil)
 }
 
@@ -100,15 +97,9 @@ func runIntegrationTests(env map[string]string) error {
 		"-count=1", "-timeout", "600s", "-parallel", "8")
 }
 
-// IntegrationList evaluates the same reviewed selection without API or Host access.
+// IntegrationList uses Go's offline top-level test listing. Edition guards run only during execution.
 func IntegrationList() error {
-	return sh.RunV("go", "run", "./scripts/test-edition", "--edition", testEdition(), "--list")
-}
-func testEdition() string {
-	if value := os.Getenv(testedition.Environment); value != "" {
-		return value
-	}
-	return testedition.Full
+	return sh.RunV("go", "test", "-tags=integration", "-list", "^Test", "./integration/...", "./internal/mcpserver/...")
 }
 
 // ChatE2E runs provider chat runtime E2E tests.

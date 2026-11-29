@@ -15,7 +15,6 @@ import (
 
 	"github.com/fibegg/sdk/fibe"
 	"github.com/fibegg/sdk/internal/resourceschema"
-	"github.com/fibegg/sdk/internal/testedition"
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"
@@ -431,16 +430,10 @@ func TestMCPEditionToolAndResourceMappings(t *testing.T) {
 	require.Equal(t, editionExpectedOmissions(t).Resources, hidden)
 }
 
-// The declarations identify shared cases, but their tool calls and arguments
-// live in Go fixtures. Keep this small cross-reference checked against them.
 func TestMCPEditionKeepsSharedOperations(t *testing.T) {
 	api := newEditionTestAPI(t, 200, fixtureManifest(t, "community"), false)
 	s := newEditionTestServer(t, api.server.URL, "auto", "full")
 	manifest := s.sessionManifest(context.Background())
-	inventory, err := testedition.Load()
-	require.NoError(t, err)
-	shared, err := inventory.Select(testedition.Community, "internal/mcpserver", "")
-	require.NoError(t, err)
 	check := func(name string, args map[string]any) {
 		tool, ok := s.dispatcher.lookup(name)
 		require.True(t, ok, name)
@@ -457,49 +450,24 @@ func TestMCPEditionKeepsSharedOperations(t *testing.T) {
 		require.True(t, ok, "%s %s", resource, operation)
 		check("fibe_resource_mutate", map[string]any{"resource": resource, "operation": operation})
 	}
-	for _, entry := range shared {
-		test, name, _ := strings.Cut(entry.Name, "/")
-		switch test {
-		case "TestCLIParity_GetTools":
-			resource("get", strings.TrimSuffix(name, "_not_found"))
-		case "TestCLIParity_ListTools":
-			if res, ok := strings.CutPrefix(name, "fibe_resource_list_"); ok {
-				resource("list", res)
-			} else {
-				tool := name[:strings.LastIndexByte(name, '_')]
-				check(tool, nil)
-			}
-		case "TestE2EMCPTools":
-			if name == "fibe_resource_list" {
-				resource("list", "playgrounds")
-			} else {
-				check(name, nil)
-			}
-		case "TestMCPEditionLiveSurface":
-			check("fibe_status", nil)
-			resource("list", "agents")
-		case "TestPlaygroundActionDispatchesToActionEndpoint":
-			check("fibe_playgrounds_action", nil)
-		case "TestResourceDeleteDispatchesWithIDOrName":
-			mutation("agent", "create")
-			resource("delete", "agent")
-		case "TestResourceGetDispatchesWithIDOrName":
-			mutation("agent", "create")
-			resource("get", "agent")
-		case "TestResourceListDispatchesToResourceService":
-			resource("list", "agent")
-		case "TestResourceMutateDispatchesCreateAndUpdate":
-			mutation("agent", "create")
-			mutation("agent", "update")
-		case "TestResourceMutateDispatchesScopedActions":
-			res, op, ok := strings.Cut(name, ".")
-			require.True(t, ok, entry.Name)
-			mutation(res, op)
-		default:
-			t.Errorf("review the Community operations exercised by %s", entry.Name)
-		}
+	for _, name := range []string{"fibe_doctor", "fibe_find_github_repos", "fibe_local_playgrounds_info", "fibe_monitor_list", "fibe_playgrounds_action", "fibe_playgrounds_debug", "fibe_playgrounds_logs", "fibe_repo_status_check", "fibe_schema", "fibe_status", "fibe_update_name"} {
+		check(name, nil)
 	}
-	t.Logf("checked %d declared shared live MCP cases offline", len(shared))
+	for _, name := range []string{"agent", "agents", "hosts", "playgrounds", "repositories", "specs"} {
+		resource("get", name)
+	}
+	for _, name := range []string{"agent", "agents", "api-keys", "hosts", "playgrounds", "repositories", "specs"} {
+		resource("list", name)
+	}
+	resource("delete", "agent")
+	mutation("agent", "create")
+	mutation("agent", "restart_chat")
+	mutation("agent", "update")
+	mutation("host", "autoconnect_token")
+	mutation("host", "generate_ssh_key")
+	mutation("host", "test_connection")
+	mutation("repository", "attach")
+	mutation("repository", "sync")
 }
 
 func TestMCPEditionHTTPStartupAndDomain(t *testing.T) {

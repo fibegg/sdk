@@ -315,7 +315,11 @@ func TestResourceMutateDispatchesScopedActions(t *testing.T) {
 	}
 
 	for _, tc := range cases {
-		runEdition(t, tc.resource+"."+tc.operation, func(t *testing.T) {
+		t.Run(tc.resource+"."+tc.operation, func(t *testing.T) {
+			switch tc.resource + "." + tc.operation {
+			case "repository.mirror", "template.fork", "template.source_refresh", "template.source_set", "template.upgrade_specs", "template_version.toggle_public", "task.trigger", "task.rerun", "webhook.test":
+				requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
+			}
 			_, err := srv.dispatcher.dispatch(context.Background(), "fibe_resource_mutate", map[string]any{
 				"resource":  tc.resource,
 				"operation": tc.operation,

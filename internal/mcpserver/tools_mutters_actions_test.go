@@ -12,6 +12,7 @@ import (
 )
 
 func TestMutterToolCreatesAgentMutter(t *testing.T) {
+	requireEnterprise(t, "Library Artefacts, feedbacks, mutters and memories are Enterprise-only, including Agent-attached forms; their implementation, routes and library_records storage are absent from Community.")
 	apiKey, domain := requireRealServer(t)
 
 	srv := New(Config{APIKey: apiKey, Domain: domain, ToolSet: "core"})
@@ -105,6 +106,7 @@ func TestMuttersGetSchemaRequiresAgentID(t *testing.T) {
 }
 
 func TestMuttersGetUsesAgentIDAndFilters(t *testing.T) {
+	requireEnterprise(t, "Library Artefacts, feedbacks, mutters and memories are Enterprise-only, including Agent-attached forms; their implementation, routes and library_records storage are absent from Community.")
 	apiKey, domain := requireRealServer(t)
 
 	srv := New(Config{APIKey: apiKey, Domain: domain, ToolSet: "core"})

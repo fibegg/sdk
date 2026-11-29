@@ -16,7 +16,6 @@ import (
 //  4. Verify compose reflects the spec
 //  5. Clean up
 func TestE2E_SpecToPlayground(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 
@@ -85,7 +84,7 @@ func TestE2E_SpecToPlayground(t *testing.T) {
 // TestE2E_AgentArtefactRoundtrip creates an agent, uploads multiple artefacts with
 // different content types, lists/filters them, downloads one, verifies content matches.
 func TestE2E_AgentArtefactRoundtrip(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Library Artefacts, feedbacks, mutters and memories are Enterprise-only, including Agent-attached forms; their implementation, routes and library_records storage are absent from Community.")
 	t.Parallel()
 	c := userClient(t)
 
@@ -144,7 +143,7 @@ func TestE2E_AgentArtefactRoundtrip(t *testing.T) {
 
 // TestE2E_SecretRotation verifies full secret lifecycle: create, read, update value, re-read, delete.
 func TestE2E_SecretRotation(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Uses Secret Vault fixtures, resources or scopes.")
 	t.Parallel()
 	c := userClient(t)
 

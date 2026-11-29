@@ -1,18 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Enumeration is offline and must precede wrapper, bootstrap and Host prerequisites.
-if [ "${1:-}" = "--edition-list" ]; then
-  shift
-  exec go run ./scripts/test-edition --edition "${FIBE_TEST_EDITION:-full}" --list "$@"
-fi
-if [ "${1:-}" = "--edition-evaluate" ]; then
-  shift
-  exec go run ./scripts/test-edition --edition "${FIBE_TEST_EDITION:-full}" --json "$@"
-fi
 case "${FIBE_TEST_EDITION:-full}" in
   full|enterprise|community) ;;
   *) echo "unknown FIBE_TEST_EDITION: use full, enterprise or community" >&2; exit 2 ;;
+esac
+
+# Retired census flags must not enter the live fixture wrapper.
+case "${1:-}" in
+  --edition-list|--edition-evaluate)
+    echo "Use go test -list '^Test' ./integration ./internal/mcpserver for offline test names." >&2
+    exit 2
+    ;;
 esac
 
 export E2E_RUN_ID="${E2E_RUN_ID:-$(date -u +%Y%m%d%H%M%S)-$$}"

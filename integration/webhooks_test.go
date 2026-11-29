@@ -8,7 +8,7 @@ import (
 )
 
 func TestWebhookEndpoints_CRUD(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Requires Enterprise Audit Logs, Secret Vault, ENV packs, Tasks or outgoing webhooks, as named by this suite.")
 	t.Parallel()
 	c := userClient(t)
 	server, _ := newWebhookCaptureServer(t)
@@ -148,7 +148,7 @@ func TestWebhookEndpoints_CRUD(t *testing.T) {
 }
 
 func TestWebhookToolFilters_Validation(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Requires Enterprise Audit Logs, Secret Vault, ENV packs, Tasks or outgoing webhooks, as named by this suite.")
 	t.Parallel()
 	c := userClient(t)
 	for _, tc := range []struct {

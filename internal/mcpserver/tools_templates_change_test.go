@@ -17,6 +17,7 @@ func TestE2E_TemplatesChangeFlow(t *testing.T) {
 		t.Skip("skipping integration test in short mode")
 	}
 
+	requireEnterprise(t, "Uses Bazaar/Library catalogue and template-change fixtures.")
 	apiKey, domain := requireRealServer(t)
 
 	srv := New(Config{APIKey: apiKey, Domain: domain, ToolSet: "full", Yolo: true})

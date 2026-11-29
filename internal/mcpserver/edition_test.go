@@ -9,17 +9,14 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	listing, err := testedition.Prepare("internal/mcpserver", true)
-	if err != nil {
+	if _, err := testedition.Mode(os.Getenv(testedition.Environment)); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	if listing && testedition.Current() != testedition.Full {
-		os.Exit(0)
-	}
 	os.Exit(m.Run())
 }
-func runEdition(t *testing.T, name string, body func(*testing.T)) bool {
+
+func requireEnterprise(t *testing.T, reason string) {
 	t.Helper()
-	return testedition.Run(t, "internal/mcpserver", name, body)
+	testedition.RequireEnterprise(t, reason)
 }
