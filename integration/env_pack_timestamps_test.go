@@ -9,7 +9,7 @@ import (
 )
 
 func TestEnvPacks_AndJobEnvDecodeTimestamps(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Requires Enterprise Env Packs and Job ENV.")
 	scoped := createScopedKey(t, userClient(t), uniqueName("env-timestamps-key"),
 		[]string{"env_packs:manage", "job_env:manage"})
 	testContext, cancel := ctxTimeout(30 * time.Second)

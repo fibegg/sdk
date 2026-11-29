@@ -36,7 +36,6 @@ func rtru163SpecWriteClient(t *testing.T, owner *fibe.Client) *fibe.Client {
 
 // from fibe-community/crates/fibe-compose-core/src/parser.rs:337 parses_minimal_valid_compose
 func TestRtru163_ParsesMinimalValidCompose(t *testing.T) {
-	requireEdition(t)
 	client := rtru163SpecWriteClient(t, userClient(t))
 	ctx, cancel := ctxTimeout(20 * time.Second)
 	defer cancel()
@@ -60,7 +59,6 @@ func TestRtru163_ParsesMinimalValidCompose(t *testing.T) {
 
 // from fibe-community/crates/fibe-compose-core/src/parser.rs:369 passes_image_and_build_to_compose
 func TestRtru163_PassesImageAndBuildToCompose(t *testing.T) {
-	requireEdition(t)
 	client := rtru163SpecWriteClient(t, userClient(t))
 	ctx, cancel := ctxTimeout(20 * time.Second)
 	defer cancel()

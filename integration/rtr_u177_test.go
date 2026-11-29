@@ -13,10 +13,13 @@ import (
 )
 
 func TestRtru177TemplateSearch(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Requires customer Template publication and bearer catalogue search.")
 
 	// from fibe-enterprise/crates/fibe-bazaar/src/spec_template_http.rs:200 bearer_text_search_ranks_the_best_match_before_truncating_ten_results
 	t.Run("bearer_text_search_ranks_the_best_match_before_truncating_ten_results", func(t *testing.T) {
+		if !envBool("FIBE_INTEGRATION") && !envBool("FIBE_E2E_BOOTSTRAP") && !envBool("SDK_E2E_BOOTSTRAP") {
+			t.Skip("FIBE_INTEGRATION=1 is required for live integration tests")
+		}
 		if os.Getenv("FIBE_ADMIN_API_KEY") == "" {
 			t.Fatal("template ranking requires the administrator API key fixture")
 		}

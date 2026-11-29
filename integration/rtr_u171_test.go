@@ -9,10 +9,8 @@ import (
 )
 
 func TestRtru171SpecValidation(t *testing.T) {
-	requireEdition(t)
-
 	// from fibe-community/crates/fibe-specs/src/specs/registry.rs:569 publication_rejects_nul_in_either_metadata_field
-	runEdition(t, "publication_rejects_nul_in_either_metadata_field", func(t *testing.T) {
+	t.Run("publication_rejects_nul_in_either_metadata_field", func(t *testing.T) {
 		c := userClient(t)
 		id := rtru171Spec(t, c)
 		testContext, cancel := ctxTimeout(25 * time.Second)

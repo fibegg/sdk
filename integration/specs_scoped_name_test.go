@@ -9,7 +9,6 @@ import (
 )
 
 func TestSpecs_ScopedNameLookup(t *testing.T) {
-	requireEdition(t)
 	owner := userClient(t)
 	scoped := createScopedKey(t, owner, uniqueName("spec-name-key"),
 		[]string{"specs:read", "specs:write", "specs:delete"})

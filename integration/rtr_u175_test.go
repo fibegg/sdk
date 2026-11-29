@@ -11,8 +11,7 @@ import (
 
 // from fibe-enterprise/crates/fibe-api/src/specs/mounted_files/tests.rs:86 mount_paths_are_container_files
 func TestRtru175MountPathsAreContainerFiles(t *testing.T) {
-	requireEdition(t)
-	runEdition(t, "mount_paths_are_container_files", func(t *testing.T) {
+	t.Run("mount_paths_are_container_files", func(t *testing.T) {
 		client := userClient(t)
 		testContext, cancel := ctxTimeout(30 * time.Second)
 		defer cancel()
