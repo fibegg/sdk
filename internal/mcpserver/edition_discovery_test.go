@@ -3,7 +3,6 @@ package mcpserver
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -74,6 +73,9 @@ func newEditionTestServer(t *testing.T, domain, mode, tools string) *Server {
 	templates := &cobra.Command{Use: "templates", Short: "Templates"}
 	templates.AddCommand(&cobra.Command{Use: "search", Run: func(*cobra.Command, []string) { t.Error("unavailable command was invoked") }})
 	cfg.CobraRoot.AddCommand(templates)
+	tasks := &cobra.Command{Use: "tasks"}
+	tasks.AddCommand(&cobra.Command{Use: "trigger", Run: func(*cobra.Command, []string) { t.Error("unavailable command was invoked") }})
+	cfg.CobraRoot.AddCommand(tasks)
 	server := New(cfg)
 	require.NoError(t, server.RegisterAll())
 	server.baseCli = server.buildBaseClient()
@@ -275,6 +277,8 @@ func TestMCPEditionDiscovery(t *testing.T) {
 				require.Equal(t, communityNotice, structured.Edition)
 				require.Contains(t, structured.Schema, "agent")
 				require.NotContains(t, structured.Schema, "edition")
+				require.NotContains(t, string(structured.Schema["task"]), `"trigger"`)
+				require.Contains(t, string(structured.Schema["playground"]), `"create"`)
 				agentList := editionDispatch(t, auto, "fibe_schema", map[string]any{"resource": "agent", "operation": "list"})
 				structured.Schema = nil
 				require.NoError(t, json.Unmarshal([]byte(agentList), &structured))
@@ -311,6 +315,10 @@ func TestMCPEditionDiscovery(t *testing.T) {
 func testCommunityRefusals(t *testing.T, s *Server) {
 	t.Helper()
 	listTemplates := map[string]any{"resource": "templates"}
+	triggerTask := map[string]any{
+		"resource": "task", "operation": "trigger",
+		"payload": map[string]any{"spec_id_or_name": 1, "host_id_or_name": 1, "name": "fixture"},
+	}
 	step := func(tool string, args map[string]any) map[string]any {
 		return map[string]any{"tool": tool, "args": args}
 	}
@@ -325,6 +333,11 @@ func testCommunityRefusals(t *testing.T, s *Server) {
 		{"fibe_resource_get", map[string]any{"resource": "secrets", "id_or_key": "example"}, "secret get"},
 		{"fibe_resource_delete", map[string]any{"resource": "memory", "id": 1}, "memory delete"},
 		{"fibe_resource_mutate", map[string]any{"resource": "webhook", "operation": "create", "payload": map[string]any{}}, "webhook create"},
+		{"fibe_resource_mutate", triggerTask, "task trigger"},
+		{"fibe_call", step("fibe_resource_mutate", triggerTask), "task trigger"},
+		{"fibe_schema", map[string]any{"resource": "task", "operation": "trigger"}, "task trigger"},
+		{"fibe_help", map[string]any{"path": "tasks trigger"}, "tasks trigger"},
+		{"fibe_run", map[string]any{"args": []any{"tasks", "trigger", "--spec", "1", "--host", "1"}}, "tasks trigger"},
 		{"fibe_run", map[string]any{"args": []any{"templates", "search"}}, "templates search"},
 		{"fibe_pipeline", map[string]any{"steps": []any{step("fibe_status", nil), step("fibe_resource_list", listTemplates)}}, "template list"},
 		{"fibe_schema", map[string]any{"resource": "template", "operation": "list"}, "template list"},
@@ -532,9 +545,8 @@ func (m *routeManifest) absentOperationRoutes(routes operationRoutes) string {
 	var out []string
 	for _, clause := range strings.Fields(string(routes)) {
 		for _, id := range strings.Split(clause, "+") {
-			route := operationRoute(id)
-			if route.path != "" && !m.paths[route] {
-				out = append(out, fmt.Sprintf("%s %s", route.method, route.path))
+			if reason := m.missingOperationRequirement(id); reason != "" {
+				out = append(out, reason)
 			}
 		}
 	}

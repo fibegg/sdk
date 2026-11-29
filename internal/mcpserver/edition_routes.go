@@ -64,7 +64,7 @@ func (m *routeManifest) offers(routes operationRoutes) bool {
 	for _, clause := range strings.Fields(string(routes)) {
 		present := true
 		for _, id := range strings.Split(clause, "+") {
-			if route := operationRoute(id); route.path != "" && !m.paths[route] {
+			if m.missingOperationRequirement(id) != "" {
 				present = false
 				break
 			}
@@ -74,6 +74,18 @@ func (m *routeManifest) offers(routes operationRoutes) bool {
 		}
 	}
 	return false
+}
+
+func (m *routeManifest) missingOperationRequirement(id string) string {
+	// Trigger uses the ordinary Playground creation route, but its Task
+	// semantics require a job-mode Spec.
+	if id == taskTriggerOperation && m.Edition == "community" {
+		return "requires Enterprise job-mode Specs"
+	}
+	if route := operationRoute(id); route.path != "" && !m.paths[route] {
+		return route.method + " " + route.path
+	}
+	return ""
 }
 
 type unavailableOperation string
@@ -92,6 +104,7 @@ func unavailable(operation string) error {
 }
 
 const (
+	taskTriggerOperation   = "TaskService.Trigger"
 	templatePatchPreview   = "ImportTemplateService.PatchPreview"
 	templatePatchApply     = "ImportTemplateService.PatchCreate"
 	templateSwitchPreview  = "SpecService.PreviewTemplateVersionSwitchByIdentifier"
@@ -142,7 +155,7 @@ var restRouteOverrides = map[string]string{
 	"SecretService.List":                                      "GET:/api/secrets",
 	"SecretService.GetByIdentifier":                           "GET:/api/secrets/{id}",
 	"SpecService.List":                                        "GET:/api/specs",
-	"TaskService.Trigger":                                     "POST:/api/playgrounds",
+	taskTriggerOperation:                                      "POST:/api/playgrounds",
 	"TaskService.RerunWithParamsByIdentifier":                 "POST:/api/playgrounds/{id}/rerun",
 	"TaskService.List":                                        "GET:/api/playgrounds",
 	"TemplateCategoryService.List":                            "GET:/api/template_categories",

@@ -118,7 +118,7 @@ var mutationRoutes = map[string]operationRoutes{
 	"spec.create":                    "SpecService.Create",
 	"spec.update":                    "SpecService.UpdateByIdentifier",
 	"task.rerun":                     "TaskService.RerunWithParamsByIdentifier",
-	"task.trigger":                   "TaskService.Trigger",
+	"task.trigger":                   taskTriggerOperation,
 	"template.change":                templateChangeRoutes,
 	"template.create":                "ImportTemplateService.Create",
 	"template.fork":                  "ImportTemplateService.ForkByIdentifier",
