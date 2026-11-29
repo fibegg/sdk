@@ -7,7 +7,7 @@ import (
 )
 
 func TestTemplateVersions_Lifecycle(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Uses Bazaar/Library catalogue creation, categories or version-management fixtures. Operator-defined template launch is covered separately.")
 	t.Parallel()
 	c := userClient(t)
 

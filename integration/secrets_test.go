@@ -7,7 +7,7 @@ import (
 )
 
 func TestSecrets_CRUD(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Requires Enterprise Audit Logs, Secret Vault, ENV packs, Tasks or outgoing webhooks, as named by this suite.")
 	t.Parallel()
 	c := userClient(t)
 
@@ -101,7 +101,7 @@ func TestSecrets_CRUD(t *testing.T) {
 }
 
 func TestSecrets_ScopeIsolation(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Requires Enterprise Audit Logs, Secret Vault, ENV packs, Tasks or outgoing webhooks, as named by this suite.")
 	t.Parallel()
 	c := userClient(t)
 
@@ -148,7 +148,7 @@ func TestSecrets_ScopeIsolation(t *testing.T) {
 }
 
 func TestSecrets_ValidationErrors(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Requires Enterprise Audit Logs, Secret Vault, ENV packs, Tasks or outgoing webhooks, as named by this suite.")
 	t.Parallel()
 	c := userClient(t)
 

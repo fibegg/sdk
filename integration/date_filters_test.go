@@ -9,7 +9,6 @@ import (
 
 // TestDateFilters_CoverageMatrix exercises date filters across list endpoints.
 func TestDateFilters_CoverageMatrix(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 
@@ -101,7 +100,11 @@ func TestDateFilters_CoverageMatrix(t *testing.T) {
 
 	for _, tc := range cases {
 		tc := tc
-		runEdition(t, tc.name, func(t *testing.T) {
+		t.Run(tc.name, func(t *testing.T) {
+			switch tc.name {
+			case "secrets", "audit_logs":
+				requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
+			}
 			t.Parallel()
 			tc.run(t, past, future)
 		})
@@ -110,7 +113,7 @@ func TestDateFilters_CoverageMatrix(t *testing.T) {
 
 // TestDateFilters_RangeBehavior verifies the after/before range intersects correctly.
 func TestDateFilters_RangeBehavior(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Uses Secret Vault fixtures, resources or scopes.")
 	t.Parallel()
 	c := userClient(t)
 

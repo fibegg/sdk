@@ -8,18 +8,17 @@ import (
 
 // Migrated from: 10-scope-enforcement.spec.js
 func TestScopeEnforcement_ReadOnlyKey(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 	readOnly := createScopedKey(t, c, "readonly-enforcement", []string{"hosts:read"})
 
-	runEdition(t, "can list hosts", func(t *testing.T) {
+	t.Run("can list hosts", func(t *testing.T) {
 		t.Parallel()
 		_, err := readOnly.Hosts.List(ctx(), nil)
 		requireNoError(t, err)
 	})
 
-	runEdition(t, "denied write to hosts", func(t *testing.T) {
+	t.Run("denied write to hosts", func(t *testing.T) {
 		t.Parallel()
 		_, err := readOnly.Hosts.Create(ctx(), &fibe.HostCreateParams{
 			Name: "nope", Host: "1.2.3.4", Port: 22, User: "root", SSHPrivateKey: "key",
@@ -27,7 +26,7 @@ func TestScopeEnforcement_ReadOnlyKey(t *testing.T) {
 		requireAPIError(t, err, fibe.ErrCodeForbidden, 403)
 	})
 
-	runEdition(t, "denied access to other resource types", func(t *testing.T) {
+	t.Run("denied access to other resource types", func(t *testing.T) {
 		endpoints := []struct {
 			name string
 			fn   func() error
@@ -41,7 +40,11 @@ func TestScopeEnforcement_ReadOnlyKey(t *testing.T) {
 
 		for _, ep := range endpoints {
 			ep := ep
-			runEdition(t, ep.name, func(t *testing.T) {
+			t.Run(ep.name, func(t *testing.T) {
+				switch ep.name {
+				case "templates":
+					requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
+				}
 				t.Parallel()
 				requireAPIError(t, ep.fn(), fibe.ErrCodeForbidden, 403)
 			})
@@ -51,7 +54,6 @@ func TestScopeEnforcement_ReadOnlyKey(t *testing.T) {
 
 // Migrated from: 10-scope-enforcement.spec.js
 func TestScopeEnforcement_AdminWildcardKey(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := superAdminClient(t)
 	wildcard := createScopedKey(t, c, "wildcard-enforcement", []string{"*"})
@@ -74,7 +76,11 @@ func TestScopeEnforcement_AdminWildcardKey(t *testing.T) {
 
 	for _, ep := range endpoints {
 		ep := ep
-		runEdition(t, ep.name+" accessible with wildcard", func(t *testing.T) {
+		t.Run(ep.name+" accessible with wildcard", func(t *testing.T) {
+			switch ep.name {
+			case "templates", "secrets", "webhooks", "audit_logs":
+				requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
+			}
 			t.Parallel()
 			requireNoError(t, ep.fn())
 		})
@@ -83,7 +89,6 @@ func TestScopeEnforcement_AdminWildcardKey(t *testing.T) {
 
 // Migrated from: 10-scope-enforcement.spec.js
 func TestScopeEnforcement_InvalidScopes(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 
@@ -120,7 +125,7 @@ func TestScopeEnforcement_InvalidScopes(t *testing.T) {
 }
 
 func TestScopeEnforcement_AgentSubResources(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Library Artefacts, feedbacks, mutters and memories are Enterprise-only, including Agent-attached forms; their implementation, routes and library_records storage are absent from Community.")
 	c := userClient(t)
 
 	agent, err := c.Agents.Create(ctx(), &fibe.AgentCreateParams{
@@ -144,7 +149,6 @@ func TestScopeEnforcement_AgentSubResources(t *testing.T) {
 }
 
 func TestScopeEnforcement_GranularScopes(t *testing.T) {
-	requireEdition(t)
 	c := userClient(t)
 
 	agent, err := c.Agents.Create(ctx(), &fibe.AgentCreateParams{

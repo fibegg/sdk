@@ -22,7 +22,7 @@ Set `FIBE_DOMAIN` to the API URL of a disposable test environment and
 | Community | `mage testCommunity` | Shared cases |
 | Enterprise | `mage testEnterprise` | Shared and Enterprise-only cases |
 
-See [test editions](TEST_EDITIONS.md) for offline listings and fixture requirements.
+Enterprise-only tests declare their prerequisite in the Go test. See [test editions](TEST_EDITIONS.md) for offline listing and fixture requirements.
 
 ## Install the CLI
 

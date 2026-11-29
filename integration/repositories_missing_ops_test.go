@@ -7,7 +7,6 @@ import (
 )
 
 func TestRepositories_Attach(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 
@@ -36,7 +35,7 @@ func TestRepositories_Attach(t *testing.T) {
 }
 
 func TestRepositories_Mirror(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Managed Gitea repository, mirror or Gitea credential prerequisite.")
 	t.Parallel()
 	c := userClient(t)
 

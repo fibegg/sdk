@@ -13,7 +13,6 @@ import (
 //  2. page=1, per_page=1 returns at most 1 item and Meta reflects params
 //  3. Meta.Total matches default total (bound check)
 func TestListCoverage_Pagination(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 
@@ -104,7 +103,11 @@ func TestListCoverage_Pagination(t *testing.T) {
 
 	for _, tc := range cases {
 		tc := tc
-		runEdition(t, tc.name, func(t *testing.T) {
+		t.Run(tc.name, func(t *testing.T) {
+			switch tc.name {
+			case "secrets", "templates", "webhooks", "audit_logs":
+				requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
+			}
 			t.Parallel()
 			page, perPage, n, err := tc.call()
 			if err != nil {
@@ -129,7 +132,6 @@ func TestListCoverage_Pagination(t *testing.T) {
 // TestListCoverage_Sorting verifies sort parameter works across list endpoints
 // that support it. It requests both _asc and _desc and verifies ordering.
 func TestListCoverage_Sorting(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 
@@ -185,7 +187,7 @@ func TestListCoverage_Sorting(t *testing.T) {
 		c.Hosts.Delete(ctx(), hostB.ID)
 	})
 
-	runEdition(t, "agents sort name_asc", func(t *testing.T) {
+	t.Run("agents sort name_asc", func(t *testing.T) {
 		t.Parallel()
 		r, err := c.Agents.List(ctx(), &fibe.AgentListParams{Name: agentTag, Sort: "name_asc", PerPage: 50})
 		requireNoError(t, err)
@@ -196,7 +198,7 @@ func TestListCoverage_Sorting(t *testing.T) {
 		requireSortedByStringLocaleAware(t, "agents name_asc", names, true)
 	})
 
-	runEdition(t, "agents sort created_at_desc", func(t *testing.T) {
+	t.Run("agents sort created_at_desc", func(t *testing.T) {
 		t.Parallel()
 		r, err := c.Agents.List(ctx(), &fibe.AgentListParams{Name: agentTag, Sort: "created_at_desc", PerPage: 50})
 		requireNoError(t, err)
@@ -213,7 +215,7 @@ func TestListCoverage_Sorting(t *testing.T) {
 		}
 	})
 
-	runEdition(t, "specs sort name_asc", func(t *testing.T) {
+	t.Run("specs sort name_asc", func(t *testing.T) {
 		t.Parallel()
 		r, err := c.Specs.List(ctx(), &fibe.SpecListParams{Name: specTag, Sort: "name_asc", PerPage: 50})
 		requireNoError(t, err)
@@ -224,7 +226,8 @@ func TestListCoverage_Sorting(t *testing.T) {
 		requireSortedByStringLocaleAware(t, "specs name_asc", names, true)
 	})
 
-	runEdition(t, "secrets sort key_asc", func(t *testing.T) {
+	t.Run("secrets sort key_asc", func(t *testing.T) {
+		requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
 		t.Parallel()
 		r, err := c.Secrets.List(ctx(), &fibe.SecretListParams{Key: secretTag, Sort: "key_asc", PerPage: 50})
 		requireNoError(t, err)
@@ -235,7 +238,8 @@ func TestListCoverage_Sorting(t *testing.T) {
 		requireSortedByStringLocaleAware(t, "secrets key_asc", keys, true)
 	})
 
-	runEdition(t, "repositories sort name_desc", func(t *testing.T) {
+	t.Run("repositories sort name_desc", func(t *testing.T) {
+		requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
 		t.Parallel()
 		r, err := c.Repositories.List(ctx(), &fibe.RepositoryListParams{Name: repositoryTag, Sort: "name_desc", PerPage: 50})
 		requireNoError(t, err)
@@ -246,7 +250,7 @@ func TestListCoverage_Sorting(t *testing.T) {
 		requireSortedByStringLocaleAware(t, "repositories name_desc", names, false)
 	})
 
-	runEdition(t, "hosts sort name_asc", func(t *testing.T) {
+	t.Run("hosts sort name_asc", func(t *testing.T) {
 		t.Parallel()
 		r, err := c.Hosts.List(ctx(), &fibe.HostListParams{Name: hostTag, Sort: "name_asc", PerPage: 50})
 		requireNoError(t, err)
@@ -259,7 +263,6 @@ func TestListCoverage_Sorting(t *testing.T) {
 }
 
 func TestListCoverage_Filtering(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 
@@ -270,7 +273,7 @@ func TestListCoverage_Filtering(t *testing.T) {
 	})
 	requireNoError(t, err)
 
-	runEdition(t, "agents filter by Q matches name substring", func(t *testing.T) {
+	t.Run("agents filter by Q matches name substring", func(t *testing.T) {
 		t.Parallel()
 		q := "filt-needle"
 		r, err := c.Agents.List(ctx(), &fibe.AgentListParams{Q: q, PerPage: 50})
@@ -286,7 +289,7 @@ func TestListCoverage_Filtering(t *testing.T) {
 		}
 	})
 
-	runEdition(t, "agents filter by provider", func(t *testing.T) {
+	t.Run("agents filter by provider", func(t *testing.T) {
 		t.Parallel()
 		_ = seedAgent(t, c, fibe.ProviderGemini)
 		r, err := c.Agents.List(ctx(), &fibe.AgentListParams{Provider: fibe.ProviderGemini, PerPage: 50})
@@ -298,7 +301,8 @@ func TestListCoverage_Filtering(t *testing.T) {
 		}
 	})
 
-	runEdition(t, "specs filter by job_mode=true", func(t *testing.T) {
+	t.Run("specs filter by job_mode=true", func(t *testing.T) {
+		requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
 		t.Parallel()
 		jm := true
 		_ = seedSpec(t, c, func(p *fibe.SpecCreateParams) {
@@ -315,7 +319,8 @@ func TestListCoverage_Filtering(t *testing.T) {
 		}
 	})
 
-	runEdition(t, "specs filter by job_mode=false", func(t *testing.T) {
+	t.Run("specs filter by job_mode=false", func(t *testing.T) {
+		requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
 		t.Parallel()
 		jmf := false
 		r, err := c.Specs.List(ctx(), &fibe.SpecListParams{JobMode: &jmf, PerPage: 50})
@@ -327,7 +332,7 @@ func TestListCoverage_Filtering(t *testing.T) {
 		}
 	})
 
-	runEdition(t, "api_keys filter by label substring", func(t *testing.T) {
+	t.Run("api_keys filter by label substring", func(t *testing.T) {
 		t.Parallel()
 		label := uniqueName("lbl-needle")
 		k, err := c.APIKeys.Create(ctx(), &fibe.APIKeyCreateParams{Label: label, Scopes: []string{"agents:read"}})
@@ -350,7 +355,8 @@ func TestListCoverage_Filtering(t *testing.T) {
 		}
 	})
 
-	runEdition(t, "audit_logs filter by channel=api", func(t *testing.T) {
+	t.Run("audit_logs filter by channel=api", func(t *testing.T) {
+		requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
 		t.Parallel()
 		r, err := c.AuditLogs.List(ctx(), &fibe.AuditLogListParams{Channel: "api", PerPage: 25})
 		requireNoError(t, err)
@@ -361,7 +367,8 @@ func TestListCoverage_Filtering(t *testing.T) {
 		}
 	})
 
-	runEdition(t, "webhooks filter by enabled", func(t *testing.T) {
+	t.Run("webhooks filter by enabled", func(t *testing.T) {
+		requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
 		t.Parallel()
 		f := false
 		r, err := c.WebhookEndpoints.List(ctx(), &fibe.WebhookEndpointListParams{Enabled: &f, PerPage: 25})
@@ -373,7 +380,8 @@ func TestListCoverage_Filtering(t *testing.T) {
 		}
 	})
 
-	runEdition(t, "templates filter by system=true", func(t *testing.T) {
+	t.Run("templates filter by system=true", func(t *testing.T) {
+		requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
 		t.Parallel()
 		tr := true
 		r, err := c.ImportTemplates.List(ctx(), &fibe.ImportTemplateListParams{System: &tr, PerPage: 25})
@@ -388,7 +396,7 @@ func TestListCoverage_Filtering(t *testing.T) {
 
 // TestListCoverage_PaginationBoundaries exercises large page numbers and zero per_page.
 func TestListCoverage_PaginationBoundaries(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Uses Secret Vault fixtures, resources or scopes.")
 	t.Parallel()
 	c := userClient(t)
 

@@ -201,7 +201,11 @@ func TestCLIParity_ListTools(t *testing.T) {
 	}
 
 	for _, tc := range tests {
-		runEdition(t, tc.mcpTool+"_"+tc.cliArgs[0], func(t *testing.T) {
+		t.Run(tc.mcpTool+"_"+tc.cliArgs[0], func(t *testing.T) {
+			switch tc.mcpTool + "_" + tc.cliArgs[0] {
+			case "fibe_resource_list_tasks", "fibe_resource_list_artefacts", "fibe_resource_list_secrets", "fibe_resource_list_webhooks", "fibe_resource_list_templates", "fibe_resource_list_job-env", "fibe_resource_list_audit-logs", "fibe_resource_list_categories", "fibe_templates_search_templates", "fibe_feedbacks_list_feedbacks", "fibe_feedbacks_get_feedbacks", "fibe_mutters_get_mutters":
+				requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
+			}
 			mcpRes, mcpErr := srv.dispatcher.dispatch(context.Background(), tc.mcpTool, tc.mcpArgs)
 			var mcpBytes []byte
 			if mcpErr != nil {
@@ -321,7 +325,11 @@ func TestCLIParity_GetTools(t *testing.T) {
 	resources := []string{"playgrounds", "agents", "hosts", "repositories", "tasks", "artefacts", "specs", "secrets", "webhooks", "templates", "job_envs"}
 
 	for _, res := range resources {
-		runEdition(t, res, func(t *testing.T) {
+		t.Run(res, func(t *testing.T) {
+			switch res {
+			case "repositories", "tasks", "artefacts", "secrets", "webhooks", "templates", "job_envs":
+				requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
+			}
 			idVal, agentID := getParityFixture(t, srv, res)
 
 			mcpRes, err := srv.dispatcher.dispatch(context.Background(), "fibe_resource_get", map[string]any{
@@ -385,7 +393,11 @@ func TestCLIParity_GetTools(t *testing.T) {
 			}
 		})
 
-		runEdition(t, res+"_not_found", func(t *testing.T) {
+		t.Run(res+"_not_found", func(t *testing.T) {
+			switch res {
+			case "tasks", "artefacts", "secrets", "webhooks", "templates", "job_envs":
+				requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
+			}
 			invalidID := 999999999
 
 			_, mcpErr := srv.dispatcher.dispatch(context.Background(), "fibe_resource_get", map[string]any{

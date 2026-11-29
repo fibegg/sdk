@@ -77,7 +77,6 @@ func repositoryWithBranchFixture(t *testing.T, c *fibe.Client) (fibe.Repository,
 }
 
 func TestRepositories_EnvDefaults(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 
@@ -122,7 +121,6 @@ func TestRepositories_EnvDefaults(t *testing.T) {
 }
 
 func TestRepositories_EnvDefaults_NonexistentRepository(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 
@@ -134,7 +132,6 @@ func TestRepositories_EnvDefaults_NonexistentRepository(t *testing.T) {
 }
 
 func TestRepositories_EnvDefaults_ScopeEnforcement(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 
@@ -172,7 +169,7 @@ func TestRepositories_EnvDefaults_ScopeEnforcement(t *testing.T) {
 }
 
 func TestRepositories_EnvDefaults_IDOR(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Requires a distinct second Player; Community has one administrator Player.")
 	t.Parallel()
 	c := userClient(t)
 	userB := userBClient(t)

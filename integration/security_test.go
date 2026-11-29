@@ -13,7 +13,6 @@ import (
 
 // Migrated from: 14-security-injection.spec.js
 func TestSecurity_SQLInjection(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 
@@ -24,7 +23,7 @@ func TestSecurity_SQLInjection(t *testing.T) {
 		"1; DELETE FROM playgrounds",
 	}
 
-	runEdition(t, "agent name SQL injection", func(t *testing.T) {
+	t.Run("agent name SQL injection", func(t *testing.T) {
 		t.Parallel()
 		for _, payload := range injections {
 			agent, err := c.Agents.Create(ctx(), &fibe.AgentCreateParams{
@@ -49,7 +48,8 @@ func TestSecurity_SQLInjection(t *testing.T) {
 		}
 	})
 
-	runEdition(t, "secret key SQL injection", func(t *testing.T) {
+	t.Run("secret key SQL injection", func(t *testing.T) {
+		requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
 		t.Parallel()
 		for _, payload := range injections {
 			s, err := c.Secrets.Create(ctx(), &fibe.SecretCreateParams{
@@ -70,7 +70,7 @@ func TestSecurity_SQLInjection(t *testing.T) {
 		}
 	})
 
-	runEdition(t, "search param injection", func(t *testing.T) {
+	t.Run("search param injection", func(t *testing.T) {
 		t.Parallel()
 		result, err := c.Monitor.List(ctx(), &fibe.MonitorListParams{Q: "' OR '1'='1"})
 		if err != nil {
@@ -84,7 +84,6 @@ func TestSecurity_SQLInjection(t *testing.T) {
 
 // Migrated from: 14-security-injection.spec.js
 func TestSecurity_XSS(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 
@@ -122,7 +121,6 @@ func TestSecurity_XSS(t *testing.T) {
 
 // Migrated from: 45-security-idor.spec.js
 func TestSecurity_IDOR(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 
@@ -140,7 +138,11 @@ func TestSecurity_IDOR(t *testing.T) {
 
 	for _, r := range resources {
 		r := r
-		runEdition(t, r.name+" returns 404 for nonexistent ID", func(t *testing.T) {
+		t.Run(r.name+" returns 404 for nonexistent ID", func(t *testing.T) {
+			switch r.name {
+			case "secret", "webhook":
+				requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
+			}
 			t.Parallel()
 			err := r.fn(999999999)
 			requireAPIError(t, err, fibe.ErrCodeNotFound, 404)
@@ -150,7 +152,7 @@ func TestSecurity_IDOR(t *testing.T) {
 
 // Migrated from: 21-owasp-security.spec.js
 func TestSecurity_OWASP_BrokenAccessControl(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Uses Secret Vault fixtures, resources or scopes.")
 	t.Parallel()
 	c := userClient(t)
 
@@ -169,11 +171,10 @@ func TestSecurity_OWASP_BrokenAccessControl(t *testing.T) {
 
 // Migrated from: 21-owasp-security.spec.js
 func TestSecurity_OWASP_CryptographicFailures(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 
-	runEdition(t, "API key token not exposed in list", func(t *testing.T) {
+	t.Run("API key token not exposed in list", func(t *testing.T) {
 		t.Parallel()
 		keys, err := c.APIKeys.List(ctx(), nil)
 		requireNoError(t, err)
@@ -185,7 +186,8 @@ func TestSecurity_OWASP_CryptographicFailures(t *testing.T) {
 		}
 	})
 
-	runEdition(t, "secret value not in list", func(t *testing.T) {
+	t.Run("secret value not in list", func(t *testing.T) {
+		requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
 		t.Parallel()
 		s, err := c.Secrets.Create(ctx(), &fibe.SecretCreateParams{
 			Key: uniqueName("CRYPTO_TEST"), Value: "super-secret",
@@ -205,7 +207,6 @@ func TestSecurity_OWASP_CryptographicFailures(t *testing.T) {
 }
 
 func TestSecurity_AuthHardening(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 
@@ -265,7 +266,6 @@ func TestSecurity_AuthHardening(t *testing.T) {
 }
 
 func TestSecurity_RateLimitHeaders(t *testing.T) {
-	requireEdition(t)
 	c := userClient(t)
 	apiKey := os.Getenv("FIBE_API_KEY")
 	if apiKey == "" {

@@ -5,7 +5,6 @@ import (
 )
 
 func TestClient_Ping(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 
@@ -26,11 +25,10 @@ func TestClient_Ping(t *testing.T) {
 }
 
 func TestStatus_Get(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 
-	runEdition(t, "status returns resource summary", func(t *testing.T) {
+	t.Run("status returns resource summary", func(t *testing.T) {
 		t.Parallel()
 		s, err := c.Status.Get(ctx())
 		requireNoError(t, err)
@@ -56,7 +54,8 @@ func TestStatus_Get(t *testing.T) {
 		}
 	})
 
-	runEdition(t, "status counts update after creating a secret", func(t *testing.T) {
+	t.Run("status counts update after creating a secret", func(t *testing.T) {
+		requireEnterprise(t, "Ordinary resource summaries are core; the secret-count child requires Secret Vault.")
 		t.Parallel()
 		s := seedSecret(t, c, "status-count")
 		after, err := c.Status.Get(ctx())
@@ -71,7 +70,6 @@ func TestStatus_Get(t *testing.T) {
 }
 
 func TestClient_LastRequestID(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 

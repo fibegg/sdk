@@ -7,7 +7,7 @@ import (
 )
 
 func TestFeedbacks_CRUD(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Library Artefacts, feedbacks, mutters and memories are Enterprise-only, including Agent-attached forms; their implementation, routes and library_records storage are absent from Community.")
 	t.Parallel()
 	c := userClient(t)
 
@@ -111,7 +111,7 @@ func TestFeedbacks_CRUD(t *testing.T) {
 }
 
 func TestMutters_Read(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Library Artefacts, feedbacks, mutters and memories are Enterprise-only, including Agent-attached forms; their implementation, routes and library_records storage are absent from Community.")
 	t.Parallel()
 	c := userClient(t)
 

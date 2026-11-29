@@ -55,7 +55,6 @@ func parseResourceID(t *testing.T, jsonOutput string) int64 {
 }
 
 func TestCLI_E2E_Commands(t *testing.T) {
-	requireEdition(t)
 	userClient(t) // Ensure server is up and env vars are set
 
 	tests := []struct {
@@ -126,7 +125,11 @@ func TestCLI_E2E_Commands(t *testing.T) {
 
 	for _, tc := range tests {
 		tc := tc
-		runEdition(t, tc.name, func(t *testing.T) {
+		t.Run(tc.name, func(t *testing.T) {
+			switch tc.name {
+			case "secrets", "webhooks", "job-env", "templates":
+				requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
+			}
 			t.Parallel()
 
 			out, err := runCompiledCLI(t, tc.resource, tc.createCmdName)
@@ -165,12 +168,11 @@ func TestCLI_E2E_Commands(t *testing.T) {
 
 // Complex resources that need specific dependencies
 func TestCLI_E2E_ComplexCommands(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 	specID, hostID := setupPlaygroundDeps(t, c)
 
-	runEdition(t, "playgrounds", func(t *testing.T) {
+	t.Run("playgrounds", func(t *testing.T) {
 		t.Parallel()
 
 		out, err := runCompiledCLI(t, "playgrounds", "create")
@@ -199,7 +201,7 @@ func TestCLI_E2E_ComplexCommands(t *testing.T) {
 		require.NoError(t, err)
 	})
 
-	runEdition(t, "specs", func(t *testing.T) {
+	t.Run("specs", func(t *testing.T) {
 		t.Parallel()
 
 		out, err := runCompiledCLI(t, "specs", "create")
@@ -230,7 +232,8 @@ func TestCLI_E2E_ComplexCommands(t *testing.T) {
 		require.NoError(t, err)
 	})
 
-	runEdition(t, "repositories", func(t *testing.T) {
+	t.Run("repositories", func(t *testing.T) {
+		requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
 		t.Parallel()
 
 		out, err := runCompiledCLI(t, "repositories", "create")
@@ -249,7 +252,7 @@ func TestCLI_E2E_ComplexCommands(t *testing.T) {
 		require.NoError(t, err)
 	})
 
-	runEdition(t, "agents", func(t *testing.T) {
+	t.Run("agents", func(t *testing.T) {
 		t.Parallel()
 
 		out, err := runCompiledCLI(t, "agents", "create")
@@ -270,7 +273,8 @@ func TestCLI_E2E_ComplexCommands(t *testing.T) {
 		_, err = runCompiledCLI(t, "agents", "list")
 		require.NoError(t, err)
 
-		runEdition(t, "mutters", func(t *testing.T) {
+		t.Run("mutters", func(t *testing.T) {
+			requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
 			out, err = runCompiledCLI(t, "mutters", "create", strconv.FormatInt(id, 10))
 			require.Error(t, err)
 			assert.True(t, strings.Contains(out, "required field 'type' not set") || strings.Contains(out, "required"), "expected type error: %s", out)
@@ -303,7 +307,8 @@ func TestCLI_E2E_ComplexCommands(t *testing.T) {
 		require.NoError(t, err)
 	})
 
-	runEdition(t, "artefacts", func(t *testing.T) {
+	t.Run("artefacts", func(t *testing.T) {
+		requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
 		t.Parallel()
 		agentName := uniqueName("cli-e2e-artefact-agent")
 		out, err := runCompiledCLI(t, "agents", "create", "--name", agentName, "--provider", "gemini")
@@ -327,7 +332,8 @@ func TestCLI_E2E_ComplexCommands(t *testing.T) {
 		runCompiledCLI(t, "agents", "delete", strconv.FormatInt(agentID, 10))
 	})
 
-	runEdition(t, "templates_versions", func(t *testing.T) {
+	t.Run("templates_versions", func(t *testing.T) {
+		requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
 		t.Parallel()
 		tmplName := uniqueName("cli-e2e-tmpl-ver")
 		out, err := runCompiledCLI(t, "templates", "create", "--name", tmplName, "--body", "version: '3'")
@@ -346,7 +352,8 @@ func TestCLI_E2E_ComplexCommands(t *testing.T) {
 		runCompiledCLI(t, "templates", "delete", strconv.FormatInt(tmplID, 10))
 	})
 
-	runEdition(t, "tasks", func(t *testing.T) {
+	t.Run("tasks", func(t *testing.T) {
+		requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
 		t.Parallel()
 		psName := uniqueName("cli-e2e-job")
 		tmpFile := filepath.Join(t.TempDir(), "job.json")
@@ -382,7 +389,8 @@ func TestCLI_E2E_ComplexCommands(t *testing.T) {
 		runCompiledCLI(t, "specs", "delete", strconv.FormatInt(psID, 10))
 	})
 
-	runEdition(t, "gitea_repos", func(t *testing.T) {
+	t.Run("gitea_repos", func(t *testing.T) {
+		requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
 		t.Parallel()
 		repoName := uniqueName("cli-e2e-gitea")
 		out, err := runCompiledCLI(t, "gitea-repos", "create", "--name", repoName, "--private")
@@ -392,13 +400,13 @@ func TestCLI_E2E_ComplexCommands(t *testing.T) {
 		require.NoError(t, err, "failed to create gitea repo: %s", out)
 	})
 
-	runEdition(t, "monitor", func(t *testing.T) {
+	t.Run("monitor", func(t *testing.T) {
 		t.Parallel()
 		out, err := runCompiledCLI(t, "monitor", "list", "--per-page", "1")
 		require.NoError(t, err, "failed to list monitor: %s", out)
 	})
 
-	runEdition(t, "misc_commands", func(t *testing.T) {
+	t.Run("misc_commands", func(t *testing.T) {
 		t.Parallel()
 
 		out, err := runCompiledCLI(t, "status")

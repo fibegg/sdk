@@ -7,7 +7,7 @@ import (
 )
 
 func TestRepositories_CRUD(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Managed Gitea repository, mirror or Gitea credential prerequisite.")
 	t.Parallel()
 	c := userClient(t)
 

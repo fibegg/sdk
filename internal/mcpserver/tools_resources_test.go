@@ -157,6 +157,7 @@ func TestResourceDeleteDispatchesWithIDOrName(t *testing.T) {
 }
 
 func TestResourceListDispatchesNewConsolidatedResources(t *testing.T) {
+	requireEnterprise(t, "Library Artefacts, feedbacks, mutters and memories are Enterprise-only, including Agent-attached forms; their implementation, routes and library_records storage are absent from Community.")
 	apiKey, domain := requireRealServer(t)
 
 	srv := New(Config{APIKey: apiKey, Domain: domain, ToolSet: "core"})
@@ -170,7 +171,7 @@ func TestResourceListDispatchesNewConsolidatedResources(t *testing.T) {
 		{"resource": "webhook_delivery", "params": map[string]any{"webhook_id": 9}},
 	}
 	for _, args := range cases {
-		runEdition(t, args["resource"].(string), func(t *testing.T) {
+		t.Run(args["resource"].(string), func(t *testing.T) {
 			_, err := srv.dispatcher.dispatch(context.Background(), "fibe_resource_list", args)
 			if err != nil && !strings.Contains(err.Error(), "404") && !strings.Contains(err.Error(), "status") {
 				t.Fatalf("dispatch %#v failed with non-HTTP error: %v", args, err)
@@ -180,6 +181,7 @@ func TestResourceListDispatchesNewConsolidatedResources(t *testing.T) {
 }
 
 func TestResourceGetDispatchesArtefactAndAttachment(t *testing.T) {
+	requireEnterprise(t, "Library Artefacts, feedbacks, mutters and memories are Enterprise-only, including Agent-attached forms; their implementation, routes and library_records storage are absent from Community.")
 	apiKey, domain := requireRealServer(t)
 
 	srv := New(Config{APIKey: apiKey, Domain: domain, ToolSet: "core"})
@@ -254,6 +256,7 @@ func TestResourceGetDispatchesArtefactAndAttachment(t *testing.T) {
 }
 
 func TestResourceDeleteDispatchesTemplateVersionAndSource(t *testing.T) {
+	requireEnterprise(t, "Deletes catalogue template versions and sources.")
 	apiKey, domain := requireRealServer(t)
 
 	srv := New(Config{APIKey: apiKey, Domain: domain, ToolSet: "core", Yolo: true})

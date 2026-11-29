@@ -23,7 +23,6 @@ func registryCredentialID(raw any) (string, bool) {
 }
 
 func TestAgents_FullLifecycle(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 
@@ -101,7 +100,7 @@ func TestAgents_FullLifecycle(t *testing.T) {
 
 // Migrated from: 22-artefacts.spec.js (listing only: upload requires multipart)
 func TestArtefacts_List(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Library Artefacts, feedbacks, mutters and memories are Enterprise-only, including Agent-attached forms; their implementation, routes and library_records storage are absent from Community.")
 	t.Parallel()
 	c := userClient(t)
 
@@ -134,7 +133,6 @@ func TestArtefacts_List(t *testing.T) {
 }
 
 func TestSpecRegistryCredentials(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 

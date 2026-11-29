@@ -8,7 +8,7 @@ import (
 )
 
 func TestWebhooks_EventTypes(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Requires Enterprise Audit Logs, Secret Vault, ENV packs, Tasks or outgoing webhooks, as named by this suite.")
 	t.Parallel()
 	c := userClient(t)
 
@@ -38,7 +38,7 @@ func TestWebhooks_EventTypes(t *testing.T) {
 }
 
 func TestWebhooks_DeliveryHistory(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Requires Enterprise Audit Logs, Secret Vault, ENV packs, Tasks or outgoing webhooks, as named by this suite.")
 	t.Parallel()
 	c := userClient(t)
 	server, requests := newWebhookCaptureServer(t)
@@ -116,7 +116,7 @@ func TestWebhooks_DeliveryHistory(t *testing.T) {
 }
 
 func TestWebhooks_SecretHandling(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Requires Enterprise Audit Logs, Secret Vault, ENV packs, Tasks or outgoing webhooks, as named by this suite.")
 	t.Parallel()
 	c := userClient(t)
 

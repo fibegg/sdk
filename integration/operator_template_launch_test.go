@@ -12,7 +12,6 @@ import (
 // This case proves API admission and immutable origin binding; runtime deployment
 // remains covered by the ordinary Playground lifecycle tests.
 func TestOperatorTemplate_LaunchPinnedVersion(t *testing.T) {
-	requireEdition(t)
 	fixtureID := func(name string) int64 {
 		t.Helper()
 		value := os.Getenv(name)

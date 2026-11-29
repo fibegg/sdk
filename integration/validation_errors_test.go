@@ -10,7 +10,6 @@ import (
 // TestValidation_EmptyRequiredFields verifies each create endpoint rejects
 // missing required fields with a structured 422/400.
 func TestValidation_EmptyRequiredFields(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 
@@ -66,7 +65,11 @@ func TestValidation_EmptyRequiredFields(t *testing.T) {
 
 	for _, tc := range cases {
 		tc := tc
-		runEdition(t, tc.name, func(t *testing.T) {
+		t.Run(tc.name, func(t *testing.T) {
+			switch tc.name {
+			case "secret empty key", "secret empty value", "webhook empty url", "webhook empty events":
+				requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
+			}
 			t.Parallel()
 			err := tc.run()
 			if err == nil {
@@ -85,7 +88,6 @@ func TestValidation_EmptyRequiredFields(t *testing.T) {
 
 // TestValidation_NotFoundIDs verifies 404 behavior across Get/Update/Delete operations.
 func TestValidation_NotFoundIDs(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 	bogus := int64(999999999)
@@ -114,7 +116,11 @@ func TestValidation_NotFoundIDs(t *testing.T) {
 
 	for _, tc := range cases {
 		tc := tc
-		runEdition(t, tc.name, func(t *testing.T) {
+		t.Run(tc.name, func(t *testing.T) {
+			switch tc.name {
+			case "secret get", "webhook get", "template get", "webhook test":
+				requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
+			}
 			t.Parallel()
 			err := tc.run()
 			if err == nil {
@@ -136,7 +142,7 @@ func TestValidation_NotFoundIDs(t *testing.T) {
 
 // TestValidation_SecretKeyFormat verifies secret key conventions.
 func TestValidation_SecretKeyFormat(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Uses Secret Vault fixtures, resources or scopes.")
 	t.Parallel()
 	c := userClient(t)
 
@@ -178,7 +184,6 @@ func TestValidation_SecretKeyFormat(t *testing.T) {
 
 // TestValidation_ErrorPayloadStructure verifies error responses include RequestID, Code, Message.
 func TestValidation_ErrorPayloadStructure(t *testing.T) {
-	requireEdition(t)
 	t.Parallel()
 	c := userClient(t)
 

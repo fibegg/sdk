@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"net/http"
@@ -28,15 +29,12 @@ const (
 )
 
 func TestMain(m *testing.M) {
-	listing, err := testedition.Prepare("integration", false)
-	if err != nil {
+	if _, err := testedition.Mode(os.Getenv(testedition.Environment)); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	if listing {
-		if testedition.Current() != testedition.Full {
-			os.Exit(0)
-		}
+	flag.Parse()
+	if flag.Lookup("test.list").Value.String() != "" {
 		os.Exit(m.Run())
 	}
 	if !envBool("FIBE_INTEGRATION") && !envBool("FIBE_E2E_BOOTSTRAP") && !envBool("SDK_E2E_BOOTSTRAP") {

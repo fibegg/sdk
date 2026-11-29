@@ -9,7 +9,7 @@ import (
 )
 
 func TestArtefacts_FilteringAndSorting(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Library Artefacts, feedbacks, mutters and memories are Enterprise-only, including Agent-attached forms; their implementation, routes and library_records storage are absent from Community.")
 	t.Parallel()
 	c := userClient(t)
 
@@ -138,7 +138,7 @@ func TestArtefacts_FilteringAndSorting(t *testing.T) {
 }
 
 func TestArtefacts_Download(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Library Artefacts, feedbacks, mutters and memories are Enterprise-only, including Agent-attached forms; their implementation, routes and library_records storage are absent from Community.")
 	t.Parallel()
 	c := userClient(t)
 
@@ -186,7 +186,7 @@ func TestArtefacts_Download(t *testing.T) {
 }
 
 func TestArtefacts_Immutability(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Library Artefacts, feedbacks, mutters and memories are Enterprise-only, including Agent-attached forms; their implementation, routes and library_records storage are absent from Community.")
 	t.Parallel()
 	c := userClient(t)
 
@@ -209,7 +209,7 @@ func TestArtefacts_Immutability(t *testing.T) {
 }
 
 func TestArtefacts_ScopeEnforcement(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Library Artefacts, feedbacks, mutters and memories are Enterprise-only, including Agent-attached forms; their implementation, routes and library_records storage are absent from Community.")
 	t.Parallel()
 	c := userClient(t)
 
@@ -236,7 +236,7 @@ func TestArtefacts_ScopeEnforcement(t *testing.T) {
 }
 
 func TestArtefacts_IDOR(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Requires a distinct second Player; Community has one administrator Player.")
 	t.Parallel()
 	c := userClient(t)
 	userB := userBClient(t)

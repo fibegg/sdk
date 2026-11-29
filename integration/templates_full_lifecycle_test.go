@@ -23,7 +23,7 @@ func seedTemplateCategory(t *testing.T, c *fibe.Client) int64 {
 // TestTemplates_FullLifecycle walks: Create → CreateVersion → TogglePublic → ListVersions →
 // UploadImage → Update → DestroyVersion → Delete
 func TestTemplates_FullLifecycle(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Uses Bazaar/Library catalogue creation, categories or version-management fixtures. Operator-defined template launch is covered separately.")
 	t.Parallel()
 	c := userClient(t)
 
@@ -130,7 +130,7 @@ func TestTemplates_FullLifecycle(t *testing.T) {
 }
 
 func TestTemplates_SearchAndFilters(t *testing.T) {
-	requireEdition(t)
+	requireEnterprise(t, "Uses Bazaar/Library catalogue creation, categories or version-management fixtures. Operator-defined template launch is covered separately.")
 	t.Parallel()
 	c := userClient(t)
 
