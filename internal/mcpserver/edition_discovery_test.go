@@ -69,11 +69,12 @@ func newEditionTestServer(t *testing.T, domain, mode, tools string) *Server {
 	cfg.ToolSet = tools
 	cfg.APIKey = "fixture"
 	cfg.Yolo = true
-	cfg.CobraRoot = &cobra.Command{Use: "fibe"}
+	cfg.CobraRoot = &cobra.Command{Use: "fibe", Long: "Examples:\n  fibe playgrounds list\n  fibe tasks trigger --spec 12"}
 	templates := &cobra.Command{Use: "templates", Short: "Templates"}
 	templates.AddCommand(&cobra.Command{Use: "search", Run: func(*cobra.Command, []string) { t.Error("unavailable command was invoked") }})
 	cfg.CobraRoot.AddCommand(templates)
-	tasks := &cobra.Command{Use: "tasks"}
+	tasks := &cobra.Command{Use: "tasks", Long: "Subcommands:\n  get  Show a task\n  trigger  Run a new task"}
+	tasks.AddCommand(&cobra.Command{Use: "get", Run: func(*cobra.Command, []string) {}})
 	tasks.AddCommand(&cobra.Command{Use: "trigger", Run: func(*cobra.Command, []string) { t.Error("unavailable command was invoked") }})
 	cfg.CobraRoot.AddCommand(tasks)
 	server := New(cfg)
@@ -265,6 +266,12 @@ func TestMCPEditionDiscovery(t *testing.T) {
 				require.NotContains(t, schema, `"name":"template"`)
 				require.Contains(t, schema, `"name":"agent"`)
 				require.NotContains(t, help, "Templates")
+				require.NotContains(t, help, "fibe tasks trigger")
+				require.Contains(t, help, "fibe playgrounds list")
+				tasksHelp := editionDispatch(t, auto, "fibe_help", map[string]any{"path": "tasks"})
+				require.NotContains(t, tasksHelp, "trigger")
+				require.Contains(t, tasksHelp, "get")
+				require.Contains(t, editionDispatch(t, full, "fibe_help", map[string]any{"path": "tasks"}), "trigger")
 				for _, result := range []string{catalog, schema, help} {
 					require.Contains(t, result, communityNotice)
 				}

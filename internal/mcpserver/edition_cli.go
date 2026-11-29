@@ -2,6 +2,7 @@ package mcpserver
 
 import (
 	"bytes"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -259,11 +260,27 @@ func cliFlagValue(tokens []string, flag string) string {
 }
 
 func cliHelpLong(cmd *cobra.Command, manifest *routeManifest) string {
-	if manifest == nil || cmd != cmd.Root() {
-		return cmd.Long
+	help := cmd.Long
+	if manifest == nil {
+		return help
 	}
-	const fullSurface = "It provides complete access to all Fibe resources: playgrounds, tasks, agents,\nspecs, repositories, hosts (servers), secrets, templates,\nwebhooks, and more."
-	return strings.Replace(cmd.Long, fullSurface, "Use the available commands to explore this server’s resources.", 1)
+
+	var taskTriggerHelpPrefix string
+	switch {
+	case cmd == cmd.Root():
+		const fullSurface = "It provides complete access to all Fibe resources: playgrounds, tasks, agents,\nspecs, repositories, hosts (servers), secrets, templates,\nwebhooks, and more."
+		help = strings.Replace(help, fullSurface, "Use the available commands to explore this server’s resources.", 1)
+		taskTriggerHelpPrefix = "fibe tasks trigger "
+	case cliPath(cmd) == "tasks":
+		taskTriggerHelpPrefix = "trigger "
+	}
+	if taskTriggerHelpPrefix == "" || manifest.offers(taskTriggerOperation) {
+		return help
+	}
+	lines := strings.Split(help, "\n")
+	return strings.Join(slices.DeleteFunc(lines, func(line string) bool {
+		return strings.HasPrefix(strings.TrimSpace(line), taskTriggerHelpPrefix)
+	}), "\n")
 }
 
 // Cobra.Find leaves flags in its remaining args. Skip known flag values

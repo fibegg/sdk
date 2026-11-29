@@ -15,6 +15,8 @@ by the manifest’s HTTP methods and route templates. The tool catalog, schema,
 and help identify the Community edition and omit operations proven absent.
 Tools and operations with an uncertain route stay available. Generic tools
 refuse known unavailable operations before sending an API operation request.
+Community auto mode hides and refuses Task triggering because it requires a
+job-mode Spec. Ordinary Playground creation stays available.
 
 Enterprise, older hosted servers, and servers with an unreadable manifest
 offer the complete configured tiers. To use that same surface with Community,
