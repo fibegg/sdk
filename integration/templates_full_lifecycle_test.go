@@ -150,6 +150,7 @@ func TestTemplates_SearchAndFilters(t *testing.T) {
 	})
 
 	t.Run("search by name finds template", func(t *testing.T) {
+		t.Parallel()
 		// Search may have indexing delay
 		r, err := c.ImportTemplates.Search(ctx(), "tplsearch-needle", nil)
 		requireNoError(t, err)
@@ -165,6 +166,7 @@ func TestTemplates_SearchAndFilters(t *testing.T) {
 	})
 
 	t.Run("list filter by category_id returns only that category", func(t *testing.T) {
+		t.Parallel()
 		r, err := c.ImportTemplates.List(ctx(), &fibe.ImportTemplateListParams{CategoryID: catID, PerPage: 50})
 		requireNoError(t, err)
 		found := false
@@ -179,6 +181,7 @@ func TestTemplates_SearchAndFilters(t *testing.T) {
 	})
 
 	t.Run("list filter by name matches", func(t *testing.T) {
+		t.Parallel()
 		r, err := c.ImportTemplates.List(ctx(), &fibe.ImportTemplateListParams{Name: "tplsearch", PerPage: 50})
 		requireNoError(t, err)
 		if r.Meta.Total == 0 {

@@ -6,12 +6,13 @@ import (
 	"github.com/fibegg/sdk/fibe"
 )
 
+// TestLaunch_Create uses a real Host for the successful Playground and Task launch cases.
 func TestLaunch_Create(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
 
 	t.Run("launch parses compose and creates spec+playground", func(t *testing.T) {
-		// Not parallel: hits shared host slot if FIBE_TEST_HOST_ID set
+		// The successful launches share the Host slot when FIBE_TEST_HOST_ID is set.
 		name := uniqueName("launch-real")
 		result, err := c.Launch.Create(ctx(), &fibe.LaunchParams{
 			Name:        name,
@@ -29,14 +30,14 @@ func TestLaunch_Create(t *testing.T) {
 		if result.SpecID == 0 && result.PlaygroundID == 0 && result.ID == 0 {
 			t.Fatalf("launch response did not include a spec, playground, or legacy resource ID: %#v", result)
 		}
+		if result.SpecID != 0 {
+			t.Cleanup(func() { c.Specs.Delete(ctx(), result.SpecID) })
+		}
 		if result.PlaygroundID != 0 {
+			t.Cleanup(func() { c.Playgrounds.Delete(ctx(), result.PlaygroundID) })
 			if _, err := c.Playgrounds.Get(ctx(), result.PlaygroundID); err != nil {
 				t.Fatalf("created playground %d could not be fetched: %v", result.PlaygroundID, err)
 			}
-			t.Cleanup(func() { c.Playgrounds.Delete(ctx(), result.PlaygroundID) })
-		}
-		if result.SpecID != 0 {
-			t.Cleanup(func() { c.Specs.Delete(ctx(), result.SpecID) })
 		}
 	})
 
@@ -57,11 +58,11 @@ func TestLaunch_Create(t *testing.T) {
 		if result.SpecID == 0 && result.PlaygroundID == 0 && result.ID == 0 {
 			t.Fatalf("job-mode launch response did not include a spec, playground, or legacy resource ID: %#v", result)
 		}
-		if result.PlaygroundID != 0 {
-			t.Cleanup(func() { c.Playgrounds.Delete(ctx(), result.PlaygroundID) })
-		}
 		if result.SpecID != 0 {
 			t.Cleanup(func() { c.Specs.Delete(ctx(), result.SpecID) })
+		}
+		if result.PlaygroundID != 0 {
+			t.Cleanup(func() { c.Playgrounds.Delete(ctx(), result.PlaygroundID) })
 		}
 	})
 

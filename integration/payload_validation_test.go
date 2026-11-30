@@ -8,7 +8,8 @@ import (
 	"github.com/fibegg/sdk/fibe"
 )
 
-// TestPayload_PlaygroundDetail verifies fields available only in detail responses.
+// TestPayload_PlaygroundDetail verifies detail fields and requires a real Host
+// (FIBE_TEST_HOST_ID) to produce the provisioned Compose payload.
 func TestPayload_PlaygroundDetail(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
@@ -27,6 +28,7 @@ func TestPayload_PlaygroundDetail(t *testing.T) {
 	t.Cleanup(func() { c.Playgrounds.Delete(ctx(), pg.ID) })
 
 	t.Run("Get returns detail fields not in List", func(t *testing.T) {
+		t.Parallel()
 		detail, err := c.Playgrounds.Get(ctx(), pg.ID)
 		requireNoError(t, err)
 		// Detail-only fields: ComposeProject may be nil before provisioning
@@ -42,7 +44,9 @@ func TestPayload_PlaygroundDetail(t *testing.T) {
 	})
 
 	t.Run("Compose returns yaml + project (poll until ready)", func(t *testing.T) {
-		cmp, found := pollUntil(int(PlaygroundLaunchWaitTimeout/time.Second), time.Second, func(pollCtx context.Context) (*fibe.PlaygroundCompose, bool) {
+		t.Parallel()
+		const interval = 250 * time.Millisecond
+		cmp, found := pollUntil(int(PlaygroundLaunchWaitTimeout/interval), interval, func(pollCtx context.Context) (*fibe.PlaygroundCompose, bool) {
 			c2, err := c.Playgrounds.Compose(pollCtx, pg.ID)
 			if err != nil {
 				return nil, false
@@ -58,6 +62,7 @@ func TestPayload_PlaygroundDetail(t *testing.T) {
 	})
 
 	t.Run("EnvMetadata returns merged + metadata + system_keys", func(t *testing.T) {
+		t.Parallel()
 		env, err := c.Playgrounds.EnvMetadata(ctx(), pg.ID)
 		requireNoError(t, err)
 		if env.Merged == nil {

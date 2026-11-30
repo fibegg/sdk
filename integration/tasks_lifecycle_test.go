@@ -6,7 +6,7 @@ import (
 	"github.com/fibegg/sdk/fibe"
 )
 
-// TestTasks_FullLifecycle exercises:
+// TestTasks_FullLifecycle requires a real Host and task runtime to run the job and rerun it.
 func TestTasks_FullLifecycle(t *testing.T) {
 	requireEnterprise(t, "Requires Enterprise Audit Logs, Secret Vault, ENV packs, Tasks or outgoing webhooks, as named by this suite.")
 	c := userClient(t)
@@ -24,6 +24,7 @@ func TestTasks_FullLifecycle(t *testing.T) {
 	})
 
 	task, err := c.Tasks.Trigger(ctx(), &fibe.TaskTriggerParams{
+		Name:   uniqueName("task-lifecycle"),
 		SpecID: *spec.ID,
 		HostID: &hostID,
 	})
@@ -108,6 +109,7 @@ func TestTasks_ListOnlyShowsJobMode(t *testing.T) {
 	}
 }
 
+// TestTasks_TriggerAutoName requires a real Host and task runtime to trigger the job.
 func TestTasks_TriggerAutoName(t *testing.T) {
 	requireEnterprise(t, "Requires Enterprise Audit Logs, Secret Vault, ENV packs, Tasks or outgoing webhooks, as named by this suite.")
 	t.Parallel()

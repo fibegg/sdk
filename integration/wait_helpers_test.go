@@ -25,10 +25,14 @@ func waitForPlaygroundStatus(t *testing.T, c *fibe.Client, id int64, targets []s
 
 func waitForPlaygroundStatusWithin(t *testing.T, c *fibe.Client, id int64, targets []string, timeout time.Duration) string {
 	t.Helper()
+	return waitForPlaygroundStatusAtInterval(t, c, id, targets, timeout, 2*time.Second)
+}
+
+func waitForPlaygroundStatusAtInterval(t *testing.T, c *fibe.Client, id int64, targets []string, timeout, interval time.Duration) string {
+	t.Helper()
 	waitCtx, waitCancel := ctxTimeout(minWaitDuration(timeout, 90*time.Second))
 	defer waitCancel()
 	deadline, _ := waitCtx.Deadline()
-	interval := 2 * time.Second
 	lastStatus := ""
 	for time.Now().Before(deadline) {
 		cctx, cancel := context.WithTimeout(waitCtx, 5*time.Second)
@@ -57,10 +61,11 @@ const CapWaitTimeout = 20 * time.Second
 const PlaygroundLaunchWaitTimeout = 90 * time.Second
 const playgroundActionRetryTimeout = 90 * time.Second
 
-// waitForTaskTerminal polls task status until completed/error/failed.
+// waitForTaskTerminal polls for the terminal state of a short-lived job.
 func waitForTaskTerminal(t *testing.T, c *fibe.Client, id int64, timeout time.Duration) string {
 	t.Helper()
-	return waitForPlaygroundStatus(t, c, id, []string{"completed", "error", "failed", "destroyed"}, timeout)
+	targets := []string{"completed", "error", "failed", "destroyed"}
+	return waitForPlaygroundStatusAtInterval(t, c, id, targets, minWaitDuration(timeout, CapWaitTimeout), 500*time.Millisecond)
 }
 
 // webhookTimeout returns the canonical timeout for webhook delivery polling.

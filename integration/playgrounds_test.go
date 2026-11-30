@@ -56,17 +56,25 @@ func testHostID(t *testing.T) int64 {
 
 func setupPlaygroundDeps(t *testing.T, c *fibe.Client) (specID, hostID int64) {
 	t.Helper()
+	return seedPlaygroundSpec(t, c), testHostID(t)
+}
+
+func seedPlaygroundSpec(t *testing.T, c *fibe.Client) int64 {
+	t.Helper()
 	spec, err := c.Specs.Create(ctx(), &fibe.SpecCreateParams{
 		Name:            uniqueName("pg-spec"),
-		BaseComposeYAML: "services:\n  web:\n    image: nginx:alpine\n",
+		BaseComposeYAML: minimalComposeYAML(),
 		Services:        []fibe.SpecServiceDef{{Name: "web", Type: fibe.ServiceTypeStatic}},
 	})
 	requireNoError(t, err, "create spec for playground")
+	if spec.ID == nil || *spec.ID == 0 {
+		t.Fatal("expected spec ID")
+	}
 	t.Cleanup(func() { c.Specs.Delete(ctx(), *spec.ID) })
-
-	return *spec.ID, testHostID(t)
+	return *spec.ID
 }
 
+// TestPlaygrounds_CRUD requires a Host for its Playground creation and detail cases.
 func TestPlaygrounds_CRUD(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
@@ -158,26 +166,25 @@ func TestPlaygrounds_CRUD(t *testing.T) {
 func TestPlaygrounds_ScopeEnforcement(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
+	readOnly := createScopedKey(t, c, uniqueName("pg-read"), []string{"playgrounds:read"})
 
 	t.Run("no scope returns 403", func(t *testing.T) {
 		t.Parallel()
-		noScope := createScopedKey(t, c, "no-pg", []string{"agents:read"})
+		noScope := createScopedKey(t, c, uniqueName("no-pg"), []string{"agents:read"})
 		_, err := noScope.Playgrounds.List(ctx(), nil)
 		requireAPIError(t, err, fibe.ErrCodeForbidden, 403)
 	})
 
 	t.Run("read key can list", func(t *testing.T) {
 		t.Parallel()
-		readOnly := createScopedKey(t, c, "pg-read", []string{"playgrounds:read"})
 		_, err := readOnly.Playgrounds.List(ctx(), nil)
 		requireNoError(t, err)
 	})
 
 	t.Run("read key cannot create", func(t *testing.T) {
 		t.Parallel()
-		readOnly := createScopedKey(t, c, "pg-read2", []string{"playgrounds:read"})
 		_, err := readOnly.Playgrounds.Create(ctx(), &fibe.PlaygroundCreateParams{
-			Name:   "nope",
+			Name:   uniqueName("pg-denied"),
 			SpecID: 999,
 		})
 		requireAPIError(t, err, fibe.ErrCodeForbidden, 403)

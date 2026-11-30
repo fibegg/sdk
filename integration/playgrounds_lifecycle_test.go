@@ -10,20 +10,20 @@ import (
 	"github.com/fibegg/sdk/fibe"
 )
 
-// TestPlaygrounds_FullLifecycle exercises the complete real-world playground lifecycle:
+// TestPlaygrounds_FullLifecycle requires a real Host to launch, restart, and read logs from a Playground.
 func TestPlaygrounds_FullLifecycle(t *testing.T) {
 	c := userClient(t)
 
-	spec := seedSpec(t, c)
 	hostID := testHostID(t)
 	if hostID == 0 {
 		t.Skip("set FIBE_TEST_HOST_ID to run full lifecycle")
 	}
+	specID := seedPlaygroundSpec(t, c)
 	expiresAt := time.Now().UTC().Add(2 * time.Hour)
 
 	pg, err := c.Playgrounds.Create(ctx(), &fibe.PlaygroundCreateParams{
 		Name:        uniqueName("life-pg"),
-		SpecID:      *spec.ID,
+		SpecID:      specID,
 		HostID:      &hostID,
 		ExpiresAt:   &expiresAt,
 		NeverExpire: ptr(false),
@@ -35,41 +35,50 @@ func TestPlaygrounds_FullLifecycle(t *testing.T) {
 	if pg.ID == 0 || pg.Name == "" || pg.Status == "" {
 		t.Errorf("create response missing core fields: id=%d name=%q status=%q", pg.ID, pg.Name, pg.Status)
 	}
-	if pg.SpecID == nil || *pg.SpecID != *spec.ID {
-		t.Errorf("expected SpecID=%d, got %v", *spec.ID, pg.SpecID)
+	if pg.SpecID == nil || *pg.SpecID != specID {
+		t.Errorf("expected SpecID=%d, got %v", specID, pg.SpecID)
+	}
+
+	const statusPollInterval = 500 * time.Millisecond
+	var lastStatus string
+	pollForRunning := func(t *testing.T) string {
+		t.Helper()
+		lastStatus = waitForPlaygroundStatusAtInterval(t, c, pg.ID,
+			[]string{"running"}, PlaygroundLaunchWaitTimeout, statusPollInterval)
+		return lastStatus
+	}
+	statusForLogs := func(t *testing.T) string {
+		t.Helper()
+		if lastStatus != "running" {
+			return pollForRunning(t)
+		}
+		return lastStatus
 	}
 
 	t.Run("status transitions", func(t *testing.T) {
-		finalStatus := waitForPlaygroundStatusWithin(t, c, pg.ID, []string{"running"}, PlaygroundLaunchWaitTimeout)
+		finalStatus := pollForRunning(t)
 		if finalStatus != "running" {
 			t.Fatalf("playground did not reach running status: got %q", finalStatus)
 		}
 		t.Logf("playground final status: %s", finalStatus)
 	})
 
-	// 3. Detail fields populated (may require waiting for provisioning)
 	t.Run("detail has expiration and service info", func(t *testing.T) {
-		d, _ := pollUntil(20, time.Second, func(pollCtx context.Context) (*fibe.Playground, bool) {
-			got, err := c.Playgrounds.Get(pollCtx, pg.ID)
-			if err != nil {
-				return nil, false
-			}
-			if got.ExpiresAt != nil {
-				return got, true
-			}
-			return got, false
-		})
+		readCtx, cancel := ctxTimeout(5 * time.Second)
+		defer cancel()
+		d, err := c.Playgrounds.Get(readCtx, pg.ID)
+		requireNoError(t, err, "fetch playground detail")
 		if d == nil {
-			t.Fatal("could not fetch playground detail within timeout")
+			t.Fatal("expected playground detail")
 		}
 		if d.ExpiresAt == nil {
-			t.Log("ExpiresAt not yet populated within timeout: may require running state")
+			t.Fatal("expected the expiration saved at creation")
 		}
 	})
 
 	// 4. Compose endpoint returns usable YAML (may take time to render)
 	t.Run("compose returns structured YAML", func(t *testing.T) {
-		cmp, found := pollUntil(120, time.Second, func(pollCtx context.Context) (*fibe.PlaygroundCompose, bool) {
+		cmp, found := pollUntil(int(PlaygroundLaunchWaitTimeout/statusPollInterval), statusPollInterval, func(pollCtx context.Context) (*fibe.PlaygroundCompose, bool) {
 			c2, err := c.Playgrounds.Compose(pollCtx, pg.ID)
 			if err != nil {
 				return nil, false
@@ -133,16 +142,19 @@ func TestPlaygrounds_FullLifecycle(t *testing.T) {
 	})
 
 	t.Run("rollout triggers status change", func(t *testing.T) {
+		// Action reports workflow success. The status endpoint reports the Playground phase.
+		lastStatus = ""
 		playgroundActionEventuallyAccepted(t, c, pg.ID, fibe.PlaygroundActionRollout, "rollout")
-		finalStatus := waitForPlaygroundStatusWithin(t, c, pg.ID, []string{"running"}, PlaygroundLaunchWaitTimeout)
+		finalStatus := pollForRunning(t)
 		if finalStatus != "running" {
 			t.Fatalf("playground did not return to running after rollout: got %q", finalStatus)
 		}
 	})
 
 	t.Run("hard restart triggers status change", func(t *testing.T) {
+		lastStatus = ""
 		playgroundActionEventuallyAccepted(t, c, pg.ID, fibe.PlaygroundActionHardRestart, "hard restart")
-		finalStatus := waitForPlaygroundStatusWithin(t, c, pg.ID, []string{"running"}, PlaygroundLaunchWaitTimeout)
+		finalStatus := pollForRunning(t)
 		if finalStatus != "running" {
 			t.Fatalf("playground did not return to running after hard restart: got %q", finalStatus)
 		}
@@ -150,13 +162,15 @@ func TestPlaygrounds_FullLifecycle(t *testing.T) {
 
 	// 11. Logs: canonical real SDK logs success coverage.
 	t.Run("logs for web service", func(t *testing.T) {
-		finalStatus := waitForPlaygroundStatusWithin(t, c, pg.ID, []string{"running"}, PlaygroundLaunchWaitTimeout)
+		finalStatus := statusForLogs(t)
 		if finalStatus != "running" {
 			t.Fatalf("playground did not reach running before logs: got %q", finalStatus)
 		}
 
 		tail := 20
-		logs, err := c.Playgrounds.Logs(ctx(), pg.ID, "web", &tail)
+		logsCtx, cancel := ctxTimeout(15 * time.Second)
+		defer cancel()
+		logs, err := c.Playgrounds.Logs(logsCtx, pg.ID, "web", &tail)
 		if err != nil {
 			if apiErr, ok := err.(*fibe.APIError); ok {
 				if apiErr.StatusCode == 404 || apiErr.StatusCode == 409 {
@@ -173,7 +187,7 @@ func TestPlaygrounds_FullLifecycle(t *testing.T) {
 	// 12. CLI logs shares the same real running playground instead of
 	// launching a separate playground in the broad CLI smoke.
 	t.Run("cli logs for web service", func(t *testing.T) {
-		finalStatus := waitForPlaygroundStatusWithin(t, c, pg.ID, []string{"running"}, PlaygroundLaunchWaitTimeout)
+		finalStatus := statusForLogs(t)
 		if finalStatus != "running" {
 			t.Fatalf("playground did not reach running before CLI logs: got %q", finalStatus)
 		}
@@ -193,7 +207,7 @@ func TestPlaygrounds_FullLifecycle(t *testing.T) {
 	})
 }
 
-// TestPlaygrounds_ListFilterIntegration verifies list filters work end-to-end on real playgrounds.
+// TestPlaygrounds_ListFilterIntegration requires a Host assigned to two Playgrounds for the list filters.
 func TestPlaygrounds_ListFilterIntegration(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
@@ -203,19 +217,20 @@ func TestPlaygrounds_ListFilterIntegration(t *testing.T) {
 		t.Skip("set FIBE_TEST_HOST_ID to test list filters")
 	}
 
-	spec := seedSpec(t, c)
+	specID := seedPlaygroundSpec(t, c)
+	namePrefix := uniqueName("filter")
 
 	pg1, err := c.Playgrounds.Create(ctx(), &fibe.PlaygroundCreateParams{
-		Name:   uniqueName("filter-alpha"),
-		SpecID: *spec.ID,
+		Name:   namePrefix + "-alpha",
+		SpecID: specID,
 		HostID: &hostID,
 	})
 	requireNoError(t, err)
 	t.Cleanup(func() { c.Playgrounds.Delete(ctx(), pg1.ID) })
 
 	pg2, err := c.Playgrounds.Create(ctx(), &fibe.PlaygroundCreateParams{
-		Name:   uniqueName("filter-beta"),
-		SpecID: *spec.ID,
+		Name:   namePrefix + "-beta",
+		SpecID: specID,
 		HostID: &hostID,
 	})
 	requireNoError(t, err)
@@ -223,14 +238,14 @@ func TestPlaygrounds_ListFilterIntegration(t *testing.T) {
 
 	t.Run("filter by spec_id narrows results", func(t *testing.T) {
 		t.Parallel()
-		r, err := c.Playgrounds.List(ctx(), &fibe.PlaygroundListParams{SpecID: *spec.ID, PerPage: 50})
+		r, err := c.Playgrounds.List(ctx(), &fibe.PlaygroundListParams{SpecID: specID, PerPage: 50})
 		requireNoError(t, err)
 		if len(r.Data) < 2 {
-			t.Errorf("expected >= 2 playgrounds with spec_id=%d, got %d", *spec.ID, len(r.Data))
+			t.Errorf("expected >= 2 playgrounds with spec_id=%d, got %d", specID, len(r.Data))
 		}
 		for _, pg := range r.Data {
-			if pg.SpecID == nil || *pg.SpecID != *spec.ID {
-				t.Errorf("expected SpecID=%d, got %v for pg %d", *spec.ID, pg.SpecID, pg.ID)
+			if pg.SpecID == nil || *pg.SpecID != specID {
+				t.Errorf("expected SpecID=%d, got %v for pg %d", specID, pg.SpecID, pg.ID)
 			}
 		}
 	})
@@ -246,16 +261,16 @@ func TestPlaygrounds_ListFilterIntegration(t *testing.T) {
 
 	t.Run("filter by Q substring matches our names", func(t *testing.T) {
 		t.Parallel()
-		r, err := c.Playgrounds.List(ctx(), &fibe.PlaygroundListParams{Q: "filter-", PerPage: 50})
+		r, err := c.Playgrounds.List(ctx(), &fibe.PlaygroundListParams{Q: namePrefix, PerPage: 50})
 		requireNoError(t, err)
 		found := 0
 		for _, pg := range r.Data {
-			if strings.Contains(pg.Name, "filter-") {
+			if strings.Contains(pg.Name, namePrefix) {
 				found++
 			}
 		}
 		if found < 2 {
-			t.Errorf("expected >= 2 playgrounds matching Q='filter-', found %d", found)
+			t.Errorf("expected >= 2 playgrounds matching Q=%q, found %d", namePrefix, found)
 		}
 	})
 }

@@ -19,6 +19,7 @@ const (
 	agentRuntimeIdleTimeout    = 90 * time.Second
 	agentRuntimeSyncTimeout    = 90 * time.Second
 	agentRuntimeSendTimeout    = 60 * time.Second
+	agentRuntimePollInterval   = time.Second
 	agentRuntimeConversationID = "runtime-matrix"
 )
 
@@ -32,6 +33,9 @@ type agentRuntimeMatrixCase struct {
 	baseURL            string
 }
 
+// TestAgentRuntimeMatrix requires a real Host, Agent runtime and provider.
+// Rows in one invocation share a Host and run serially through cleanup.
+// Run external shards concurrently only with separate Hosts and provider credentials.
 func TestAgentRuntimeMatrix(t *testing.T) {
 	skipThirdpartyIfDisabled(t)
 
@@ -204,7 +208,7 @@ func runAgentRuntimeMatrixCase(t *testing.T, c *fibe.Client, hostID int64, tc ag
 	}
 
 	agentRuntimeProgressf("%s: waiting for runtime to become running, authenticated, and idle", tc.name)
-	waitForAgentRuntimeStatus(t, c, agent.ID, agentRuntimeReadyTimeout, 2*time.Second, "runtime to become running, authenticated, and idle", func(status *fibe.AgentRuntimeStatus) bool {
+	waitForAgentRuntimeStatus(t, c, agent.ID, agentRuntimeReadyTimeout, agentRuntimePollInterval, "runtime to become running, authenticated, and idle", func(status *fibe.AgentRuntimeStatus) bool {
 		return status.Status == "running" && status.RuntimeReachable && status.Authenticated && !status.IsProcessing && status.QueueCount == 0
 	})
 
@@ -336,7 +340,7 @@ func agentRuntimeInitialMessage() string {
 
 	return strings.Join([]string{
 		"You are running inside an integration test for the agent runtime matrix.",
-		"If a shell or tool call is available, run a harmless step such as `pwd && printf runtime-matrix-probe && sleep 5`.",
+		"If a shell or tool call is available, run a harmless step such as `pwd && printf runtime-matrix-probe`.",
 		"Do not modify files. Finish with one short sentence that says runtime matrix probe complete.",
 	}, " ")
 }
@@ -513,7 +517,7 @@ func waitForAgentRuntimeIdle(t *testing.T, c *fibe.Client, agentID int64, caseNa
 	t.Helper()
 
 	agentRuntimeProgressf("%s: waiting for runtime idle after %s", caseName, phase)
-	waitForAgentRuntimeStatus(t, c, agentID, agentRuntimeIdleTimeout, 2*time.Second, fmt.Sprintf("runtime idle after %s", phase), func(status *fibe.AgentRuntimeStatus) bool {
+	waitForAgentRuntimeStatus(t, c, agentID, agentRuntimeIdleTimeout, agentRuntimePollInterval, fmt.Sprintf("runtime idle after %s", phase), func(status *fibe.AgentRuntimeStatus) bool {
 		return status.Status == "running" && status.RuntimeReachable && status.Authenticated && !status.IsProcessing && status.QueueCount == 0
 	})
 }
@@ -544,25 +548,29 @@ func waitForAgentRuntimeAssistantData(t *testing.T, c *fibe.Client, agentID int6
 		activity, activityErr = c.Agents.GetActivityByIdentifierWithParams(reqCtx, fmt.Sprint(agentID), params)
 		cancel()
 
-		reqCtx, cancel = context.WithTimeout(waitCtx, 10*time.Second)
-		providerTraffic, providerTrafficErr := c.Agents.GetProviderTrafficByIdentifierWithParams(reqCtx, fmt.Sprint(agentID), params)
-		cancel()
-
 		if messagesErr == nil && activityErr == nil {
 			messageCount = agentRuntimeTopLevelCount(messages.Content)
 			assistantCount = agentRuntimeAssistantMessageCount(messages.Content)
 			activityCount = agentRuntimeTopLevelCount(activity.Content)
-			providerTrafficCount = agentRuntimeTopLevelCount(agentRuntimeDataContent(providerTraffic))
 			if assistantCount >= minAssistantMessages && activityCount > 0 {
 				return messages, activity
 			}
 			skipIfAgentRuntimeProviderUnavailable(t, messages.Content, activity.Content)
+		}
+
+		reqCtx, cancel = context.WithTimeout(waitCtx, 10*time.Second)
+		var providerTraffic *fibe.AgentData
+		providerTraffic, providerTrafficErr = c.Agents.GetProviderTrafficByIdentifierWithParams(reqCtx, fmt.Sprint(agentID), params)
+		cancel()
+		if messagesErr == nil && activityErr == nil {
+			providerTrafficContent := agentRuntimeDataContent(providerTraffic)
+			providerTrafficCount = agentRuntimeTopLevelCount(providerTrafficContent)
 			if providerTrafficErr == nil {
-				skipIfAgentRuntimeProviderTrafficUnavailable(t, agentRuntimeDataContent(providerTraffic))
+				skipIfAgentRuntimeProviderTrafficUnavailable(t, providerTrafficContent)
 			}
 		}
 
-		time.Sleep(minWaitDuration(2*time.Second, time.Until(deadline)))
+		time.Sleep(minWaitDuration(agentRuntimePollInterval, time.Until(deadline)))
 	}
 
 	lastStatus, statusErr := agentRuntimeLatestStatus(c, agentID)

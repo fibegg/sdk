@@ -1,13 +1,14 @@
 package integration
 
 import (
-	"fmt"
 	"testing"
 
 	"github.com/fibegg/sdk/fibe"
 )
 
+// TestPlaygrounds_Actions requires a Host for the Playground used by the action endpoints.
 func TestPlaygrounds_Actions(t *testing.T) {
+	t.Parallel()
 	c := userClient(t)
 	specID, hostID := setupPlaygroundDeps(t, c)
 
@@ -24,6 +25,7 @@ func TestPlaygrounds_Actions(t *testing.T) {
 	t.Cleanup(func() { c.Playgrounds.Delete(ctx(), pg.ID) })
 
 	t.Run("status returns valid response", func(t *testing.T) {
+		t.Parallel()
 		status, err := c.Playgrounds.Status(ctx(), pg.ID)
 		requireNoError(t, err)
 
@@ -36,6 +38,7 @@ func TestPlaygrounds_Actions(t *testing.T) {
 	})
 
 	t.Run("compose returns response", func(t *testing.T) {
+		t.Parallel()
 		compose, err := c.Playgrounds.Compose(ctx(), pg.ID)
 		requireNoError(t, err)
 
@@ -45,6 +48,7 @@ func TestPlaygrounds_Actions(t *testing.T) {
 	})
 
 	t.Run("env_metadata returns structure", func(t *testing.T) {
+		t.Parallel()
 		meta, err := c.Playgrounds.EnvMetadata(ctx(), pg.ID)
 		requireNoError(t, err)
 
@@ -54,6 +58,7 @@ func TestPlaygrounds_Actions(t *testing.T) {
 	})
 
 	t.Run("debug returns data", func(t *testing.T) {
+		t.Parallel()
 		debug, err := c.Playgrounds.Debug(ctx(), pg.ID)
 		requireNoError(t, err)
 
@@ -145,6 +150,7 @@ func TestPlaygrounds_Actions_NonexistentID(t *testing.T) {
 	})
 }
 
+// TestPlaygrounds_Actions_ScopeEnforcement requires a Host for its owned Playground fixture.
 func TestPlaygrounds_Actions_ScopeEnforcement(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
@@ -161,66 +167,59 @@ func TestPlaygrounds_Actions_ScopeEnforcement(t *testing.T) {
 	})
 	requireNoError(t, err)
 	t.Cleanup(func() { c.Playgrounds.Delete(ctx(), pg.ID) })
+	readOnly := createScopedKey(t, c, uniqueName("pg-action-read"), []string{"playgrounds:read"})
 
 	t.Run("read-only key can get status", func(t *testing.T) {
 		t.Parallel()
-		readOnly := createScopedKey(t, c, "pg-action-read", []string{"playgrounds:read"})
 		_, err := readOnly.Playgrounds.Status(ctx(), pg.ID)
 		requireNoError(t, err)
 	})
 
 	t.Run("read-only key can get compose", func(t *testing.T) {
 		t.Parallel()
-		readOnly := createScopedKey(t, c, "pg-action-compose", []string{"playgrounds:read"})
 		_, err := readOnly.Playgrounds.Compose(ctx(), pg.ID)
 		requireNoError(t, err)
 	})
 
 	t.Run("read-only key can get env_metadata", func(t *testing.T) {
 		t.Parallel()
-		readOnly := createScopedKey(t, c, "pg-action-envmeta", []string{"playgrounds:read"})
 		_, err := readOnly.Playgrounds.EnvMetadata(ctx(), pg.ID)
 		requireNoError(t, err)
 	})
 
 	t.Run("read-only key can get debug", func(t *testing.T) {
 		t.Parallel()
-		readOnly := createScopedKey(t, c, "pg-action-debug", []string{"playgrounds:read"})
 		_, err := readOnly.Playgrounds.Debug(ctx(), pg.ID)
 		requireNoError(t, err)
 	})
 
 	t.Run("read-only key can get logs", func(t *testing.T) {
 		t.Parallel()
-		readOnly := createScopedKey(t, c, "pg-action-logs", []string{"playgrounds:read"})
 		_, err := readOnly.Playgrounds.Logs(ctx(), 999999999, "web", nil)
 		requireAPIError(t, err, fibe.ErrCodeNotFound, 404)
 	})
 
 	t.Run("read-only key cannot rollout", func(t *testing.T) {
 		t.Parallel()
-		readOnly := createScopedKey(t, c, "pg-action-rollout", []string{"playgrounds:read"})
 		_, err := readOnly.Playgrounds.Action(ctx(), pg.ID, &fibe.PlaygroundActionParams{ActionType: fibe.PlaygroundActionRollout})
 		requireAPIError(t, err, fibe.ErrCodeForbidden, 403)
 	})
 
 	t.Run("read-only key cannot hard_restart", func(t *testing.T) {
 		t.Parallel()
-		readOnly := createScopedKey(t, c, "pg-action-restart", []string{"playgrounds:read"})
 		_, err := readOnly.Playgrounds.Action(ctx(), pg.ID, &fibe.PlaygroundActionParams{ActionType: fibe.PlaygroundActionHardRestart})
 		requireAPIError(t, err, fibe.ErrCodeForbidden, 403)
 	})
 
 	t.Run("read-only key cannot extend_expiration", func(t *testing.T) {
 		t.Parallel()
-		readOnly := createScopedKey(t, c, "pg-action-extend", []string{"playgrounds:read"})
 		_, err := readOnly.Playgrounds.ExtendExpiration(ctx(), pg.ID, nil)
 		requireAPIError(t, err, fibe.ErrCodeForbidden, 403)
 	})
 
 	t.Run("no playground scope denied for all actions", func(t *testing.T) {
 		t.Parallel()
-		noScope := createScopedKey(t, c, "pg-no-scope", []string{"agents:read"})
+		noScope := createScopedKey(t, c, uniqueName("pg-no-scope"), []string{"agents:read"})
 
 		_, err := noScope.Playgrounds.Status(ctx(), pg.ID)
 		requireAPIError(t, err, fibe.ErrCodeForbidden, 403)
@@ -236,6 +235,7 @@ func TestPlaygrounds_Actions_ScopeEnforcement(t *testing.T) {
 	})
 }
 
+// TestPlaygrounds_CreateWithServiceConfig requires a Host for Playground creation.
 func TestPlaygrounds_CreateWithServiceConfig(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
@@ -269,7 +269,7 @@ func TestPlaygrounds_CreateWithServiceConfig(t *testing.T) {
 
 	t.Run("create with per-service subdomain", func(t *testing.T) {
 		t.Parallel()
-		sub := fmt.Sprintf("sub-%d", nameCounter.Add(1))
+		sub := uniqueName("sub")
 		pg, err := c.Playgrounds.Create(ctx(), &fibe.PlaygroundCreateParams{
 			Name:   uniqueName("pg-subdomain"),
 			SpecID: specID,
@@ -311,6 +311,7 @@ func TestPlaygrounds_CreateWithServiceConfig(t *testing.T) {
 	})
 }
 
+// TestPlaygrounds_IDOR uses the harness Host to create a Playground owned by the primary Player.
 func TestPlaygrounds_IDOR(t *testing.T) {
 	requireEnterprise(t, "Requires a distinct second Player; Community has one administrator Player.")
 	t.Parallel()

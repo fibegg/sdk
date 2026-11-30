@@ -2,7 +2,6 @@ package integration
 
 import (
 	"testing"
-	"time"
 
 	"github.com/fibegg/sdk/fibe"
 )
@@ -41,32 +40,43 @@ func TestWebhooks_DeliveryHistory(t *testing.T) {
 	requireEnterprise(t, "Requires Enterprise Audit Logs, Secret Vault, ENV packs, Tasks or outgoing webhooks, as named by this suite.")
 	t.Parallel()
 	c := userClient(t)
-	server, requests := newWebhookCaptureServer(t)
+	server, _ := newWebhookCaptureServer(t)
 
-	ep, err := c.WebhookEndpoints.Create(ctx(), &fibe.WebhookEndpointCreateParams{
-		URL:    server.URL + "/delivery-" + uniqueName(""),
-		Secret: uniqueName("delivery-secret"),
-		Events: []string{"playground.created"},
-	})
-	requireNoError(t, err)
-	t.Cleanup(func() { c.WebhookEndpoints.Delete(ctx(), *ep.ID) })
+	createEndpoint := func(t *testing.T) int64 {
+		t.Helper()
+		ep, err := c.WebhookEndpoints.Create(ctx(), &fibe.WebhookEndpointCreateParams{
+			URL:    server.URL + "/delivery-" + uniqueName(""),
+			Secret: uniqueName("delivery-secret"),
+			Events: []string{"playground.created"},
+		})
+		requireNoError(t, err)
+		if ep.ID == nil {
+			t.Fatal("expected webhook ID")
+		}
+		id := *ep.ID
+		t.Cleanup(func() { c.WebhookEndpoints.Delete(ctx(), id) })
+		return id
+	}
+	endpointID := createEndpoint(t)
 
 	t.Run("test endpoint queues delivery", func(t *testing.T) {
 		reqCtx, cancel := ctxTimeout(integrationHTTPTimeout())
 		defer cancel()
 
-		err := c.WebhookEndpoints.Test(reqCtx, *ep.ID)
+		err := c.WebhookEndpoints.Test(reqCtx, endpointID)
 		requireNoError(t, err)
-		_, _ = pollWebhookRequest(5*time.Second, requests)
 	})
 
 	t.Run("deliveries list returns results", func(t *testing.T) {
+		historyEndpointID := createEndpoint(t)
 		reqCtx, cancel := ctxTimeout(integrationHTTPTimeout())
-		err := c.WebhookEndpoints.Test(reqCtx, *ep.ID)
+		err := c.WebhookEndpoints.Test(reqCtx, historyEndpointID)
 		cancel()
 		requireNoError(t, err)
 
-		deliveries, found := pollWebhookDeliveries(c, *ep.ID, webhookTimeout())
+		waitCtx, cancel := ctxTimeout(webhookTimeout())
+		defer cancel()
+		deliveries, found := pollWebhookDeliveries(waitCtx, c, historyEndpointID, "webhook.test")
 		if !found {
 			t.Fatalf("expected delivery history to include a test delivery within %s", webhookTimeout())
 		}
@@ -80,7 +90,7 @@ func TestWebhooks_DeliveryHistory(t *testing.T) {
 		reqCtx, cancel := ctxTimeout(integrationHTTPTimeout())
 		defer cancel()
 
-		updated, err := c.WebhookEndpoints.Update(reqCtx, *ep.ID, &fibe.WebhookEndpointUpdateParams{
+		updated, err := c.WebhookEndpoints.Update(reqCtx, endpointID, &fibe.WebhookEndpointUpdateParams{
 			Events: []string{"playground.created", "agent.updated", "playground.destroyed"},
 		})
 		requireNoError(t, err)
@@ -92,14 +102,14 @@ func TestWebhooks_DeliveryHistory(t *testing.T) {
 
 	t.Run("disable and re-enable endpoint", func(t *testing.T) {
 		reqCtx, cancel := ctxTimeout(integrationHTTPTimeout())
-		_, err := c.WebhookEndpoints.Update(reqCtx, *ep.ID, &fibe.WebhookEndpointUpdateParams{
+		_, err := c.WebhookEndpoints.Update(reqCtx, endpointID, &fibe.WebhookEndpointUpdateParams{
 			Enabled: ptr(false),
 		})
 		cancel()
 		requireNoError(t, err)
 
 		reqCtx, cancel = ctxTimeout(integrationHTTPTimeout())
-		got, err := c.WebhookEndpoints.Get(reqCtx, *ep.ID)
+		got, err := c.WebhookEndpoints.Get(reqCtx, endpointID)
 		cancel()
 		requireNoError(t, err)
 		if got.Enabled != nil && *got.Enabled {
@@ -107,7 +117,7 @@ func TestWebhooks_DeliveryHistory(t *testing.T) {
 		}
 
 		reqCtx, cancel = ctxTimeout(integrationHTTPTimeout())
-		_, err = c.WebhookEndpoints.Update(reqCtx, *ep.ID, &fibe.WebhookEndpointUpdateParams{
+		_, err = c.WebhookEndpoints.Update(reqCtx, endpointID, &fibe.WebhookEndpointUpdateParams{
 			Enabled: ptr(true),
 		})
 		cancel()
@@ -123,7 +133,7 @@ func TestWebhooks_SecretHandling(t *testing.T) {
 	t.Run("secret shown on create only", func(t *testing.T) {
 		t.Parallel()
 		ep, err := c.WebhookEndpoints.Create(ctx(), &fibe.WebhookEndpointCreateParams{
-			URL:    "https://sdk-webhook-secret.invalid/post",
+			URL:    "https://sdk-webhook-secret.invalid/post-" + uniqueName(""),
 			Secret: "visible-on-create-only",
 			Events: []string{"playground.created"},
 		})

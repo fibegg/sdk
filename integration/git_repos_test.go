@@ -6,6 +6,8 @@ import (
 	"github.com/fibegg/sdk/fibe"
 )
 
+// TestGitHubRepos_CreateFailure can contact the GitHub provider when linked.
+// The fixed name bounds repository creation across repeated runs.
 func TestGitHubRepos_CreateFailure(t *testing.T) {
 	t.Parallel()
 	skipThirdpartyIfDisabled(t)
@@ -36,6 +38,8 @@ func TestGitHubRepos_CreateFailure(t *testing.T) {
 	}
 }
 
+// TestGiteaRepos_CreateFailure can contact the managed Gitea provider when configured.
+// The fixed name bounds repository creation across repeated runs.
 func TestGiteaRepos_CreateFailure(t *testing.T) {
 	requireEnterprise(t, "Managed Gitea repository, mirror or Gitea credential prerequisite.")
 	t.Parallel()

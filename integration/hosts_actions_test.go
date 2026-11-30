@@ -22,6 +22,7 @@ func testHostParams(prefix string) *fibe.HostCreateParams {
 	}
 }
 
+// TestHosts_GenerateSSHKey requires the dedicated FIBE_TEST_SSH_KEY_HOST_ID fixture.
 func TestHosts_GenerateSSHKey(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
@@ -67,6 +68,7 @@ func testSSHKeyHostID(t *testing.T, c *fibe.Client) int64 {
 	return id
 }
 
+// TestHosts_TestConnection requires a real SSH Host (FIBE_TEST_HOST_ID).
 func TestHosts_TestConnection(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
@@ -152,6 +154,7 @@ func TestHosts_StatusTransitions(t *testing.T) {
 	})
 }
 
+// TestHosts_DeleteConflicts requires FIBE_TEST_HOST_ID to admit a Playground.
 func TestHosts_DeleteConflicts(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)

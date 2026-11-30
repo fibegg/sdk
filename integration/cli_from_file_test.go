@@ -3,7 +3,6 @@ package integration
 import (
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -12,22 +11,7 @@ import (
 	"github.com/fibegg/sdk/fibe"
 )
 
-func runCLI(t *testing.T, args ...string) (string, error) {
-	return runCLIWithStdin(t, "", args...)
-}
-
-func runCLIWithStdin(t *testing.T, stdin string, args ...string) (string, error) {
-	fibeArgs := append(cliAuthArgs(t), args...)
-	cmdArgs := append([]string{"run", "../cmd/fibe"}, fibeArgs...)
-	cmd := exec.Command("go", cmdArgs...)
-	cmd.Env = append(os.Environ(), "FIBE_OUTPUT=json")
-	if stdin != "" {
-		cmd.Stdin = strings.NewReader(stdin)
-	}
-	out, err := cmd.CombinedOutput()
-	return string(out), err
-}
-
+// TestCLI_FromFile_JSON requires a real Host for playground creation.
 func TestCLI_FromFile_JSON(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
@@ -50,7 +34,7 @@ func TestCLI_FromFile_JSON(t *testing.T) {
 	requireNoError(t, err, "write json")
 
 	// 1. Should fail without 'name'
-	out, err := runCLI(t, "pg", "create", "--from-file", jsonPath)
+	out, err := runCompiledCLI(t, "pg", "create", "--from-file", jsonPath)
 	if err == nil {
 		t.Fatalf("expected error without name, got nil (out: %s)", out)
 	}
@@ -59,7 +43,7 @@ func TestCLI_FromFile_JSON(t *testing.T) {
 
 	// 2. Should succeed when name is provided from flag (CLI override)
 	pgName := uniqueName("test-from-file-cli")
-	out, err = runCLI(t, "pg", "create", "--from-file", jsonPath, "--name", pgName)
+	out, err = runCompiledCLI(t, "pg", "create", "--from-file", jsonPath, "--name", pgName)
 	requireNoError(t, err, string(out))
 
 	var pg fibe.Playground
@@ -75,6 +59,7 @@ func TestCLI_FromFile_JSON(t *testing.T) {
 	c.Playgrounds.Delete(ctx(), pg.ID)
 }
 
+// TestCLI_FromFile_YAML requires a real Host for playground creation.
 func TestCLI_FromFile_YAML(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
@@ -92,7 +77,7 @@ func TestCLI_FromFile_YAML(t *testing.T) {
 	err := os.WriteFile(yamlPath, []byte(yamlContent), 0644)
 	requireNoError(t, err, "write yaml")
 
-	out, err := runCLI(t, "pg", "create", "--from-file", yamlPath)
+	out, err := runCompiledCLI(t, "pg", "create", "--from-file", yamlPath)
 	requireNoError(t, err, "failed creating playground from YAML:\nOUTPUT: "+out)
 
 	var pg fibe.Playground
@@ -108,7 +93,7 @@ func TestCLI_FromFile_YAML(t *testing.T) {
 	err = os.WriteFile(yamlUpdatePath, []byte("name: "+newName+"\n"), 0644)
 	requireNoError(t, err, "write update yaml")
 
-	out, err = runCLI(t, "pg", "update", strconv.FormatInt(pg.ID, 10), "--from-file", yamlUpdatePath)
+	out, err = runCompiledCLI(t, "pg", "update", strconv.FormatInt(pg.ID, 10), "--from-file", yamlUpdatePath)
 	requireNoError(t, err, "failed updating playground from YAML:\nOUTPUT: "+out)
 
 	_ = json.Unmarshal([]byte(out), &pg)
@@ -119,6 +104,7 @@ func TestCLI_FromFile_YAML(t *testing.T) {
 	c.Playgrounds.Delete(ctx(), pg.ID)
 }
 
+// TestCLI_FromFile_STDIN requires a real Host for playground creation.
 func TestCLI_FromFile_STDIN(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
@@ -137,7 +123,7 @@ func TestCLI_FromFile_STDIN(t *testing.T) {
 	requireNoError(t, err, "marshal json")
 
 	// 1. Implicit pipe stdin is intentionally ignored; explicit "-" is required for pipes.
-	out, err := runCLIWithStdin(t, string(data), "pg", "create")
+	out, err := runCompiledCLIWithStdin(t, string(data), "pg", "create")
 	if err == nil {
 		t.Fatalf("expected implicit pipe stdin to be ignored, got success:\nOUTPUT: %s", out)
 	}
@@ -149,7 +135,7 @@ func TestCLI_FromFile_STDIN(t *testing.T) {
 	params["name"] = pgName2
 	data2, _ := json.Marshal(params)
 
-	out2, err2 := runCLIWithStdin(t, string(data2), "pg", "create", "--from-file", "-")
+	out2, err2 := runCompiledCLIWithStdin(t, string(data2), "pg", "create", "--from-file", "-")
 	requireNoError(t, err2, "failed creating playground explicitly STDIN -:\nOUTPUT: "+out2)
 
 	var pg2 fibe.Playground

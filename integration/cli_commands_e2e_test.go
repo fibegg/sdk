@@ -2,6 +2,7 @@ package integration
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -9,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/fibegg/sdk/fibe"
 	"github.com/stretchr/testify/assert"
@@ -17,31 +19,56 @@ import (
 
 var (
 	cliBinPath string
+	cliBinDir  string
+	cliBinErr  error
 	cliBinOnce sync.Once
 )
 
 func initCLIBin(t *testing.T) {
+	t.Helper()
 	cliBinOnce.Do(func() {
-		// We use a specific temp dir to share the binary across parallel tests
-		dir := filepath.Join(os.TempDir(), "fibe-cli-e2e-test")
-		os.MkdirAll(dir, 0755)
-		cliBinPath = filepath.Join(dir, "fibe")
+		// The harness can build the CLI once from the same SDK source as the test binary.
+		if cliBinPath = os.Getenv("FIBE_E2E_CLI_BIN"); cliBinPath != "" {
+			if !filepath.IsAbs(cliBinPath) {
+				cliBinErr = fmt.Errorf("FIBE_E2E_CLI_BIN must be an absolute path")
+			}
+			return
+		}
+		// Each process owns its build output, including when pooled shards run together.
+		cliBinDir, cliBinErr = os.MkdirTemp("", "fibe-cli-e2e-")
+		if cliBinErr != nil {
+			return
+		}
+		cliBinPath = filepath.Join(cliBinDir, "fibe")
 		cmd := exec.Command("go", "build", "-o", cliBinPath, "../cmd/fibe")
-		err := cmd.Run()
+		out, err := cmd.CombinedOutput()
 		if err != nil {
-			t.Fatalf("failed to build fibe CLI: %v", err)
+			cliBinErr = fmt.Errorf("build fibe CLI: %w\n%s", err, out)
 		}
 	})
+	requireNoError(t, cliBinErr)
 }
 
 func runCompiledCLI(t *testing.T, args ...string) (string, error) {
-	initCLIBin(t)
+	t.Helper()
+	return runCompiledCLIWithStdin(t, "", args...)
+}
+
+func runCompiledCLIWithStdin(t *testing.T, stdin string, args ...string) (string, error) {
+	t.Helper()
 	// Force JSON output explicitly via flag to avoid any env var ignorance
 	cmdArgs := append(cliAuthArgs(t), args...)
 	cmdArgs = append(cmdArgs, "--output", "json")
-	cmd := exec.Command(cliBinPath, cmdArgs...)
+	initCLIBin(t)
+	commandCtx, cancel := ctxTimeout(90 * time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(commandCtx, cliBinPath, cmdArgs...)
 	cmd.Env = append(os.Environ(), "FIBE_OUTPUT=json")
+	if stdin != "" {
+		cmd.Stdin = strings.NewReader(stdin)
+	}
 	out, err := cmd.CombinedOutput()
+	requireNoError(t, commandCtx.Err(), "run test CLI")
 	return string(out), err
 }
 
@@ -55,8 +82,10 @@ func parseResourceID(t *testing.T, jsonOutput string) int64 {
 }
 
 func TestCLI_E2E_Commands(t *testing.T) {
+	t.Parallel()
 	userClient(t) // Ensure server is up and env vars are set
 
+	webhookURL := "https://sdk-cli-webhook.invalid/" + uniqueName("hook")
 	tests := []struct {
 		name          string
 		resource      string
@@ -84,8 +113,8 @@ func TestCLI_E2E_Commands(t *testing.T) {
 			resource:      "webhooks",
 			createCmdName: "create",
 			updateCmdName: "update",
-			createArgs:    []string{"--url", "https://sdk-cli-webhook.invalid/hook", "--event", "artefact.created", "--secret", "webhook_secret_key_123"},
-			updateArgs:    []string{"--url", "https://sdk-cli-webhook.invalid/hook2"},
+			createArgs:    []string{"--url", webhookURL, "--event", "artefact.created", "--secret", "webhook_secret_key_123"},
+			updateArgs:    []string{"--url", webhookURL + "-updated"},
 			missingArgErr: "required field 'url' not set",
 			cleanupDelete: true,
 		},
@@ -166,14 +195,15 @@ func TestCLI_E2E_Commands(t *testing.T) {
 	}
 }
 
-// Complex resources that need specific dependencies
+// TestCLI_E2E_ComplexCommands requires a real Host for playgrounds and tasks,
+// and a Gitea provider fixture for repositories and gitea_repos.
 func TestCLI_E2E_ComplexCommands(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
-	specID, hostID := setupPlaygroundDeps(t, c)
 
 	t.Run("playgrounds", func(t *testing.T) {
 		t.Parallel()
+		specID, hostID := setupPlaygroundDeps(t, c)
 
 		out, err := runCompiledCLI(t, "playgrounds", "create")
 		require.Error(t, err)
@@ -355,6 +385,10 @@ func TestCLI_E2E_ComplexCommands(t *testing.T) {
 	t.Run("tasks", func(t *testing.T) {
 		requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
 		t.Parallel()
+		hostID := testHostID(t)
+		if hostID == 0 {
+			t.Skip("set FIBE_TEST_HOST_ID to trigger tasks")
+		}
 		psName := uniqueName("cli-e2e-job")
 		tmpFile := filepath.Join(t.TempDir(), "job.json")
 		payload := &fibe.SpecCreateParams{
@@ -370,9 +404,6 @@ func TestCLI_E2E_ComplexCommands(t *testing.T) {
 		require.NoError(t, err)
 		psID := parseResourceID(t, out)
 
-		if hostID == 0 {
-			t.Skip("set FIBE_TEST_HOST_ID to trigger tasks")
-		}
 		out, err = runCompiledCLI(t, "tasks", "trigger", "--spec", strconv.FormatInt(psID, 10), "--host", strconv.FormatInt(hostID, 10))
 		require.NoError(t, err, "failed to trigger task: %s", out)
 		taskID := parseResourceID(t, out)

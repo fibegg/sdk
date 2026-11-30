@@ -10,6 +10,7 @@ func TestRepoStatus_Check(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
 
+	// This case needs public GitHub reachability when third-party tests are enabled.
 	t.Run("check with valid github URLs", func(t *testing.T) {
 		t.Parallel()
 		skipThirdpartyIfDisabled(t)

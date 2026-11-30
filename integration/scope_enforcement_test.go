@@ -10,7 +10,7 @@ import (
 func TestScopeEnforcement_ReadOnlyKey(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
-	readOnly := createScopedKey(t, c, "readonly-enforcement", []string{"hosts:read"})
+	readOnly := createScopedKey(t, c, uniqueName("readonly-enforcement"), []string{"hosts:read"})
 
 	t.Run("can list hosts", func(t *testing.T) {
 		t.Parallel()
@@ -21,12 +21,14 @@ func TestScopeEnforcement_ReadOnlyKey(t *testing.T) {
 	t.Run("denied write to hosts", func(t *testing.T) {
 		t.Parallel()
 		_, err := readOnly.Hosts.Create(ctx(), &fibe.HostCreateParams{
-			Name: "nope", Host: "1.2.3.4", Port: 22, User: "root", SSHPrivateKey: "key",
+			Name: uniqueName("readonly-host-denied"), Host: "1.2.3.4", Port: 22, User: "root", SSHPrivateKey: "key",
 		})
 		requireAPIError(t, err, fibe.ErrCodeForbidden, 403)
 	})
 
 	t.Run("denied access to other resource types", func(t *testing.T) {
+		// Let the parent release its parallel slot before waiting for these nested checks.
+		t.Parallel()
 		endpoints := []struct {
 			name string
 			fn   func() error
@@ -126,6 +128,7 @@ func TestScopeEnforcement_InvalidScopes(t *testing.T) {
 
 func TestScopeEnforcement_AgentSubResources(t *testing.T) {
 	requireEnterprise(t, "Library Artefacts, feedbacks, mutters and memories are Enterprise-only, including Agent-attached forms; their implementation, routes and library_records storage are absent from Community.")
+	t.Parallel()
 	c := userClient(t)
 
 	agent, err := c.Agents.Create(ctx(), &fibe.AgentCreateParams{
@@ -136,19 +139,22 @@ func TestScopeEnforcement_AgentSubResources(t *testing.T) {
 	t.Cleanup(func() { c.Agents.Delete(ctx(), agent.ID) })
 
 	t.Run("agents:read can read feedbacks", func(t *testing.T) {
-		readOnly := createScopedKey(t, c, "agent-read-fb", []string{"agents:read", "feedbacks:read"})
+		t.Parallel()
+		readOnly := createScopedKey(t, c, uniqueName("agent-read-fb"), []string{"agents:read", "feedbacks:read"})
 		_, err := readOnly.Feedbacks.List(ctx(), agent.ID, nil)
 		requireNoError(t, err)
 	})
 
 	t.Run("no feedbacks scope gets 403", func(t *testing.T) {
-		noFeedback := createScopedKey(t, c, "no-fb", []string{"agents:read"})
+		t.Parallel()
+		noFeedback := createScopedKey(t, c, uniqueName("no-fb"), []string{"agents:read"})
 		_, err := noFeedback.Feedbacks.List(ctx(), agent.ID, nil)
 		requireAPIError(t, err, fibe.ErrCodeForbidden, 403)
 	})
 }
 
 func TestScopeEnforcement_GranularScopes(t *testing.T) {
+	t.Parallel()
 	c := userClient(t)
 
 	agent, err := c.Agents.Create(ctx(), &fibe.AgentCreateParams{
@@ -159,6 +165,7 @@ func TestScopeEnforcement_GranularScopes(t *testing.T) {
 	t.Cleanup(func() { c.Agents.Delete(ctx(), agent.ID) })
 
 	t.Run("agent-accessible key", func(t *testing.T) {
+		t.Parallel()
 		key, err := c.APIKeys.Create(ctx(), &fibe.APIKeyCreateParams{
 			Label:           uniqueName("agent-key"),
 			Scopes:          []string{"agents:read"},
@@ -173,6 +180,7 @@ func TestScopeEnforcement_GranularScopes(t *testing.T) {
 	})
 
 	t.Run("granular scope restricts access", func(t *testing.T) {
+		t.Parallel()
 		key, err := c.APIKeys.Create(ctx(), &fibe.APIKeyCreateParams{
 			Label:  uniqueName("granular-key"),
 			Scopes: []string{"agents:read"},

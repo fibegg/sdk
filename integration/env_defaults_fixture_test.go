@@ -17,6 +17,7 @@ import (
 // Own a real repository for the lifetime of these subtests. Borrowing another
 // parallel test's Repository races its cleanup, and synthetic branch indexes can be
 // overwritten by the application's normal background reindexing.
+// Requires a real Gitea provider fixture.
 func ownedEnvDefaultsFixture(t *testing.T, c *fibe.Client) (fibe.Repository, string) {
 	t.Helper()
 	token, err := os.ReadFile(os.Getenv("GITEA_ADMIN_TOKEN_FILE"))
@@ -71,14 +72,16 @@ func ownedEnvDefaultsFixture(t *testing.T, c *fibe.Client) (fibe.Repository, str
 	t.Cleanup(func() {
 		requireNoError(t, c.Repositories.Delete(ctx(), repository.ID), "delete owned environment defaults fixture")
 	})
-	deadline := time.Now().Add(time.Minute)
+	waitCtx, cancel := ctxTimeout(time.Minute)
+	defer cancel()
+	deadline, _ := waitCtx.Deadline()
 	for time.Now().Before(deadline) {
-		defaults, err := c.Repositories.EnvDefaults(ctx(), repository.ID, repo.DefaultBranch, seededRepositoryEnvFile)
+		defaults, err := c.Repositories.EnvDefaults(waitCtx, repository.ID, repo.DefaultBranch, seededRepositoryEnvFile)
 		requireNoError(t, err, "read owned environment defaults fixture")
 		if defaults.Defaults["FIBE_E2E"] == "1" {
 			return *repository, repo.DefaultBranch
 		}
-		time.Sleep(time.Second)
+		time.Sleep(minWaitDuration(250*time.Millisecond, time.Until(deadline)))
 	}
 	t.Fatal("owned environment defaults fixture did not become ready")
 	return fibe.Repository{}, ""

@@ -6,6 +6,7 @@ import (
 	"github.com/fibegg/sdk/fibe"
 )
 
+// TestRepositories_CRUD needs the primary Player's connected Gitea provider and writable repositories.
 func TestRepositories_CRUD(t *testing.T) {
 	requireEnterprise(t, "Managed Gitea repository, mirror or Gitea credential prerequisite.")
 	t.Parallel()

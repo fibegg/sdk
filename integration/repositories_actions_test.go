@@ -76,6 +76,7 @@ func repositoryWithBranchFixture(t *testing.T, c *fibe.Client) (fibe.Repository,
 	return fibe.Repository{}, ""
 }
 
+// TestRepositories_EnvDefaults needs a live repository provider and a branch with env defaults.
 func TestRepositories_EnvDefaults(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
@@ -131,6 +132,7 @@ func TestRepositories_EnvDefaults_NonexistentRepository(t *testing.T) {
 	})
 }
 
+// TestRepositories_EnvDefaults_ScopeEnforcement uses the live repository provider fixture.
 func TestRepositories_EnvDefaults_ScopeEnforcement(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
@@ -168,6 +170,7 @@ func TestRepositories_EnvDefaults_ScopeEnforcement(t *testing.T) {
 	})
 }
 
+// TestRepositories_EnvDefaults_IDOR uses a real repository owned by the primary Player.
 func TestRepositories_EnvDefaults_IDOR(t *testing.T) {
 	requireEnterprise(t, "Requires a distinct second Player; Community has one administrator Player.")
 	t.Parallel()

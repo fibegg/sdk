@@ -6,6 +6,7 @@ import (
 	"github.com/fibegg/sdk/fibe"
 )
 
+// TestImportTemplates_Launch requires a real Host and Playground runtime for template launch.
 func TestImportTemplates_Launch(t *testing.T) {
 	requireEnterprise(t, "Uses Bazaar/Library catalogue creation, categories or version-management fixtures. Operator-defined template launch is covered separately.")
 	t.Parallel()

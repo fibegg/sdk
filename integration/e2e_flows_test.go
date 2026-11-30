@@ -15,6 +15,8 @@ import (
 //  3. Verify status polling works
 //  4. Verify compose reflects the spec
 //  5. Clean up
+//
+// Requires a real Host to deploy the Playground and render its compose YAML.
 func TestE2E_SpecToPlayground(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
@@ -53,7 +55,8 @@ func TestE2E_SpecToPlayground(t *testing.T) {
 	t.Cleanup(func() { c.Playgrounds.Delete(ctx(), pg.ID) })
 
 	var lastComposeErr error
-	cmp, found := pollUntil(int(PlaygroundLaunchWaitTimeout/time.Second), time.Second, func(pollCtx context.Context) (*fibe.PlaygroundCompose, bool) {
+	const composePollInterval = 250 * time.Millisecond
+	cmp, found := pollUntil(int(PlaygroundLaunchWaitTimeout/composePollInterval), composePollInterval, func(pollCtx context.Context) (*fibe.PlaygroundCompose, bool) {
 		c2, err := c.Playgrounds.Compose(pollCtx, pg.ID)
 		if err != nil {
 			lastComposeErr = err

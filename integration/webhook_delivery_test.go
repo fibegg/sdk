@@ -70,36 +70,25 @@ func newWebhookCaptureServer(t *testing.T) (*httptest.Server, <-chan capturedWeb
 	return server, requests
 }
 
-func pollWebhookRequest(timeout time.Duration, requests <-chan capturedWebhookRequest) (capturedWebhookRequest, bool) {
-	attempts := int(timeout / time.Second)
-	if attempts < 1 {
-		attempts = 1
-	}
-	return pollUntil(attempts, time.Second, func(pollCtx context.Context) (capturedWebhookRequest, bool) {
+func pollWebhookDeliveries(waitCtx context.Context, c *fibe.Client, endpointID int64, eventType string) ([]fibe.WebhookDelivery, bool) {
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
+	for waitCtx.Err() == nil {
+		list, err := c.WebhookEndpoints.ListDeliveries(waitCtx, endpointID, nil)
+		if err == nil {
+			for _, delivery := range list.Data {
+				if eventType == "" || delivery.EventType == eventType {
+					return list.Data, true
+				}
+			}
+		}
 		select {
-		case req := <-requests:
-			return req, true
-		default:
-			return capturedWebhookRequest{}, false
-		}
-	})
-}
-
-func pollWebhookDeliveries(c *fibe.Client, endpointID int64, timeout time.Duration) ([]fibe.WebhookDelivery, bool) {
-	attempts := int(timeout / time.Second)
-	if attempts < 1 {
-		attempts = 1
-	}
-	return pollUntil(attempts, time.Second, func(pollCtx context.Context) ([]fibe.WebhookDelivery, bool) {
-		list, err := c.WebhookEndpoints.ListDeliveries(pollCtx, endpointID, nil)
-		if err != nil {
+		case <-waitCtx.Done():
 			return nil, false
+		case <-ticker.C:
 		}
-		if len(list.Data) > 0 {
-			return list.Data, true
-		}
-		return nil, false
-	})
+	}
+	return nil, false
 }
 
 func formatWebhookDeliveries(deliveries []fibe.WebhookDelivery) string {
@@ -185,7 +174,9 @@ func TestWebhook_TestDeliveryAppearsInHistory(t *testing.T) {
 	err = c.WebhookEndpoints.Test(ctx(), *ep.ID)
 	requireNoError(t, err)
 
-	_, found := pollWebhookDeliveries(c, *ep.ID, webhookTimeout())
+	waitCtx, cancel := ctxTimeout(5 * time.Second)
+	defer cancel()
+	_, found := pollWebhookDeliveries(waitCtx, c, *ep.ID, "")
 
 	if !found {
 		t.Log("delivery did not appear in history within timeout (may be async/queued)")
@@ -265,6 +256,7 @@ func TestWebhook_UpdateEventsAndFilters(t *testing.T) {
 	})
 }
 
+// TestWebhook_TestEndpointDeliversSignedPayload requires a running webhook worker and a reachable capture server.
 func TestWebhook_TestEndpointDeliversSignedPayload(t *testing.T) {
 	requireEnterprise(t, "Requires Enterprise Audit Logs, Secret Vault, ENV packs, Tasks or outgoing webhooks, as named by this suite.")
 	t.Parallel()
@@ -290,17 +282,25 @@ func TestWebhook_TestEndpointDeliversSignedPayload(t *testing.T) {
 	err = c.WebhookEndpoints.Test(ctx(), *ep.ID)
 	requireNoError(t, err)
 
-	request, delivered := pollWebhookRequest(webhookTimeout(), requests)
-	if !delivered {
-		deliveries, found := pollWebhookDeliveries(c, *ep.ID, 10*time.Second)
+	callbackCtx, cancelCallback := ctxTimeout(webhookTimeout())
+	defer cancelCallback()
+	var request capturedWebhookRequest
+	select {
+	case request = <-requests:
+		cancelCallback()
+	case <-callbackCtx.Done():
+		diagnosticCtx, cancel := ctxTimeout(5 * time.Second)
+		history, err := c.WebhookEndpoints.ListDeliveries(diagnosticCtx, *ep.ID, nil)
+		cancel()
+		found := err == nil && len(history.Data) > 0
 		if os.Getenv("WEBHOOK_CATCHER_HOST") == "" {
 			if found {
-				t.Skipf("webhook request not observed within %s and no WEBHOOK_CATCHER_HOST is configured; deliveries observed: %s", webhookTimeout(), formatWebhookDeliveries(deliveries))
+				t.Skipf("webhook request not observed within %s and no WEBHOOK_CATCHER_HOST is configured; deliveries observed: %s", webhookTimeout(), formatWebhookDeliveries(history.Data))
 			}
 			t.Skipf("webhook request not observed within %s and no WEBHOOK_CATCHER_HOST is configured; ensure the webhook worker is running", webhookTimeout())
 		}
 		if found {
-			t.Fatalf("webhook request not observed within %s; deliveries observed: %s", webhookTimeout(), formatWebhookDeliveries(deliveries))
+			t.Fatalf("webhook request not observed within %s; deliveries observed: %s", webhookTimeout(), formatWebhookDeliveries(history.Data))
 		}
 		t.Fatalf("webhook request not observed within %s; no delivery history recorded", webhookTimeout())
 	}
@@ -324,7 +324,9 @@ func TestWebhook_TestEndpointDeliversSignedPayload(t *testing.T) {
 		t.Error("expected non-empty webhook payload body")
 	}
 
-	deliveries, found := pollWebhookDeliveries(c, *ep.ID, webhookTimeout())
+	historyCtx, cancelHistory := ctxTimeout(webhookTimeout())
+	defer cancelHistory()
+	deliveries, found := pollWebhookDeliveries(historyCtx, c, *ep.ID, "")
 	if !found {
 		t.Fatalf("delivery not recorded within %s", webhookTimeout())
 	}

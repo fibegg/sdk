@@ -2,6 +2,7 @@ package integration
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -18,7 +19,7 @@ func TestAuditTrail_SecretCreationLogged(t *testing.T) {
 
 	s := seedSecret(t, c, "audit")
 
-	entry, found := pollUntil(8, time.Second, func(pollCtx context.Context) (*fibe.AuditLog, bool) {
+	entry, found := pollUntil(32, 250*time.Millisecond, func(pollCtx context.Context) (*fibe.AuditLog, bool) {
 		list, err := c.AuditLogs.List(pollCtx, &fibe.AuditLogListParams{
 			ResourceType: "Secret",
 			Sort:         "created_at_desc",
@@ -53,15 +54,13 @@ func TestAuditTrail_ActionPrefixFilter(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
 
-	_ = seedSecret(t, c, "audit-prefix")
+	s := seedSecret(t, c, "audit-prefix")
 
-	time.Sleep(2 * time.Second)
-
-	r, err := c.AuditLogs.List(ctx(), &fibe.AuditLogListParams{
+	r := waitForAuditTrailFixture(t, c, &fibe.AuditLogListParams{
 		ActionPrefix: "secret",
+		Sort:         "created_at_desc",
 		PerPage:      25,
-	})
-	requireNoError(t, err)
+	}, auditTrailFixture{resourceType: "Secret", id: s.ID})
 	for _, l := range r.Data {
 		if !strings.Contains(strings.ToLower(l.Action), "secret") {
 			t.Errorf("expected 'secret' in action for prefix filter, got %q", l.Action)
@@ -75,16 +74,58 @@ func TestAuditTrail_ResourceTypeFilterIsolation(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
 
-	_ = seedAgent(t, c, fibe.ProviderGemini)
-	_ = seedSecret(t, c, "audit-iso")
+	ag := seedAgent(t, c, fibe.ProviderGemini)
+	s := seedSecret(t, c, "audit-iso")
+	agent := auditTrailFixture{resourceType: "Agent", id: &ag.ID}
+	secret := auditTrailFixture{resourceType: "Secret", id: s.ID}
 
-	time.Sleep(2 * time.Second)
+	params := &fibe.AuditLogListParams{Sort: "created_at_desc", PerPage: 100}
+	waitForAuditTrailFixture(t, c, params, agent, secret)
 
-	r, err := c.AuditLogs.List(ctx(), &fibe.AuditLogListParams{ResourceType: "Agent", PerPage: 25})
+	params.ResourceType = "Agent"
+	r, err := c.AuditLogs.List(ctx(), params)
 	requireNoError(t, err)
+	if !agent.appearsIn(r.Data) {
+		t.Errorf("expected Agent audit row for ID %d", ag.ID)
+	}
 	for _, l := range r.Data {
 		if l.ResourceType != "Agent" {
 			t.Errorf("resource_type filter leak: got %q", l.ResourceType)
+		}
+	}
+}
+
+type auditTrailFixture struct {
+	resourceType string
+	id           *int64
+}
+
+func (fixture auditTrailFixture) appearsIn(entries []fibe.AuditLog) bool {
+	return slices.ContainsFunc(entries, func(entry fibe.AuditLog) bool {
+		return entry.ResourceType == fixture.resourceType && entry.ResourceID != nil && fixture.id != nil && *entry.ResourceID == *fixture.id
+	})
+}
+
+func waitForAuditTrailFixture(t *testing.T, c *fibe.Client, params *fibe.AuditLogListParams, fixtures ...auditTrailFixture) *fibe.ListResult[fibe.AuditLog] {
+	t.Helper()
+	waitCtx, cancel := ctxTimeout(8 * time.Second)
+	defer cancel()
+	ticker := time.NewTicker(250 * time.Millisecond)
+	defer ticker.Stop()
+
+	for {
+		result, err := c.AuditLogs.List(waitCtx, params)
+		requireNoError(t, err)
+		if !slices.ContainsFunc(fixtures, func(fixture auditTrailFixture) bool {
+			return !fixture.appearsIn(result.Data)
+		}) {
+			return result
+		}
+		select {
+		case <-waitCtx.Done():
+			t.Fatalf("seeded audit rows did not appear for %+v", params)
+			return nil
+		case <-ticker.C:
 		}
 	}
 }

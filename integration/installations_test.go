@@ -43,6 +43,7 @@ func TestInstallations_List(t *testing.T) {
 	})
 }
 
+// TestInstallations_Repos requires a linked Git provider installation.
 func TestInstallations_Repos(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
@@ -110,6 +111,7 @@ func TestInstallations_Repos(t *testing.T) {
 	})
 }
 
+// TestInstallations_Token requires a linked Git provider installation.
 func TestInstallations_Token(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)

@@ -9,6 +9,7 @@ import (
 )
 
 func TestSpecs_ScopedNameLookup(t *testing.T) {
+	t.Parallel()
 	owner := userClient(t)
 	scoped := createScopedKey(t, owner, uniqueName("spec-name-key"),
 		[]string{"specs:read", "specs:write", "specs:delete"})

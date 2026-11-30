@@ -1,11 +1,13 @@
 package integration
 
 import (
-	"context"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/fibegg/sdk/fibe"
 )
@@ -48,7 +50,8 @@ func TestEdgeCases_OversizedInputs(t *testing.T) {
 
 	t.Run("oversized agent name", func(t *testing.T) {
 		t.Parallel()
-		longName := strings.Repeat("a", 1000)
+		prefix := uniqueName("oversized-agent")
+		longName := prefix + strings.Repeat("a", 1000-len(prefix))
 		agent, err := c.Agents.Create(ctx(), &fibe.AgentCreateParams{
 			Name:     longName,
 			Provider: fibe.ProviderGemini,
@@ -76,9 +79,11 @@ func TestEdgeCases_OversizedInputs(t *testing.T) {
 
 // Migrated from: 17-api-contract.spec.js
 func TestEdgeCases_APIContract(t *testing.T) {
+	t.Parallel()
 	c := userClient(t)
 
 	t.Run("list endpoints return data+meta envelope", func(t *testing.T) {
+		t.Parallel()
 		result, err := c.Agents.List(ctx(), nil)
 		requireNoError(t, err)
 
@@ -91,13 +96,16 @@ func TestEdgeCases_APIContract(t *testing.T) {
 	})
 
 	t.Run("GET with wrong method returns error", func(t *testing.T) {
+		t.Parallel()
 		apiKey := os.Getenv("FIBE_API_KEY")
 		if apiKey == "" {
 			t.Skip("FIBE_API_KEY not set")
 		}
 
 		base := c.BaseURL()
-		req, _ := http.NewRequestWithContext(context.Background(), "PATCH", base+"/api/me", nil)
+		reqCtx, cancel := ctxTimeout(10 * time.Second)
+		defer cancel()
+		req, _ := http.NewRequestWithContext(reqCtx, "PATCH", base+"/api/me", nil)
 		req.Header.Set("Authorization", "Bearer "+apiKey)
 		resp, err := http.DefaultClient.Do(req)
 		requireNoError(t, err)
@@ -109,6 +117,7 @@ func TestEdgeCases_APIContract(t *testing.T) {
 	})
 
 	t.Run("X-Request-Id returned on all responses", func(t *testing.T) {
+		t.Parallel()
 		apiKey := os.Getenv("FIBE_API_KEY")
 		if apiKey == "" {
 			t.Skip("FIBE_API_KEY not set")
@@ -116,9 +125,11 @@ func TestEdgeCases_APIContract(t *testing.T) {
 
 		paths := []string{"/api/me", "/api/agents", "/api/specs"}
 		for _, path := range paths {
-			req, _ := http.NewRequestWithContext(context.Background(), "GET", c.BaseURL()+path, nil)
+			reqCtx, cancel := ctxTimeout(10 * time.Second)
+			req, _ := http.NewRequestWithContext(reqCtx, "GET", c.BaseURL()+path, nil)
 			req.Header.Set("Authorization", "Bearer "+apiKey)
 			resp, err := http.DefaultClient.Do(req)
+			cancel()
 			requireNoError(t, err)
 			resp.Body.Close()
 
@@ -130,6 +141,7 @@ func TestEdgeCases_APIContract(t *testing.T) {
 }
 
 func TestEdgeCases_ContentType(t *testing.T) {
+	t.Parallel()
 	c := userClient(t)
 	apiKey := os.Getenv("FIBE_API_KEY")
 	if apiKey == "" {
@@ -138,16 +150,23 @@ func TestEdgeCases_ContentType(t *testing.T) {
 
 	t.Run("wrong content-type still processed", func(t *testing.T) {
 		base := c.BaseURL()
-		body := strings.NewReader(`{"agent":{"name":"ct-test","provider":"gemini"}}`)
-		req, _ := http.NewRequestWithContext(ctx(), "POST", base+"/api/agents", body)
+		body := strings.NewReader(fmt.Sprintf(`{"agent":{"name":%q,"provider":"gemini"}}`, uniqueName("ct-test")))
+		reqCtx, cancel := ctxTimeout(10 * time.Second)
+		defer cancel()
+		req, _ := http.NewRequestWithContext(reqCtx, "POST", base+"/api/agents", body)
 		req.Header.Set("Authorization", "Bearer "+apiKey)
 		req.Header.Set("Content-Type", "text/plain")
 
 		resp, err := http.DefaultClient.Do(req)
 		requireNoError(t, err)
-		resp.Body.Close()
+		defer resp.Body.Close()
 		if resp.StatusCode != 201 && resp.StatusCode != 400 && resp.StatusCode != 422 && resp.StatusCode != 415 {
 			t.Errorf("expected 201, 400, 422, or 415 for wrong content-type, got %d", resp.StatusCode)
+		}
+		if resp.StatusCode == http.StatusCreated {
+			var agent fibe.Agent
+			requireNoError(t, json.NewDecoder(resp.Body).Decode(&agent), "decode created agent")
+			t.Cleanup(func() { c.Agents.Delete(ctx(), agent.ID) })
 		}
 	})
 }

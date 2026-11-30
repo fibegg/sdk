@@ -7,6 +7,7 @@ import (
 	"github.com/fibegg/sdk/fibe"
 )
 
+// TestSpec_WithTriggerConfig requires a connected Gitea provider and uses a Host record for its ID.
 func TestSpec_WithTriggerConfig(t *testing.T) {
 	requireEnterprise(t, "Requires Task job mode or Task trigger configuration.")
 	t.Parallel()
@@ -171,19 +172,19 @@ func TestSpec_ListFilters(t *testing.T) {
 	c := userClient(t)
 
 	needle := uniqueName("psfilt-needle")
-	_, err := c.Specs.Create(ctx(), &fibe.SpecCreateParams{
-		Name:            needle,
-		BaseComposeYAML: minimalComposeYAML(),
-		Services:        []fibe.SpecServiceDef{{Name: "web", Type: fibe.ServiceTypeStatic}},
+	seedSpec(t, c, func(p *fibe.SpecCreateParams) {
+		p.Name = needle + "-match"
+		p.BaseComposeYAML = minimalComposeYAML()
+		p.Services = []fibe.SpecServiceDef{{Name: "web", Type: fibe.ServiceTypeStatic}}
 	})
-	requireNoError(t, err)
 
 	t.Run("name filter finds needle", func(t *testing.T) {
-		r, err := c.Specs.List(ctx(), &fibe.SpecListParams{Name: "psfilt-needle", PerPage: 50})
+		t.Parallel()
+		r, err := c.Specs.List(ctx(), &fibe.SpecListParams{Name: needle, PerPage: 50})
 		requireNoError(t, err)
 		found := false
 		for _, p := range r.Data {
-			if strings.Contains(p.Name, "psfilt-needle") {
+			if strings.Contains(p.Name, needle) {
 				found = true
 			}
 		}
@@ -193,7 +194,8 @@ func TestSpec_ListFilters(t *testing.T) {
 	})
 
 	t.Run("Q filter finds needle", func(t *testing.T) {
-		r, err := c.Specs.List(ctx(), &fibe.SpecListParams{Q: "psfilt-needle", PerPage: 50})
+		t.Parallel()
+		r, err := c.Specs.List(ctx(), &fibe.SpecListParams{Q: needle, PerPage: 50})
 		requireNoError(t, err)
 		if r.Meta.Total == 0 {
 			t.Error("expected Q filter to match at least one spec")

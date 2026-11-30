@@ -28,26 +28,26 @@ func TestSecrets_Pagination(t *testing.T) {
 		}
 	})
 
+	pageOne, err := c.Secrets.List(ctx(), &fibe.SecretListParams{Key: prefix, Page: 1, PerPage: 1})
+	requireNoError(t, err)
+
 	t.Run("page 1 with per_page=1", func(t *testing.T) {
 		t.Parallel()
-		result, err := c.Secrets.List(ctx(), &fibe.SecretListParams{Key: prefix, Page: 1, PerPage: 1})
-		requireNoError(t, err)
-
-		if len(result.Data) != 1 {
-			t.Errorf("expected 1 item, got %d", len(result.Data))
+		if len(pageOne.Data) != 1 {
+			t.Errorf("expected 1 item, got %d", len(pageOne.Data))
 		}
-		if result.Meta.Total < 3 {
-			t.Errorf("expected total >= 3, got %d", result.Meta.Total)
+		if pageOne.Meta.Total < 3 {
+			t.Errorf("expected total >= 3, got %d", pageOne.Meta.Total)
 		}
 	})
 
 	t.Run("page 2 with per_page=1 returns different item", func(t *testing.T) {
 		t.Parallel()
-		r1, _ := c.Secrets.List(ctx(), &fibe.SecretListParams{Key: prefix, Page: 1, PerPage: 1})
-		r2, _ := c.Secrets.List(ctx(), &fibe.SecretListParams{Key: prefix, Page: 2, PerPage: 1})
+		pageTwo, err := c.Secrets.List(ctx(), &fibe.SecretListParams{Key: prefix, Page: 2, PerPage: 1})
+		requireNoError(t, err)
 
-		if len(r1.Data) > 0 && len(r2.Data) > 0 {
-			if r1.Data[0].ID != nil && r2.Data[0].ID != nil && *r1.Data[0].ID == *r2.Data[0].ID {
+		if len(pageOne.Data) > 0 && len(pageTwo.Data) > 0 {
+			if pageOne.Data[0].ID != nil && pageTwo.Data[0].ID != nil && *pageOne.Data[0].ID == *pageTwo.Data[0].ID {
 				t.Error("page 1 and page 2 should return different items")
 			}
 		}

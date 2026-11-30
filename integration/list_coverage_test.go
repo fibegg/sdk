@@ -131,6 +131,7 @@ func TestListCoverage_Pagination(t *testing.T) {
 
 // TestListCoverage_Sorting verifies sort parameter works across list endpoints
 // that support it. It requests both _asc and _desc and verifies ordering.
+// TestListCoverage_Sorting requires the managed Gitea provider for Enterprise repository sorting.
 func TestListCoverage_Sorting(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)

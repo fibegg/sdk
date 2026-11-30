@@ -38,19 +38,37 @@ import (
 
 const missingEnvPackID int64 = 2_000_000_000
 
-// forEachEnvPackContext runs fn as a subtest for the Personal and then the
-// Team context. A missing Team credential skips with a reason.
+// forEachEnvPackContext runs the Personal and Team cases with independent owners.
 func forEachEnvPackContext(t *testing.T, fn func(t *testing.T, a *envPackActor)) {
 	t.Helper()
-	t.Run("personal", func(t *testing.T) { fn(t, personalEnvPackActor(t)) })
-	t.Run("team", func(t *testing.T) { fn(t, teamEnvPackActor(t)) })
+	t.Run("personal", func(t *testing.T) {
+		t.Parallel()
+		fn(t, personalEnvPackActor(t))
+	})
+	t.Run("team", func(t *testing.T) {
+		t.Parallel()
+		fn(t, teamEnvPackActor(t))
+	})
 }
 
-func forEachSurface(t *testing.T, a *envPackActor, fn func(t *testing.T, s envPackSurface)) {
+// Parallel surfaces must have independent mutable fixtures. Start MCP only
+// when its subtest is selected, and let that subtest own the server lifetime.
+func forEachSurface(t *testing.T, a *envPackActor, parallel bool, fn func(t *testing.T, s envPackSurface)) {
 	t.Helper()
-	for _, s := range surfacesFor(t, a) {
-		s := s
-		t.Run(s.Name(), func(t *testing.T) { fn(t, s) })
+	for _, surface := range []struct {
+		name string
+		new  func(*testing.T) envPackSurface
+	}{
+		{"sdk", func(*testing.T) envPackSurface { return sdkSurface{c: a.client} }},
+		{"cli", func(*testing.T) envPackSurface { return cliSurface{key: a.key, domain: a.domain} }},
+		{"mcp", func(t *testing.T) envPackSurface { return newMCPSurface(t, a) }},
+	} {
+		t.Run(surface.name, func(t *testing.T) {
+			if parallel {
+				t.Parallel()
+			}
+			fn(t, surface.new(t))
+		})
 	}
 }
 
@@ -81,7 +99,7 @@ func envPackTargetKinds(a *envPackActor) []string {
 func TestEnvPacks_CRUD(t *testing.T) {
 	requireEnterprise(t, "Requires Enterprise Audit Logs, Secret Vault, ENV packs, Tasks or outgoing webhooks, as named by this suite.")
 	forEachEnvPackContext(t, func(t *testing.T, a *envPackActor) {
-		forEachSurface(t, a, func(t *testing.T, s envPackSurface) {
+		forEachSurface(t, a, true, func(t *testing.T, s envPackSurface) {
 			values := map[string]string{
 				"EMPTY":     "",
 				"QUOTED":    `say "hi" and 'bye'`,
@@ -91,7 +109,12 @@ func TestEnvPacks_CRUD(t *testing.T) {
 			name := uniqueName("envpack-crud-" + s.Name())
 			pack, err := s.CreatePack(t, name, values)
 			requireNoError(t, err, s.Name()+" create")
-			t.Cleanup(func() { _ = a.client.EnvPacks.Delete(ctx(), pack.ID) })
+			deleted := false
+			t.Cleanup(func() {
+				if !deleted {
+					_ = a.client.EnvPacks.Delete(ctx(), pack.ID)
+				}
+			})
 
 			if pack.ID == 0 || pack.Name != name {
 				t.Fatalf("%s: created pack %+v", s.Name(), pack)
@@ -160,6 +183,7 @@ func TestEnvPacks_CRUD(t *testing.T) {
 			requireEnv(t, s.Name()+" omitted env after clear", stillEmpty.Env, empty)
 
 			requireNoError(t, s.DeletePack(t, pack.ID), s.Name()+" delete")
+			deleted = true
 			_, err = s.GetPack(t, pack.ID)
 			requireAPIError(t, err, fibe.ErrCodeNotFound, 404)
 			if rows, err := s.ListPacks(t); err == nil {
@@ -242,29 +266,31 @@ func TestEnvPacks_ContextsAreIsolated(t *testing.T) {
 
 // ------------------------------------------------------- attachment lifecycle
 
+// TestEnvPacks_AttachmentLifecycle requires FIBE_TEST_HOST_ID for Playground attachments.
 func TestEnvPacks_AttachmentLifecycle(t *testing.T) {
 	requireEnterprise(t, "Requires Enterprise Audit Logs, Secret Vault, ENV packs, Tasks or outgoing webhooks, as named by this suite.")
 	forEachEnvPackContext(t, func(t *testing.T, a *envPackActor) {
 		for _, kind := range envPackTargetKinds(a) {
-			kind := kind
 			t.Run(kind, func(t *testing.T) {
+				t.Parallel()
+				secret := uniqueName("lifecycle-secret")
+				packA := newEnvPack(t, a, "lifecycle-a", map[string]string{"TOKEN": secret})
+				packB := newEnvPack(t, a, "lifecycle-b", map[string]string{"B": "b"})
 				specID := newEnvPackSpec(t, a)
 				targetID := specID
 				if kind == "playgrounds" {
 					targetID = newEnvPackPlayground(t, a, specID, envPackHost(t), nil).ID
 				}
-				forEachSurface(t, a, func(t *testing.T, s envPackSurface) {
-					exerciseAttachmentLifecycle(t, a, s, kind, targetID)
+				// Each surface clears and mutates the same target in turn.
+				forEachSurface(t, a, false, func(t *testing.T, s envPackSurface) {
+					exerciseAttachmentLifecycle(t, s, kind, targetID, packA.ID, packB.ID, secret)
 				})
 			})
 		}
 	})
 }
 
-func exerciseAttachmentLifecycle(t *testing.T, a *envPackActor, s envPackSurface, kind string, id int64) {
-	secret := uniqueName("lifecycle-secret")
-	packA := newEnvPack(t, a, "lifecycle-a", map[string]string{"TOKEN": secret})
-	packB := newEnvPack(t, a, "lifecycle-b", map[string]string{"B": "b"})
+func exerciseAttachmentLifecycle(t *testing.T, s envPackSurface, kind string, id, packAID, packBID int64, secret string) {
 	name := s.Name()
 
 	// Start empty; an explicit [] detaches everything.
@@ -273,69 +299,69 @@ func exerciseAttachmentLifecycle(t *testing.T, a *envPackActor, s envPackSurface
 	requireAttachmentOrder(t, name+" clear", cleared)
 
 	// set: ordered, all services for A and web only for B; nil service_names means all.
-	set, err := s.Replace(t, kind, id, &[]fibe.EnvPackAttachmentInput{{EnvPackID: packA.ID}, attachNamed(packB.ID, "web")})
+	set, err := s.Replace(t, kind, id, &[]fibe.EnvPackAttachmentInput{{EnvPackID: packAID}, attachNamed(packBID, "web")})
 	requireNoError(t, err, name+" set")
-	requireAttachmentOrder(t, name+" set", set, packA.ID, packB.ID)
-	requireNames(t, name+" set", attachmentFor(t, set, packA.ID))
-	requireNames(t, name+" set", attachmentFor(t, set, packB.ID), "web")
+	requireAttachmentOrder(t, name+" set", set, packAID, packBID)
+	requireNames(t, name+" set", attachmentFor(t, set, packAID))
+	requireNames(t, name+" set", attachmentFor(t, set, packBID), "web")
 	for _, row := range set.EnvPackAttachments {
 		if row.GrantingSubject == "" || row.GrantedAt == nil {
 			t.Fatalf("%s: attachment %d has no recorded grant: %+v", name, row.EnvPackID, row)
 		}
 	}
 	requireNoLeak(t, name+" set response", set, secret)
-	grantA := attachmentFor(t, set, packA.ID)
-	grantB := attachmentFor(t, set, packB.ID)
+	grantA := attachmentFor(t, set, packAID)
+	grantB := attachmentFor(t, set, packBID)
 
 	// nil (omitted) preserves the list; [] is the only way to detach.
 	kept, err := s.Replace(t, kind, id, nil)
 	requireNoError(t, err, name+" omitted selection")
-	requireAttachmentOrder(t, name+" omitted selection preserves", kept, packA.ID, packB.ID)
-	requireSameGrant(t, name, grantA, attachmentFor(t, kept, packA.ID))
+	requireAttachmentOrder(t, name+" omitted selection preserves", kept, packAID, packBID)
+	requireSameGrant(t, name, grantA, attachmentFor(t, kept, packAID))
 
 	// reorder keeps every unchanged grant intact.
-	reordered, err := s.Reorder(t, kind, id, []int64{packB.ID, packA.ID})
+	reordered, err := s.Reorder(t, kind, id, []int64{packBID, packAID})
 	requireNoError(t, err, name+" reorder")
-	requireAttachmentOrder(t, name+" reorder", reordered, packB.ID, packA.ID)
-	requireSameGrant(t, name+" reorder A", grantA, attachmentFor(t, reordered, packA.ID))
-	requireSameGrant(t, name+" reorder B", grantB, attachmentFor(t, reordered, packB.ID))
-	if _, err := s.Reorder(t, kind, id, []int64{packB.ID}); err == nil {
+	requireAttachmentOrder(t, name+" reorder", reordered, packBID, packAID)
+	requireSameGrant(t, name+" reorder A", grantA, attachmentFor(t, reordered, packAID))
+	requireSameGrant(t, name+" reorder B", grantB, attachmentFor(t, reordered, packBID))
+	if _, err := s.Reorder(t, kind, id, []int64{packBID}); err == nil {
 		t.Fatalf("%s: a partial order must be rejected", name)
 	}
 
 	// retarget a single pack to selected services and back to all services; the other grant stays.
-	retargeted, err := s.Retarget(t, kind, id, packB.ID, &[]string{"db"})
+	retargeted, err := s.Retarget(t, kind, id, packBID, &[]string{"db"})
 	requireNoError(t, err, name+" retarget")
-	requireNames(t, name+" retarget", attachmentFor(t, retargeted, packB.ID), "db")
-	requireSameGrant(t, name+" retarget leaves A", grantA, attachmentFor(t, retargeted, packA.ID))
-	widened, err := s.Retarget(t, kind, id, packB.ID, nil)
+	requireNames(t, name+" retarget", attachmentFor(t, retargeted, packBID), "db")
+	requireSameGrant(t, name+" retarget leaves A", grantA, attachmentFor(t, retargeted, packAID))
+	widened, err := s.Retarget(t, kind, id, packBID, nil)
 	requireNoError(t, err, name+" retarget all services")
-	requireNames(t, name+" retarget all services", attachmentFor(t, widened, packB.ID))
-	requireAttachmentOrder(t, name+" retarget keeps order", widened, packB.ID, packA.ID)
+	requireNames(t, name+" retarget all services", attachmentFor(t, widened, packBID))
+	requireAttachmentOrder(t, name+" retarget keeps order", widened, packBID, packAID)
 
 	// renew re-grants exactly the selected pack.
-	beforeRenew := attachmentFor(t, widened, packB.ID)
-	renewed, err := s.Renew(t, kind, id, packB.ID)
+	beforeRenew := attachmentFor(t, widened, packBID)
+	renewed, err := s.Renew(t, kind, id, packBID)
 	requireNoError(t, err, name+" renew")
-	afterRenew := attachmentFor(t, renewed, packB.ID)
+	afterRenew := attachmentFor(t, renewed, packBID)
 	if afterRenew.GrantedAt == nil || beforeRenew.GrantedAt == nil || afterRenew.GrantedAt.Before(*beforeRenew.GrantedAt) {
 		t.Fatalf("%s: renew moved the grant backwards: %v -> %v", name, beforeRenew.GrantedAt, afterRenew.GrantedAt)
 	}
-	requireSameGrant(t, name+" renew leaves A", grantA, attachmentFor(t, renewed, packA.ID))
-	requireAttachmentOrder(t, name+" renew keeps order", renewed, packB.ID, packA.ID)
+	requireSameGrant(t, name+" renew leaves A", grantA, attachmentFor(t, renewed, packAID))
+	requireAttachmentOrder(t, name+" renew keeps order", renewed, packBID, packAID)
 
 	// detach removes only the selected pack; detaching it again is an error.
-	detached, err := s.Detach(t, kind, id, packA.ID)
+	detached, err := s.Detach(t, kind, id, packAID)
 	requireNoError(t, err, name+" detach")
-	requireAttachmentOrder(t, name+" detach", detached, packB.ID)
-	if _, err := s.Detach(t, kind, id, packA.ID); err == nil {
+	requireAttachmentOrder(t, name+" detach", detached, packBID)
+	if _, err := s.Detach(t, kind, id, packAID); err == nil {
 		t.Fatalf("%s: detaching an unattached pack must fail", name)
 	}
 
 	// provenance read matches and never carries pack values.
 	read, err := s.Attachments(t, kind, id)
 	requireNoError(t, err, name+" read")
-	requireAttachmentOrder(t, name+" read", read, packB.ID)
+	requireAttachmentOrder(t, name+" read", read, packBID)
 	requireNoLeak(t, name+" provenance", read, secret)
 
 	// [] detaches the rest; omitting afterwards keeps it empty.
@@ -352,7 +378,7 @@ func exerciseAttachmentLifecycle(t *testing.T, a *envPackActor, s envPackSurface
 func TestEnvPacks_StableErrorCodes(t *testing.T) {
 	requireEnterprise(t, "Requires Enterprise Audit Logs, Secret Vault, ENV packs, Tasks or outgoing webhooks, as named by this suite.")
 	forEachEnvPackContext(t, func(t *testing.T, a *envPackActor) {
-		forEachSurface(t, a, func(t *testing.T, s envPackSurface) {
+		forEachSurface(t, a, true, func(t *testing.T, s envPackSurface) {
 			exerciseErrorCodes(t, a, s)
 		})
 	})
@@ -454,11 +480,7 @@ func TestEnvPacks_DelegatedSourceSurvivesTargetOnlyManager(t *testing.T) {
 	owner := sdkSurface{c: a.client}
 	packA := newEnvPack(t, a, "delegated-a", map[string]string{"TOKEN": uniqueName("delegated-secret")})
 	packB := newEnvPack(t, a, "delegated-b", nil)
-	specID := newEnvPackSpec(t, a)
-
-	granted, err := owner.Replace(t, "specs", specID, &[]fibe.EnvPackAttachmentInput{{EnvPackID: packA.ID}, {EnvPackID: packB.ID}})
-	requireNoError(t, err)
-	grantA, grantB := attachmentFor(t, granted, packA.ID), attachmentFor(t, granted, packB.ID)
+	newPack := newEnvPack(t, a, "delegated-new", nil)
 
 	scoped, err := a.client.APIKeys.Create(ctx(), &fibe.APIKeyCreateParams{
 		Label:  uniqueName("target-only"),
@@ -472,11 +494,15 @@ func TestEnvPacks_DelegatedSourceSurvivesTargetOnlyManager(t *testing.T) {
 	delegate := &envPackActor{label: "personal", key: *scoped.Token, domain: a.domain, client: a.client.WithKey(*scoped.Token),
 		ownerType: a.ownerType, ownerID: a.ownerID}
 
-	forEachSurface(t, delegate, func(t *testing.T, s envPackSurface) {
+	forEachSurface(t, delegate, true, func(t *testing.T, s envPackSurface) {
+		specID := newEnvPackSpec(t, a)
+		granted, err := owner.Replace(t, "specs", specID, &[]fibe.EnvPackAttachmentInput{{EnvPackID: packA.ID}, {EnvPackID: packB.ID}})
+		requireNoError(t, err)
+		grantA, grantB := attachmentFor(t, granted, packA.ID), attachmentFor(t, granted, packB.ID)
+
 		name := s.Name()
 		// It cannot acquire a new reference...
-		newPack := newEnvPack(t, a, "delegated-new", nil)
-		_, err := s.Replace(t, "specs", specID, &[]fibe.EnvPackAttachmentInput{{EnvPackID: packA.ID}, {EnvPackID: packB.ID}, {EnvPackID: newPack.ID}})
+		_, err = s.Replace(t, "specs", specID, &[]fibe.EnvPackAttachmentInput{{EnvPackID: packA.ID}, {EnvPackID: packB.ID}, {EnvPackID: newPack.ID}})
 		requireEnvPackError(t, name+" acquire without source authority", err, envPackUnavailable, 422)
 		// ...nor renew an existing one.
 		_, err = s.Renew(t, "specs", specID, packA.ID)
@@ -559,7 +585,7 @@ func (p *servicePrincipal) revoke(t *testing.T) {
 func TestEnvPacks_TeamDelegatedGrantInvalidAfterGrantorRevoked(t *testing.T) {
 	requireEnterprise(t, "Requires Enterprise Audit Logs, Secret Vault, ENV packs, Tasks or outgoing webhooks, as named by this suite.")
 	team := teamEnvPackActor(t)
-	forEachSurface(t, team, func(t *testing.T, s envPackSurface) {
+	forEachSurface(t, team, false, func(t *testing.T, s envPackSurface) {
 		name := s.Name()
 		pack := newEnvPack(t, team, "grant-invalid", map[string]string{"TOKEN": uniqueName("grant-secret")})
 		specID := newEnvPackSpec(t, team)
@@ -601,15 +627,16 @@ func TestEnvPacks_TeamDelegatedGrantInvalidAfterGrantorRevoked(t *testing.T) {
 
 // ------------------------------------------------------------ launch selection
 
+// TestEnvPacks_LaunchWithAttachments requires FIBE_TEST_HOST_ID for Playground launches.
 func TestEnvPacks_LaunchWithAttachments(t *testing.T) {
 	requireEnterprise(t, "Requires Enterprise Audit Logs, Secret Vault, ENV packs, Tasks or outgoing webhooks, as named by this suite.")
 	a := personalEnvPackActor(t)
 	host := envPackHost(t)
-	forEachSurface(t, a, func(t *testing.T, s envPackSurface) {
+	packA := newEnvPack(t, a, "launch-a", map[string]string{"A": "a"})
+	packB := newEnvPack(t, a, "launch-b", map[string]string{"B": "b"})
+	// Keep the launches serial on the shared Host.
+	forEachSurface(t, a, false, func(t *testing.T, s envPackSurface) {
 		name := s.Name()
-		packA := newEnvPack(t, a, "launch-a", map[string]string{"A": "a"})
-		packB := newEnvPack(t, a, "launch-b", map[string]string{"B": "b"})
-
 		playgroundAttachments := func(id int64) *fibe.EnvPackTarget {
 			t.Helper()
 			target, err := a.client.EnvPacks.Attachments(ctx(), "playgrounds", id)
@@ -671,14 +698,16 @@ func TestEnvPacks_LaunchWithAttachments(t *testing.T) {
 
 // ------------------------------------------------------------------ safe rerun
 
+// TestEnvPacks_SafeRerun requires FIBE_TEST_HOST_ID for Playground and Task launches.
 func TestEnvPacks_SafeRerun(t *testing.T) {
 	requireEnterprise(t, "Requires Enterprise Audit Logs, Secret Vault, ENV packs, Tasks or outgoing webhooks, as named by this suite.")
 	a := personalEnvPackActor(t)
 	host := envPackHost(t)
-	forEachSurface(t, a, func(t *testing.T, s envPackSurface) {
-		secret := uniqueName("rerun-secret")
-		packA := newEnvPack(t, a, "rerun-a", map[string]string{"TOKEN": secret})
-		packB := newEnvPack(t, a, "rerun-b", map[string]string{"B": "b"})
+	secret := uniqueName("rerun-secret")
+	packA := newEnvPack(t, a, "rerun-a", map[string]string{"TOKEN": secret})
+	packB := newEnvPack(t, a, "rerun-b", map[string]string{"B": "b"})
+	// Keep the original and rerun workloads serial on the shared Host.
+	forEachSurface(t, a, false, func(t *testing.T, s envPackSurface) {
 		target := func(id int64) *fibe.EnvPackTarget {
 			t.Helper()
 			out, err := a.client.EnvPacks.Attachments(ctx(), "playgrounds", id)
@@ -926,12 +955,15 @@ func newEnvPack(t *testing.T, a *envPackActor, prefix string, env map[string]str
 
 func newEnvPackSpec(t *testing.T, a *envPackActor) int64 {
 	t.Helper()
-	// Spec attachments are for job-mode Specs only (packs for scheduled runs).
+	// The attachment cases use two service names and can reuse one image on the Host.
 	jobMode := true
 	spec := seedSpec(t, a.client, func(p *fibe.SpecCreateParams) {
 		p.JobMode = &jobMode
-		p.BaseComposeYAML = "services:\n  web:\n    image: nginx:alpine\n    labels:\n      fibe.gg/job_watch: \"true\"\n  db:\n    image: postgres:16-alpine\n  cache:\n    image: redis:7-alpine\n"
-		p.Services[0] = jobWatchedService("web")
+		p.BaseComposeYAML = "services:\n  web:\n    image: nginx:alpine\n    labels:\n      fibe.gg/job_watch: \"true\"\n  db:\n    image: nginx:alpine\n"
+		p.Services = []fibe.SpecServiceDef{
+			jobWatchedService("web"),
+			{Name: "db", Type: fibe.ServiceTypeStatic},
+		}
 	})
 	return *spec.ID
 }
@@ -1138,11 +1170,6 @@ type envPackSurface interface {
 	LaunchSpec(t *testing.T, spec, name string, hostID int64, rows *[]fibe.EnvPackAttachmentInput) (*fibe.Playground, error)
 }
 
-func surfacesFor(t *testing.T, a *envPackActor) []envPackSurface {
-	t.Helper()
-	return []envPackSurface{sdkSurface{c: a.client}, cliSurface{key: a.key, domain: a.domain}, newMCPSurface(t, a)}
-}
-
 func attachmentID(t *testing.T, s envPackSurface, target string, id, packID int64) int64 {
 	t.Helper()
 	current, err := s.Attachments(t, target, id)
@@ -1218,7 +1245,9 @@ func (s cliSurface) run(t *testing.T, args ...string) ([]byte, error) {
 	initCLIBin(t)
 	home := t.TempDir() // never read an ambient profile
 	full := append([]string{"--api-key", s.key, "--domain", s.domain, "--output", "json"}, args...)
-	cmd := exec.Command(cliBinPath, full...)
+	callCtx, cancel := ctxTimeout(90 * time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(callCtx, cliBinPath, full...)
 	cmd.Env = append(os.Environ(), "FIBE_OUTPUT=json", "FIBE_API_KEY="+s.key, "FIBE_DOMAIN="+s.domain, "HOME="+home, "XDG_CONFIG_HOME="+home)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr

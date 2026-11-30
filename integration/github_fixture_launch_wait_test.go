@@ -39,7 +39,7 @@ func waitForGitHubFixtureLaunch(t *testing.T, c *fibe.Client, id int64) string {
 				return lastStatus
 			}
 		}
-		time.Sleep(minWaitDuration(2*time.Second, time.Until(deadline)))
+		time.Sleep(minWaitDuration(time.Second, time.Until(deadline)))
 	}
 
 	if lastPollErr != nil {

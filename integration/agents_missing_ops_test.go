@@ -13,9 +13,6 @@ import (
 )
 
 const (
-	agentChatHealthProbeAttempts = 10
-	agentChatHealthProbeDelay    = 2 * time.Second
-	agentChatHealthProbeTimeout  = 3 * time.Second
 	// Attempts remain bounded by the shared 90-second response deadline.
 	agentChatProbeAttempts = 50
 	agentChatProbeDelay    = 2 * time.Second
@@ -80,35 +77,6 @@ func chatEventuallyAccepted(c *fibe.Client, agentID int64, params *fibe.AgentCha
 	return err
 }
 
-func waitForAgentChatHealth(chatURL string, attempts int, delay, timeout time.Duration) error {
-	healthURL := strings.TrimRight(chatURL, "/") + "/api/health"
-	client := &http.Client{Timeout: timeout}
-	var lastErr error
-
-	for attempt := 1; attempt <= attempts; attempt++ {
-		resp, err := client.Get(healthURL)
-		if err == nil {
-			resp.Body.Close()
-			if resp.StatusCode >= 200 && resp.StatusCode < 300 {
-				return nil
-			}
-			lastErr = fmt.Errorf("health returned status %d", resp.StatusCode)
-		} else {
-			lastErr = err
-		}
-
-		if attempt < attempts {
-			time.Sleep(delay)
-		}
-	}
-
-	if lastErr == nil {
-		lastErr = fmt.Errorf("agent chat health did not become ready")
-	}
-
-	return fmt.Errorf("agent chat health did not become ready after %d attempts: %w", attempts, lastErr)
-}
-
 func bootstrapOpencodeChat(t *testing.T, c *fibe.Client) *fibe.Agent {
 	t.Helper()
 
@@ -148,11 +116,7 @@ func bootstrapOpencodeChat(t *testing.T, c *fibe.Client) *fibe.Agent {
 		t.Fatal("expected started chat to expose chat_url")
 	}
 
-	if err := waitForAgentChatHealth(*chat.ChatURL, agentChatHealthProbeAttempts, agentChatHealthProbeDelay, agentChatHealthProbeTimeout); err != nil {
-		t.Logf("agent chat direct health probe did not become ready at %s; continuing with API retries: %v", *chat.ChatURL, err)
-	}
-
-	waitForAgentRuntimeStatus(t, c, ag.ID, agentRuntimeReadyTimeout, agentChatHealthProbeDelay, "agent chat runtime to become running and idle", func(status *fibe.AgentRuntimeStatus) bool {
+	waitForAgentRuntimeStatus(t, c, ag.ID, agentRuntimeReadyTimeout, time.Second, "agent chat runtime to become running and idle", func(status *fibe.AgentRuntimeStatus) bool {
 		return status.Status == "running" && status.RuntimeReachable && status.Authenticated && !status.IsProcessing && status.QueueCount == 0
 	})
 
@@ -291,10 +255,12 @@ func clearOpencodeChatCredentialEnv(t *testing.T) {
 	}
 }
 
+// TestAgents_Chat requires a real Host, Agent runtime and OpenCode provider for chat accepts text message.
 func TestAgents_Chat(t *testing.T) {
 	c := userClient(t)
 
 	t.Run("chat accepts text message", func(t *testing.T) {
+		t.Parallel()
 		ag := bootstrapOpencodeChat(t, c)
 		params := &fibe.AgentChatParams{
 			Text: "hello from integration test",
@@ -317,10 +283,9 @@ func TestAgents_Authenticate(t *testing.T) {
 	t.Parallel()
 	c := userClient(t)
 
-	ag := seedAgent(t, c, fibe.ProviderGemini)
-
 	t.Run("authenticate accepts arbitrary token without create-time validation", func(t *testing.T) {
 		t.Parallel()
+		ag := seedAgent(t, c, fibe.ProviderGemini)
 		bogus := "not-a-real-oauth-token"
 		authenticated, err := c.Agents.Authenticate(ctx(), ag.ID, nil, &bogus)
 		requireNoError(t, err)
@@ -331,6 +296,7 @@ func TestAgents_Authenticate(t *testing.T) {
 
 	t.Run("authenticate without code or token is idempotent noop or 4xx", func(t *testing.T) {
 		t.Parallel()
+		ag := seedAgent(t, c, fibe.ProviderGemini)
 		_, err := c.Agents.Authenticate(ctx(), ag.ID, nil, nil)
 		// Backend behavior: may be a no-op (returns current agent) or 4xx validation.
 		// What we want to guard against is a 500.

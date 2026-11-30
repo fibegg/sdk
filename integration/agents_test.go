@@ -133,6 +133,7 @@ func TestAgents_Messages(t *testing.T) {
 
 	t.Run("update messages", func(t *testing.T) {
 		t.Parallel()
+		agent := seedAgent(t, c, fibe.ProviderGemini)
 		content := []map[string]string{
 			{"role": "user", "body": "hello"},
 			{"role": "assistant", "body": "hi there"},

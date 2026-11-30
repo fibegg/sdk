@@ -111,12 +111,12 @@ func TestSecrets_ScopeIsolation(t *testing.T) {
 	})
 	requireNoError(t, err)
 	t.Cleanup(func() { c.Secrets.Delete(ctx(), *s.ID) })
+	readOnly := createScopedKey(t, c, uniqueName("secrets-read"), []string{"secrets:read"})
 
 	t.Run("read-only key cannot create", func(t *testing.T) {
 		t.Parallel()
-		readOnly := createScopedKey(t, c, "secrets-read", []string{"secrets:read"})
 		_, err := readOnly.Secrets.Create(ctx(), &fibe.SecretCreateParams{
-			Key:   "SHOULD_FAIL",
+			Key:   uniqueName("SHOULD_FAIL"),
 			Value: "nope",
 		})
 		requireAPIError(t, err, fibe.ErrCodeForbidden, 403)
@@ -124,7 +124,6 @@ func TestSecrets_ScopeIsolation(t *testing.T) {
 
 	t.Run("read-only key can list and get", func(t *testing.T) {
 		t.Parallel()
-		readOnly := createScopedKey(t, c, "secrets-read2", []string{"secrets:read"})
 
 		result, err := readOnly.Secrets.List(ctx(), nil)
 		requireNoError(t, err)
@@ -141,7 +140,7 @@ func TestSecrets_ScopeIsolation(t *testing.T) {
 
 	t.Run("no-scope key cannot access secrets", func(t *testing.T) {
 		t.Parallel()
-		noScope := createScopedKey(t, c, "no-secrets", []string{"agents:read"})
+		noScope := createScopedKey(t, c, uniqueName("no-secrets"), []string{"agents:read"})
 		_, err := noScope.Secrets.List(ctx(), nil)
 		requireAPIError(t, err, fibe.ErrCodeForbidden, 403)
 	})

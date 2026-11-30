@@ -28,6 +28,9 @@ type githubFixtureAccess struct {
 	reason   string
 }
 
+// TestDockerE2EGitHubFixtureLaunchWorkflow requires a real Host and GitHub fixture access.
+// Route each launch subtest to its own first-wave installation with a separate
+// Player and database because both subtests use the same repository URLs.
 func TestDockerE2EGitHubFixtureLaunchWorkflow(t *testing.T) {
 	if !envBool("FIBE_E2E_BOOTSTRAP") && !envBool("SDK_E2E_BOOTSTRAP") && !envBool("FIBE_GITHUB_FIXTURE_E2E") {
 		t.Skip("Docker E2E GitHub fixture launch test requires FIBE_E2E_BOOTSTRAP, SDK_E2E_BOOTSTRAP, or FIBE_GITHUB_FIXTURE_E2E=1")
@@ -40,7 +43,7 @@ func TestDockerE2EGitHubFixtureLaunchWorkflow(t *testing.T) {
 		t.Skip("FIBE_TEST_HOST_ID or an active Host is required for GitHub fixture launch tests")
 	}
 
-	attachGitHubPATToCurrentPlayer(t, pat)
+	attachGitHubPATToCurrentPlayer(t, c, pat)
 	writeAccess := githubFixturesWriteAccess(t, pat)
 
 	t.Run("repository source launch uses branch path variables subdomains env and service overrides", func(t *testing.T) {
@@ -174,10 +177,9 @@ func githubFixturePAT(t *testing.T) string {
 	return pat
 }
 
-func attachGitHubPATToCurrentPlayer(t *testing.T, pat string) {
+func attachGitHubPATToCurrentPlayer(t *testing.T, c *fibe.Client, pat string) {
 	t.Helper()
 	if communityEdition() {
-		c := userClient(t)
 		player, err := c.APIKeys.Me(ctx())
 		requireNoError(t, err, "resolve SDK fixture Player")
 		bindCommunityGitHubFixture(t, c.BaseURL(), pat, player.ID)

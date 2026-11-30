@@ -51,6 +51,11 @@ func TestMain(m *testing.M) {
 	}
 
 	code := m.Run()
+	if cliBinDir != "" {
+		if err := os.RemoveAll(cliBinDir); err != nil {
+			fmt.Fprintf(os.Stderr, "SDK test CLI cleanup failed: %v\n", err)
+		}
+	}
 	if cleanup != nil {
 		if err := cleanup(); err != nil {
 			fmt.Fprintf(os.Stderr, "SDK docker e2e cleanup failed: %v\n", err)

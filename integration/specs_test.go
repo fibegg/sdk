@@ -141,14 +141,14 @@ func TestSpecs_ScopeEnforcement(t *testing.T) {
 
 	t.Run("wrong scope returns 403", func(t *testing.T) {
 		t.Parallel()
-		wrongScope := createScopedKey(t, c, "no-specs", []string{"agents:read"})
+		wrongScope := createScopedKey(t, c, uniqueName("no-specs"), []string{"agents:read"})
 		_, err := wrongScope.Specs.List(ctx(), nil)
 		requireAPIError(t, err, fibe.ErrCodeForbidden, 403)
 	})
 
 	t.Run("read scope can list but not create", func(t *testing.T) {
 		t.Parallel()
-		readOnly := createScopedKey(t, c, "specs-read", []string{"specs:read"})
+		readOnly := createScopedKey(t, c, uniqueName("specs-read"), []string{"specs:read"})
 
 		_, err := readOnly.Specs.List(ctx(), nil)
 		requireNoError(t, err)

@@ -10,7 +10,8 @@ import (
 
 // Operator templates are provisioned through Admin, independently of catalogue CRUD.
 // This case proves API admission and immutable origin binding; runtime deployment
-// remains covered by the ordinary Playground lifecycle tests.
+// remains covered by the ordinary Playground lifecycle tests. Launch admission
+// requires the operator template fixture and a ready Host (FIBE_TEST_HOST_ID).
 func TestOperatorTemplate_LaunchPinnedVersion(t *testing.T) {
 	fixtureID := func(name string) int64 {
 		t.Helper()
