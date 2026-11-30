@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.15] - 2026-11-30
+
+### Added
+
+- Seven live tests cover scoped Spec name lookup, ENV pack and job ENV
+  timestamps, Compose parsing and build settings, Spec validation, mounted
+  file paths, and template search.
+
+### Changed
+
+- Enterprise-only live tests declare their edition prerequisite in the test.
+  `mage integrationList` now lists Go's top-level tests across editions,
+  including MCP unit tests. Edition guards apply when tests run.
+- The SDK client, CLI, and MCP server retain their existing behavior.
+
+### Removed
+
+- Removed the per-test edition registry, the `go run ./scripts/test-edition`
+  selector, and the Docker test runner's `--edition-list` and
+  `--edition-evaluate` modes. Test automation that used those commands can use
+  `mage integrationList` for top-level names and `mage testCommunity` or
+  `mage testEnterprise` for edition-specific execution.
+
 ## [0.3.14] - 2026-11-29
 
 ### Fixed
