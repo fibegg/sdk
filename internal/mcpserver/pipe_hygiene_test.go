@@ -21,7 +21,7 @@ import (
 // to os.Stdout (the exact bug that corrupted Antigravity's JSON-RPC pipe),
 // the MCP transport stays clean.
 //
-// We build the fibe binary, spawn it in mcp serve mode, send a tool call
+// We spawn the fibe binary in mcp serve mode, send a tool call
 // that triggers a stdout write inside the process, and then parse every
 // line of the server's real stdout. Each line must be valid JSON-RPC.
 func TestStdoutIsolation(t *testing.T) {
@@ -29,13 +29,7 @@ func TestStdoutIsolation(t *testing.T) {
 		t.Skip("short mode: skipping subprocess-based pipe hygiene test")
 	}
 
-	moduleRoot := findModuleRoot(t)
-	bin := filepath.Join(t.TempDir(), "fibe")
-	build := exec.Command("go", "build", "-o", bin, "./cmd/fibe")
-	build.Dir = moduleRoot
-	if out, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("go build fibe: %v\n%s", err, out)
-	}
+	bin := testCLIBinary(t)
 
 	// fibe_run with a local command exercises the cobra path that can emit
 	// stray fmt.Println output. If stdout isolation works, none of those

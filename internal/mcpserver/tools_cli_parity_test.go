@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"reflect"
 	"strconv"
 	"strings"
@@ -35,13 +34,7 @@ func TestCLIParity_ListTools(t *testing.T) {
 	os.Setenv("FIBE_AGENT_ID", "999999999")
 	defer os.Unsetenv("FIBE_AGENT_ID")
 
-	moduleRoot := findModuleRoot(t)
-	bin := filepath.Join(t.TempDir(), "fibe")
-	build := exec.Command("go", "build", "-o", bin, "./cmd/fibe")
-	build.Dir = moduleRoot
-	if out, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("go build fibe: %v\n%s", err, out)
-	}
+	bin := testCLIBinary(t)
 
 	srv := New(Config{APIKey: apiKey, Domain: domain, AuthSource: "--api-key flag", DomainSource: "--domain flag", ToolSet: "core", Yolo: true})
 	if err := srv.RegisterAll(); err != nil {
@@ -309,13 +302,7 @@ func TestCLIParity_GetTools(t *testing.T) {
 
 	apiKey, domain := requireRealServer(t)
 
-	moduleRoot := findModuleRoot(t)
-	bin := filepath.Join(t.TempDir(), "fibe")
-	build := exec.Command("go", "build", "-o", bin, "./cmd/fibe")
-	build.Dir = moduleRoot
-	if out, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("go build fibe: %v\n%s", err, out)
-	}
+	bin := testCLIBinary(t)
 
 	srv := New(Config{APIKey: apiKey, Domain: domain, ToolSet: "core", Yolo: true})
 	if err := srv.RegisterAll(); err != nil {

@@ -2,11 +2,32 @@ package mcpserver
 
 import (
 	"os"
+	"os/exec"
+	"path/filepath"
 	"testing"
 
 	"github.com/fibegg/sdk/fibe"
 	"github.com/fibegg/sdk/internal/testedition"
 )
+
+func testCLIBinary(t *testing.T) string {
+	t.Helper()
+	if bin := os.Getenv("FIBE_E2E_CLI_BIN"); bin != "" {
+		if !filepath.IsAbs(bin) {
+			t.Fatal("FIBE_E2E_CLI_BIN must be an absolute path")
+		}
+		return bin
+	}
+
+	moduleRoot := findModuleRoot(t)
+	bin := filepath.Join(t.TempDir(), "fibe")
+	build := exec.Command("go", "build", "-o", bin, "./cmd/fibe")
+	build.Dir = moduleRoot
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("go build fibe: %v\n%s", err, out)
+	}
+	return bin
+}
 
 func requireRealServer(t *testing.T) (string, string) {
 	t.Helper()
