@@ -36,6 +36,7 @@ func waitForGitHubFixtureLaunch(t *testing.T, c *fibe.Client, id int64) string {
 				t.Logf("fixture Playground %d reached %q after %s", id, lastStatus, time.Since(started).Round(time.Millisecond))
 				return lastStatus
 			case "error", "failed":
+				t.Logf("fixture Playground %d: %s", id, fibe.PlaygroundTerminalStateError(status))
 				return lastStatus
 			}
 		}

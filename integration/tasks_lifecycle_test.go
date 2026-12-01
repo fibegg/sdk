@@ -55,8 +55,10 @@ func TestTasks_FullLifecycle(t *testing.T) {
 
 	t.Run("status reaches terminal state", func(t *testing.T) {
 		final := waitForTaskTerminal(t, c, task.ID, CapWaitTimeout)
-		if final == "" {
-			t.Error("task status never left empty")
+		switch final {
+		case "completed", "error", "failed", "destroyed":
+		default:
+			t.Fatalf("task did not reach a terminal state: last status %q", final)
 		}
 		t.Logf("task final status: %s", final)
 	})

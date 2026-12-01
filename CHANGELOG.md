@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.18] - 2026-12-01
+
+### Fixed
+
+- The Task lifecycle integration test now fails if polling ends without a
+  terminal Task status.
+- The GitHub fixture launch integration tests now log the Playground's failure
+  details when it reaches `error` or `failed`.
+
 ## [0.3.15] - 2026-11-30
 
 ### Added
