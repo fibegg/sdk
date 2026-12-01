@@ -13,7 +13,7 @@ func TestMutiJob_SpecConfig(t *testing.T) {
 
 	repository := seedWritableGiteaRepository(t, c, "muti-repository")
 
-	t.Run("create spec with muti config", func(t *testing.T) {
+	t.Run("retired Muti config does not enable Muti", func(t *testing.T) {
 		t.Parallel()
 		spec, err := c.Specs.Create(ctx(), &fibe.SpecCreateParams{
 			Name:            uniqueName("muti-spec"),
@@ -31,8 +31,11 @@ func TestMutiJob_SpecConfig(t *testing.T) {
 		detail, err := c.Specs.Get(ctx(), *spec.ID)
 		requireNoError(t, err)
 
-		if detail.MutiConfig == nil {
-			t.Error("expected muti_config in detail")
+		if detail.ID == nil || *detail.ID != *spec.ID {
+			t.Fatalf("read returned an unexpected Spec ID: %v", detail.ID)
+		}
+		if detail.MutiConfig != nil || (detail.MutiMode != nil && *detail.MutiMode) {
+			t.Errorf("retired Muti state must not be persisted: mode=%v config=%v", detail.MutiMode, detail.MutiConfig)
 		}
 	})
 }

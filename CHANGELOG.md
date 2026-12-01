@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.19] - 2026-12-01
+
+### Fixed
+
+- Agent validation covers every provider and checks the validation response
+  for the disabled Cursor provider.
+- The Muti integration test creates a Repository and Spec and verifies that
+  the Spec does not retain retired Muti state.
+
 ## [0.3.18] - 2026-12-01
 
 ### Fixed
