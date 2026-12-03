@@ -2,10 +2,13 @@ package fibe
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"sync"
 	"testing"
@@ -152,5 +155,43 @@ func TestCredentialStoreConcurrentProcessesDoNotLoseUpdates(t *testing.T) {
 		if profiles[fmt.Sprintf("profile-%d", i)] == nil {
 			t.Fatalf("profile-%d was lost across concurrent processes", i)
 		}
+	}
+}
+
+// A sandboxed process, such as a command an AI assistant runs, may read the
+// stores but not open their lock files for writing. Reads must still work;
+// writes must still refuse.
+func TestStoresReadWhenLockFilesAreNotWritable(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("needs POSIX permissions enforced for this user")
+	}
+	dir := filepath.Join(t.TempDir(), "fibe")
+	credentials := NewCredentialStore(filepath.Join(dir, "credentials.json"))
+	profiles := NewAuthProfileStore(filepath.Join(dir, "config.json"))
+	if err := credentials.SetProfile("work", &CredentialEntry{APIKey: "secret", Domain: "https://fibe.example.net"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := profiles.SetProfile("work", "https://fibe.example.net"); err != nil {
+		t.Fatal(err)
+	}
+	for _, lock := range []string{"credentials.json.lock", "config.json.lock"} {
+		if err := os.Chmod(filepath.Join(dir, lock), 0o400); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	entry, err := credentials.GetProfile("work")
+	if err != nil || entry == nil || entry.APIKey != "secret" {
+		t.Fatalf("GetProfile = %#v, %v; want the saved key", entry, err)
+	}
+	if all, err := credentials.ListProfiles(); err != nil || all["work"] == nil {
+		t.Fatalf("ListProfiles = %#v, %v; want the work profile", all, err)
+	}
+	cfg, err := profiles.Load()
+	if err != nil || cfg.Profiles["work"].Domain != "https://fibe.example.net" {
+		t.Fatalf("Load = %#v, %v; want the work profile", cfg, err)
+	}
+	if err := credentials.SetProfile("other", &CredentialEntry{APIKey: "x", Domain: "fibe.gg"}); !errors.Is(err, fs.ErrPermission) {
+		t.Fatalf("SetProfile without the lock = %v, want a permission error", err)
 	}
 }

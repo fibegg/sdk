@@ -39,7 +39,7 @@ func NewAuthProfileStore(path string) *AuthProfileStore {
 }
 
 func (s *AuthProfileStore) Load() (*AuthProfileConfig, error) {
-	return withStoreLock(s.path, s.loadUnlocked)
+	return withStoreReadLock(s.path, s.loadUnlocked)
 }
 
 func (s *AuthProfileStore) loadUnlocked() (*AuthProfileConfig, error) {

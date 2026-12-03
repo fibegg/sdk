@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.22] - 2026-12-03
+
+### Fixed
+
+- The CLI reads saved profiles inside sandboxes that allow reading
+  `~/.config/fibe` but not writing there, such as the default Codex sandbox.
+  It used to open the store's lock file for writing even to read, so commands
+  an AI assistant ran looked signed out. Writes still take the lock, and the
+  store files keep their private modes.
+
 ## [0.3.21] - 2026-12-03
 
 ### Security

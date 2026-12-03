@@ -3,6 +3,7 @@ package fibe
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sync"
@@ -16,16 +17,29 @@ func storeLock(path string) *sync.Mutex {
 	return lock.(*sync.Mutex)
 }
 
-func withStoreLock[T any](path string, operation func() (T, error)) (result T, err error) {
+func withStoreLock[T any](path string, operation func() (T, error)) (T, error) {
+	return withStoreLockMode(path, false, operation)
+}
+
+// withStoreReadLock runs a read under the store lock when the process can take
+// it. A sandboxed process, such as a command run by an AI assistant, may read
+// the store but not open its lock file for writing. Writers replace store
+// files by atomic rename, so the read then sees one complete version without
+// the cross-process lock.
+func withStoreReadLock[T any](path string, operation func() (T, error)) (T, error) {
+	return withStoreLockMode(path, true, operation)
+}
+
+func withStoreLockMode[T any](path string, readOnly bool, operation func() (T, error)) (result T, err error) {
 	processLock := storeLock(path)
 	processLock.Lock()
 	defer processLock.Unlock()
 
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return result, err
-	}
-	file, err := openStoreLockFile(path + ".lock")
+	file, err := openStoreLock(path)
 	if err != nil {
+		if readOnly && errors.Is(err, fs.ErrPermission) {
+			return operation()
+		}
 		return result, err
 	}
 	locked := false
@@ -51,6 +65,13 @@ func withStoreLockError(path string, operation func() error) error {
 		return struct{}{}, operation()
 	})
 	return err
+}
+
+func openStoreLock(path string) (*os.File, error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return nil, err
+	}
+	return openStoreLockFile(path + ".lock")
 }
 
 func openStoreLockFile(path string) (*os.File, error) {
@@ -151,12 +172,23 @@ func readStoreFile(path string) ([]byte, error) {
 	if info.Mode()&os.ModeSymlink != 0 || !info.Mode().IsRegular() {
 		return nil, fmt.Errorf("refusing to read non-regular store file %s", path)
 	}
-	if err := os.Chmod(path, 0o600); err != nil {
+	// Tighten modes only when they differ, so a process that may read but not
+	// change the store can still read it.
+	if info.Mode().Perm() != 0o600 {
+		if err := os.Chmod(path, 0o600); err != nil {
+			return nil, err
+		}
+	}
+	dir := filepath.Dir(path)
+	dirInfo, err := os.Stat(dir)
+	if err != nil {
 		return nil, err
 	}
-	// #nosec G302 -- 0700 is the required restrictive mode for a secret-bearing directory.
-	if err := os.Chmod(filepath.Dir(path), 0o700); err != nil {
-		return nil, err
+	if dirInfo.Mode().Perm() != 0o700 {
+		// #nosec G302 -- 0700 is the required restrictive mode for a secret-bearing directory.
+		if err := os.Chmod(dir, 0o700); err != nil {
+			return nil, err
+		}
 	}
 	// #nosec G304 -- the caller-supplied store path passed the non-symlink regular-file checks above.
 	return os.ReadFile(path)

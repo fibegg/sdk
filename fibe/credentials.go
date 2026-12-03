@@ -44,7 +44,7 @@ func NewCredentialStore(path string) *CredentialStore {
 
 // Get returns the stored credential for the given domain, or nil.
 func (s *CredentialStore) Get(domain string) (*CredentialEntry, error) {
-	return withStoreLock(s.path, func() (*CredentialEntry, error) {
+	return withStoreReadLock(s.path, func() (*CredentialEntry, error) {
 		f, err := s.loadUnlocked()
 		if err != nil {
 			return nil, err
@@ -57,7 +57,7 @@ func (s *CredentialStore) Get(domain string) (*CredentialEntry, error) {
 // If the credential file only has legacy domain-keyed entries, it imports the
 // best available legacy entry in memory without rewriting the file.
 func (s *CredentialStore) GetProfile(profile string) (*CredentialEntry, error) {
-	return withStoreLock(s.path, func() (*CredentialEntry, error) {
+	return withStoreReadLock(s.path, func() (*CredentialEntry, error) {
 		f, err := s.loadUnlocked()
 		if err != nil {
 			return nil, err
@@ -153,7 +153,7 @@ func (s *CredentialStore) DeleteProfile(profile string) error {
 
 // List returns all stored credentials.
 func (s *CredentialStore) List() (map[string]*CredentialEntry, error) {
-	return withStoreLock(s.path, func() (map[string]*CredentialEntry, error) {
+	return withStoreReadLock(s.path, func() (map[string]*CredentialEntry, error) {
 		f, err := s.loadUnlocked()
 		if err != nil {
 			if errors.Is(err, os.ErrNotExist) {
@@ -168,7 +168,7 @@ func (s *CredentialStore) List() (map[string]*CredentialEntry, error) {
 // ListProfiles returns profile-keyed credentials, importing legacy
 // domain-keyed entries in memory when no explicit profile exists.
 func (s *CredentialStore) ListProfiles() (map[string]*CredentialEntry, error) {
-	return withStoreLock(s.path, func() (map[string]*CredentialEntry, error) {
+	return withStoreReadLock(s.path, func() (map[string]*CredentialEntry, error) {
 		f, err := s.loadUnlocked()
 		if err != nil {
 			if errors.Is(err, os.ErrNotExist) {
