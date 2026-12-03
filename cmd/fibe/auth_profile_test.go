@@ -165,6 +165,7 @@ func setupAuthTest(t *testing.T) {
 	t.Setenv("FIBE_API_KEY", "")
 	t.Setenv("FIBE_DOMAIN", "")
 	t.Setenv(mcpserver.RunAPIKeyEnv, "")
+	t.Setenv(mcpserver.RunDomainEnv, "")
 
 	prevAPIKey, prevDomain, prevProfile := flagAPIKey, flagDomain, flagProfile
 	prevOutput, prevOnly, prevFromFile := flagOutput, flagOnly, flagFromFile
@@ -251,5 +252,160 @@ func TestResolveCLIAuthAPIKeyFlagBeatsFibeRunSessionKey(t *testing.T) {
 	got := resolveCLIAuth()
 	if got.APIKey != "fibe_test_flag" || got.AuthSource != "--api-key flag" {
 		t.Fatalf("auth = %q from %q, want --api-key flag", got.APIKey, got.AuthSource)
+	}
+}
+
+func TestResolveCLIAuthDomainFlagKeepsKeysAtTheirInstallation(t *testing.T) {
+	cases := []struct {
+		name         string
+		setup        func(t *testing.T)
+		domain       string
+		wantKey      string
+		wantSource   string
+		wantWithheld bool
+	}{
+		{
+			name:         "profile key is not sent to another --domain",
+			setup:        func(t *testing.T) { mustSaveProfile(t, "default", "fibe.gg", "fibe_live_default") },
+			domain:       "https://untrusted.example",
+			wantSource:   "none",
+			wantWithheld: true,
+		},
+		{
+			name:       "profile key goes to its own installation however --domain is written",
+			setup:      func(t *testing.T) { mustSaveProfile(t, "work", "https://fibe.example.net", "fibe_live_work") },
+			domain:     "https://Fibe.Example.Net/settings",
+			wantKey:    "fibe_live_work",
+			wantSource: "profile work",
+		},
+		{
+			name:       "bare domain matches the https origin it resolves to",
+			setup:      func(t *testing.T) { mustSaveProfile(t, "default", "https://fibe.gg", "fibe_live_default") },
+			domain:     "fibe.gg",
+			wantKey:    "fibe_live_default",
+			wantSource: "profile default",
+		},
+		{
+			name: "FIBE_API_KEY is not sent to another --domain",
+			setup: func(t *testing.T) {
+				t.Setenv("FIBE_API_KEY", "fibe_test_env")
+				t.Setenv("FIBE_DOMAIN", "https://ci.example.net")
+			},
+			domain:       "https://untrusted.example",
+			wantSource:   "none",
+			wantWithheld: true,
+		},
+		{
+			name:       "FIBE_API_KEY without FIBE_DOMAIN belongs to fibe.gg",
+			setup:      func(t *testing.T) { t.Setenv("FIBE_API_KEY", "fibe_test_env") },
+			domain:     "https://fibe.gg",
+			wantKey:    "fibe_test_env",
+			wantSource: "FIBE_API_KEY env",
+		},
+		{
+			name: "--api-key pairs the key with --domain on purpose",
+			setup: func(t *testing.T) {
+				mustSaveProfile(t, "default", "fibe.gg", "fibe_live_default")
+				flagAPIKey = "fibe_test_flag"
+			},
+			domain:     "https://other.example",
+			wantKey:    "fibe_test_flag",
+			wantSource: "--api-key flag",
+		},
+		{
+			name: "fibe_run session key is not sent to another --domain",
+			setup: func(t *testing.T) {
+				t.Setenv(mcpserver.RunAPIKeyEnv, "fibe_test_session")
+				t.Setenv(mcpserver.RunDomainEnv, "https://session.example")
+			},
+			domain:       "https://untrusted.example",
+			wantSource:   "none",
+			wantWithheld: true,
+		},
+		{
+			name: "fibe_run session key goes to its own installation",
+			setup: func(t *testing.T) {
+				t.Setenv(mcpserver.RunAPIKeyEnv, "fibe_test_session")
+				t.Setenv(mcpserver.RunDomainEnv, "https://session.example")
+			},
+			domain:     "https://session.example",
+			wantKey:    "fibe_test_session",
+			wantSource: "fibe_run session",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			setupAuthTest(t)
+			tc.setup(t)
+			flagDomain = tc.domain
+
+			got := resolveCLIAuth()
+			if got.APIKey != tc.wantKey || got.AuthSource != tc.wantSource {
+				t.Fatalf("auth = %q from %q, want %q from %q", got.APIKey, got.AuthSource, tc.wantKey, tc.wantSource)
+			}
+			if (got.WithheldKey != "") != tc.wantWithheld {
+				t.Fatalf("withheld = %q, want withheld %v", got.WithheldKey, tc.wantWithheld)
+			}
+			if got.Domain != normalizeDomainInput(tc.domain) || got.DomainSource != "--domain flag" {
+				t.Fatalf("domain = %q from %q, want the --domain address", got.Domain, got.DomainSource)
+			}
+			if tc.wantWithheld && (strings.Contains(got.WithheldKey, "fibe_live") || strings.Contains(got.WithheldKey, "fibe_test")) {
+				t.Fatalf("withheld reason names a key: %q", got.WithheldKey)
+			}
+		})
+	}
+}
+
+func TestDomainFlagSendsNoProfileKeyToAnotherInstallation(t *testing.T) {
+	setupAuthTest(t)
+	var gotAuth []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth = append(gotAuth, r.Header.Get("Authorization"))
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	defer server.Close()
+	mustSaveProfile(t, "default", "fibe.gg", "fibe_live_default")
+	flagDomain = server.URL
+
+	_, _ = newClient().APIKeys.Me(t.Context())
+	if len(gotAuth) == 0 {
+		t.Fatal("the --domain address received no request")
+	}
+	for _, header := range gotAuth {
+		if header != "" {
+			t.Fatalf("Authorization = %q sent to the --domain address, want none", header)
+		}
+	}
+}
+
+func TestAuthStatusExplainsWithheldKey(t *testing.T) {
+	setupAuthTest(t)
+	mustSaveProfile(t, "default", "fibe.gg", "fibe_live_default")
+	flagDomain = "https://untrusted.example"
+
+	var out strings.Builder
+	cmd := authStatusCmd()
+	cmd.SetOut(&out)
+	if err := cmd.RunE(cmd, nil); err != nil {
+		t.Fatalf("auth status: %v", err)
+	}
+	text := out.String()
+	for _, want := range []string{"Status:  not authenticated", "Withheld: the profile default key belongs to https://fibe.gg, not https://untrusted.example"} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("auth status output misses %q:\n%s", want, text)
+		}
+	}
+	if strings.Contains(text, "fibe_live") {
+		t.Fatalf("auth status printed the key:\n%s", text)
+	}
+}
+
+func mustSaveProfile(t *testing.T, profile, domain, key string) {
+	t.Helper()
+	if err := saveAuthProfile(profile, domain, key, 1); err != nil {
+		t.Fatalf("save profile %s: %v", profile, err)
+	}
+	if err := newCLIConfigStore(defaultCLIConfigPath()).setActive(profile); err != nil {
+		t.Fatalf("set active %s: %v", profile, err)
 	}
 }

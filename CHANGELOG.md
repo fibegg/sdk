@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.21] - 2026-12-03
+
+### Security
+
+- `--domain` no longer sends a saved key to another installation. The CLI
+  sends the selected profile's key, `FIBE_API_KEY` or a `fibe_run` session
+  key only when `--domain` names the address that key belongs to; otherwise
+  the request goes without a key and the CLI explains why on stderr.
+  `fibe auth status` reports the withheld key. Use `--profile` for another
+  installation, or pass `--api-key` to pair a key with an address on purpose.
+  Commands without `--domain` are unchanged.
+
 ## [0.3.20] - 2026-12-03
 
 ### Fixed

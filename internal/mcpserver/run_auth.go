@@ -13,6 +13,10 @@ import (
 // #nosec G101 -- this names an environment variable; it contains no credential value.
 const RunAPIKeyEnv = "FIBE_MCP_RUN_API_KEY"
 
+// RunDomainEnv names the installation the RunAPIKeyEnv key belongs to, so the
+// CLI withholds that key when fibe_run arguments pass another --domain.
+const RunDomainEnv = "FIBE_MCP_RUN_DOMAIN"
+
 // fibeRunAuth returns the CLI flags and environment that make a fibe_run
 // subprocess use the same credentials as this session's client. A selected
 // profile is passed by name so the child reads its own key from the store;
@@ -28,7 +32,7 @@ func (s *Server) fibeRunAuth(ctx context.Context, userArgs []string) ([]string, 
 
 	env := make([]string, 0, len(os.Environ())+1)
 	for _, entry := range os.Environ() {
-		if !strings.HasPrefix(entry, RunAPIKeyEnv+"=") {
+		if !strings.HasPrefix(entry, RunAPIKeyEnv+"=") && !strings.HasPrefix(entry, RunDomainEnv+"=") {
 			env = append(env, entry)
 		}
 	}
@@ -49,6 +53,9 @@ func (s *Server) fibeRunAuth(ctx context.Context, userArgs []string) ([]string, 
 	}
 	if apiKey != "" {
 		env = append(env, RunAPIKeyEnv+"="+apiKey)
+		if domain != "" {
+			env = append(env, RunDomainEnv+"="+domain)
+		}
 	}
 	return flags, env
 }

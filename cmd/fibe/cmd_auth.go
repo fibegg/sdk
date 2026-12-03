@@ -361,6 +361,7 @@ Switch between environments using profiles:
 					"domain_source":       resolved.DomainSource,
 					"authenticated_local": resolved.APIKey != "",
 					"ignored_env":         resolved.IgnoredEnv,
+					"withheld_key":        resolved.WithheldKey,
 				})
 				return nil
 			}
@@ -373,6 +374,10 @@ Switch between environments using profiles:
 				if resolved.APIKeyID > 0 {
 					fmt.Fprintf(out, "Key ID:  %d\n", resolved.APIKeyID)
 				}
+			} else if resolved.WithheldKey != "" {
+				fmt.Fprintln(out, "Status:  not authenticated")
+				fmt.Fprintf(out, "Withheld: %s\n", resolved.WithheldKey)
+				fmt.Fprintf(out, "Run `fibe login --profile <name> --domain %s`, then use --profile <name>.\n", effectiveBaseURL(resolved.Domain))
 			} else {
 				fmt.Fprintln(out, "Status:  not authenticated")
 				fmt.Fprintln(out, "Run `fibe login --api-key <key>` or `fibe auth login`.")

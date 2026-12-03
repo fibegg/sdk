@@ -40,6 +40,9 @@ type resolvedAuth struct {
 	DomainSource      string
 	ProfileConfigured bool
 	IgnoredEnv        []string
+	// WithheldKey explains why a saved or environment key was not sent:
+	// --domain named another installation than the one the key belongs to.
+	WithheldKey string
 }
 
 type authProfileRow struct {
@@ -151,10 +154,14 @@ func resolveCLIAuth() resolvedAuth {
 	var apiKey string
 	var apiKeyID int64
 	authSource := "none"
+	// keyDomain is the installation the selected key belongs to. An empty
+	// value means the key was paired with the address on purpose.
+	var keyDomain string
 	if entry != nil && entry.APIKey != "" {
 		apiKey = entry.APIKey
 		apiKeyID = entry.APIKeyID
 		authSource = "profile " + profile
+		keyDomain = domain
 	}
 
 	envDomain := strings.TrimSpace(os.Getenv("FIBE_DOMAIN"))
@@ -167,6 +174,7 @@ func resolveCLIAuth() resolvedAuth {
 		if envKey != "" {
 			apiKey = envKey
 			authSource = "FIBE_API_KEY env"
+			keyDomain = domain
 		}
 	}
 
@@ -178,11 +186,23 @@ func resolveCLIAuth() resolvedAuth {
 		apiKey = runKey
 		apiKeyID = 0
 		authSource = "fibe_run session"
+		keyDomain = strings.TrimSpace(os.Getenv(mcpserver.RunDomainEnv))
 	}
 	if flagAPIKey != "" {
 		apiKey = flagAPIKey
 		apiKeyID = 0
 		authSource = "--api-key flag"
+		keyDomain = ""
+	}
+
+	// --domain changes the address only. A key saved for one installation
+	// is never sent to another; --api-key pairs a key with the address.
+	var withheld string
+	if flagDomain != "" && apiKey != "" && keyDomain != "" && !sameInstallation(flagDomain, keyDomain) {
+		withheld = fmt.Sprintf("the %s key belongs to %s, not %s", authSource, effectiveBaseURL(keyDomain), effectiveBaseURL(flagDomain))
+		apiKey = ""
+		apiKeyID = 0
+		authSource = "none"
 	}
 
 	var ignored []string
@@ -205,7 +225,19 @@ func resolveCLIAuth() resolvedAuth {
 		DomainSource:      domainSource,
 		ProfileConfigured: profileConfigured,
 		IgnoredEnv:        ignored,
+		WithheldKey:       withheld,
 	}
+}
+
+// sameInstallation reports whether two domain inputs name the same API origin.
+func sameInstallation(a, b string) bool {
+	return strings.EqualFold(effectiveBaseURL(a), effectiveBaseURL(b))
+}
+
+// withheldKeyHint tells the user how to reach the --domain installation.
+func withheldKeyHint(resolved resolvedAuth) string {
+	return fmt.Sprintf("fibe: no API key sent: %s. Sign in to that installation with `fibe login --profile <name> --domain %s`, then use --profile <name>, or pass --api-key.",
+		resolved.WithheldKey, effectiveBaseURL(resolved.Domain))
 }
 
 func saveAuthProfile(profile, domain, apiKey string, apiKeyID int64, metadata ...fibe.CredentialContext) error {

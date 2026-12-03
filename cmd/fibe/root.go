@@ -236,6 +236,9 @@ Use "{{.CommandPath}} [command] --help" for more information about a command.{{e
 
 func newClient(extra ...fibe.Option) *fibe.Client {
 	resolved := resolveCLIAuth()
+	if resolved.WithheldKey != "" {
+		fmt.Fprintln(os.Stderr, withheldKeyHint(resolved))
+	}
 	opts := []fibe.Option{
 		fibe.WithDisableAutoConfig(),
 		fibe.WithDomain(resolved.Domain),
