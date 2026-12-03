@@ -292,15 +292,54 @@ func TestResourceMutateDispatchesScopedActions(t *testing.T) {
 		t.Fatalf("RegisterAll: %v", err)
 	}
 
+	// Credential and chat actions target records this test owns, never a shared numeric ID.
+	ctx := context.Background()
+	client := srv.buildBaseClient()
+	suffix := time.Now().UnixNano()
+	hostName := fmt.Sprintf("test-mutate-host-%d", suffix)
+	acmeEmail := "test@example.com"
+	domains := hostName + ".test.local"
+	disabled := "disabled"
+	host, err := client.Hosts.Create(ctx, &fibe.HostCreateParams{
+		Name:          hostName,
+		Host:          fmt.Sprintf("10.255.%d.%d", (suffix>>8)%256, suffix%256),
+		Port:          2222,
+		User:          "testuser",
+		SSHPrivateKey: "dummy_key",
+		AcmeEmail:     &acmeEmail,
+		DomainsInput:  &domains,
+		Status:        &disabled,
+	})
+	if err != nil {
+		t.Fatalf("create host: %v", err)
+	}
+	t.Cleanup(func() {
+		if err := client.Hosts.Delete(ctx, host.ID); err != nil {
+			t.Errorf("delete host %d: %v", host.ID, err)
+		}
+	})
+	agent, err := client.Agents.Create(ctx, &fibe.AgentCreateParams{
+		Name:     fmt.Sprintf("test-mutate-agent-%d", suffix),
+		Provider: "openai-codex",
+	})
+	if err != nil {
+		t.Fatalf("create agent: %v", err)
+	}
+	t.Cleanup(func() {
+		if err := client.Agents.Delete(ctx, agent.ID); err != nil {
+			t.Errorf("delete agent %d: %v", agent.ID, err)
+		}
+	})
+
 	cases := []struct {
 		resource  string
 		operation string
 		payload   map[string]any
 	}{
-		{resource: "agent", operation: "restart_chat", payload: map[string]any{"id_or_name": 3}},
+		{resource: "agent", operation: "restart_chat", payload: map[string]any{"id_or_name": agent.ID}},
 		{resource: "host", operation: "autoconnect_token", payload: map[string]any{"ssl_mode": "http"}},
-		{resource: "host", operation: "generate_ssh_key", payload: map[string]any{"id_or_name": 3}},
-		{resource: "host", operation: "test_connection", payload: map[string]any{"id_or_name": 3}},
+		{resource: "host", operation: "generate_ssh_key", payload: map[string]any{"id_or_name": host.ID}},
+		{resource: "host", operation: "test_connection", payload: map[string]any{"id_or_name": host.ID}},
 		{resource: "repository", operation: "attach", payload: map[string]any{"repo_full_name": "octocat/Hello-World"}},
 		{resource: "repository", operation: "mirror", payload: map[string]any{"source_url": "https://github.com/octocat/Hello-World", "name": "mirror"}},
 		{resource: "repository", operation: "sync", payload: map[string]any{"id_or_name": 3}},
@@ -320,11 +359,20 @@ func TestResourceMutateDispatchesScopedActions(t *testing.T) {
 			case "repository.mirror", "template.fork", "template.source_refresh", "template.source_set", "template.upgrade_specs", "template_version.toggle_public", "task.trigger", "task.rerun", "webhook.test":
 				requireEnterprise(t, "Case-level review: retained core operations remain enabled; Vault, Audit Logs, Tasks/job mode, catalogue administration, outgoing webhooks, Gitea and fixtures requiring them are Enterprise.")
 			}
-			_, err := srv.dispatcher.dispatch(context.Background(), "fibe_resource_mutate", map[string]any{
+			res, err := srv.dispatcher.dispatch(context.Background(), "fibe_resource_mutate", map[string]any{
 				"resource":  tc.resource,
 				"operation": tc.operation,
 				"payload":   tc.payload,
 			})
+			if tc.resource+"."+tc.operation == "host.generate_ssh_key" {
+				if err != nil {
+					t.Fatalf("generate_ssh_key on owned host %d: %v", host.ID, err)
+				}
+				if res.(*fibe.SSHKeyResult).PublicKey == "" {
+					t.Fatal("expected non-empty public_key")
+				}
+				return
+			}
 			if err != nil && !strings.Contains(err.Error(), "404") && !strings.Contains(err.Error(), "403") && !strings.Contains(err.Error(), "422") && !strings.Contains(err.Error(), "status") {
 				t.Fatalf("dispatch error not standard: %v", err)
 			}

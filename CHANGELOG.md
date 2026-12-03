@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.20] - 2026-12-03
+
+### Fixed
+
+- The MCP integration test for scoped actions creates its own Host and Agent
+  for SSH key generation, connection checks, and chat restart.
+
 ## [0.3.19] - 2026-12-01
 
 ### Fixed
