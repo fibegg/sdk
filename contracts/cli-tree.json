@@ -4888,6 +4888,13 @@
           "type": "string",
           "default": "",
           "usage": "Override hostname sent to server (defaults to os.Hostname)"
+        },
+        {
+          "name": "team",
+          "type": "bool",
+          "default": "false",
+          "no_opt_default": "true",
+          "usage": "Choose Personal or Team workspaces in the browser instead of a personal key"
         }
       ],
       "exit_on_error": false
@@ -10546,6 +10553,13 @@
           "type": "string",
           "default": "",
           "usage": "Override hostname sent to server (defaults to os.Hostname)"
+        },
+        {
+          "name": "team",
+          "type": "bool",
+          "default": "false",
+          "no_opt_default": "true",
+          "usage": "Choose Personal or Team workspaces in the browser instead of a personal key"
         }
       ],
       "exit_on_error": false

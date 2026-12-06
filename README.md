@@ -65,6 +65,17 @@ fibe auth use staging
 fibe --profile default doctor
 ```
 
+`fibe auth login` without `--api-key` opens the browser and creates a personal
+key. To use a Team's Hosts, Playgrounds and other resources, add `--team` and
+choose the workspaces on the approval page. One chosen workspace is saved to
+`--profile`; with several, Personal keeps `--profile` and each Team gets
+`<profile>-<team-name>`. For now that page and the new keys are labelled
+"Fibe for iPhone".
+
+```bash
+fibe auth login --profile acme --domain fibe.example.com --team
+```
+
 Credentials are stored in `~/.config/fibe/credentials.json`; non-secret profile
 metadata is stored in `~/.config/fibe/config.json`. `FIBE_API_KEY` and
 `FIBE_DOMAIN` remain supported as CI fallbacks when no profile is configured,

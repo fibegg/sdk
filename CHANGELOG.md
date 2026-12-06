@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.23] - 2026-12-06
+
+### Added
+
+- `fibe auth login --team` lets you choose Personal or Team workspaces in the
+  browser, so the CLI can use a Team's Hosts, Playgrounds and other
+  resources. The plain browser login still creates only a personal key. With
+  one workspace chosen, its key is saved to `--profile`; with several,
+  Personal keeps `--profile`, each Team gets `<profile>-<team-name>`, and the
+  first Team profile becomes active. This is a stopgap: it borrows the
+  iPhone app's approval page, so the page, the key labels and Audit Logs say
+  "Fibe for iPhone". Installations that do not offer that page get a message
+  that says to create a Team API key in the web app instead.
+
 ## [0.3.22] - 2026-12-03
 
 ### Fixed
