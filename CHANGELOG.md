@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.24] - 2026-12-06
+
+### Fixed
+
+- `fibe auth login --team` profiles could not reach Hosts, Playgrounds or most
+  other resources (403): the borrowed iPhone approval grants only Agent and
+  API-key scopes, whatever the CLI asks for. The CLI now uses each approved key
+  to create a full `CLI (<hostname>)` key in the same workspace, saves that
+  key and revokes the approved one. If that fails it keeps the approved key and
+  says so. Profiles saved by 0.3.23 keep their narrow keys: run
+  `fibe auth login --team` again.
+
 ## [0.3.23] - 2026-12-06
 
 ### Added

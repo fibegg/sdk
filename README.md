@@ -69,8 +69,9 @@ fibe --profile default doctor
 key. To use a Team's Hosts, Playgrounds and other resources, add `--team` and
 choose the workspaces on the approval page. One chosen workspace is saved to
 `--profile`; with several, Personal keeps `--profile` and each Team gets
-`<profile>-<team-name>`. For now that page and the new keys are labelled
-"Fibe for iPhone".
+`<profile>-<team-name>`. For now that page is labelled "Fibe for iPhone"; the
+CLI then swaps each approved key for a full `CLI (<hostname>)` key in the same
+workspace.
 
 ```bash
 fibe auth login --profile acme --domain fibe.example.com --team

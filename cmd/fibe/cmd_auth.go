@@ -57,9 +57,10 @@ type deviceCredential struct {
 // `auth login --team` borrows it until the CLI flow gets its own picker.
 const teamLoginClient = "fibe-ios"
 
-// teamLoginScopes is every scope a CLI login asks for with --team. The
-// workspace-picker flow grants exactly the requested scopes; servers drop
-// names they do not know.
+// teamLoginScopes is every scope a --team login asks for. The browser approval
+// itself grants only a fixed Agent and key-management set, so the CLI uses that
+// key to issue a key with these scopes for the same workspace. Installations
+// without the Enterprise scopes get communityLoginScopes instead.
 var teamLoginScopes = []string{
 	"hosts:read", "hosts:write", "hosts:delete", "hosts:manage",
 	"repositories:read", "repositories:write", "repositories:delete",
@@ -79,6 +80,19 @@ var teamLoginScopes = []string{
 	"monitor:read",
 	"env_packs:read", "env_packs:write", "env_packs:delete", "env_packs:manage",
 	"agent_presets:read", "agent_presets:write",
+}
+
+// communityLoginScopes is the scope set of installations without the Enterprise
+// scopes.
+var communityLoginScopes = []string{
+	"hosts:read", "hosts:write", "hosts:delete", "hosts:manage",
+	"repositories:read", "repositories:write", "repositories:delete",
+	"specs:read", "specs:write", "specs:delete",
+	"playgrounds:read", "playgrounds:write", "playgrounds:delete", "playgrounds:manage",
+	"import_templates:read",
+	"agents:read", "agents:write", "agents:delete",
+	"launch:write", "keys:manage", "git_credentials:read",
+	"monitor:read",
 }
 
 // Device-flow timing and browser launch; tests replace them.
@@ -134,8 +148,10 @@ The browser flow creates a personal key. Add --team to choose workspaces
 (Personal and your Teams) on the approval page instead. With one workspace
 chosen, its key is saved to --profile. With several, the Personal key is saved
 to --profile and each Team key to <profile>-<team-name>; the first Team
-profile becomes active. For now the approval page and the new keys are labelled
-"Fibe for iPhone": --team borrows that app's workspace picker.
+profile becomes active. For now the approval page is labelled "Fibe for
+iPhone": --team borrows that app's workspace picker. That approval grants only
+Agent and key-management scopes, so the CLI then creates a full "CLI (<host>)"
+key in each chosen workspace and revokes the approved one.
 
 Defaults:
   --profile default
@@ -209,7 +225,8 @@ Examples:
 			fmt.Fprintln(os.Stderr)
 			if flagTeam {
 				fmt.Fprintln(os.Stderr, "  Choose the workspaces for this CLI on that page. It is labelled")
-				fmt.Fprintln(os.Stderr, "  \"Fibe for iPhone\" for now; the keys work the same.")
+				fmt.Fprintln(os.Stderr, "  \"Fibe for iPhone\" for now; the CLI then swaps each approved key")
+				fmt.Fprintln(os.Stderr, "  for a full CLI key in the same workspace.")
 				fmt.Fprintln(os.Stderr)
 			}
 
@@ -274,7 +291,11 @@ Examples:
 						if !progress.IsInteractive() {
 							fmt.Fprintln(os.Stderr)
 						}
-						return saveWorkspaceCredentials(profile, domain, baseURL, pollResp.Credentials)
+						creds := make([]deviceCredential, 0, len(pollResp.Credentials))
+						for _, c := range pollResp.Credentials {
+							creds = append(creds, upgradeWorkspaceCredential(domain, flagHostname, c))
+						}
+						return saveWorkspaceCredentials(profile, domain, baseURL, creds)
 
 					case pollResp.Status == "authorized" && pollResp.APIKey != "":
 						progress.Stop()
@@ -552,6 +573,63 @@ func profileSlug(name string) string {
 	return strings.TrimSuffix(b.String(), "-")
 }
 
+// upgradeWorkspaceCredential trades a workspace-picker key, which carries only
+// Agent and key-management scopes, for a CLI key with the full scope set in the
+// same workspace, then revokes the narrow key. When that fails it keeps the
+// narrow key and says so.
+func upgradeWorkspaceCredential(domain, hostname string, c deviceCredential) deviceCredential {
+	narrow := fibe.NewClient(
+		fibe.WithDisableAutoConfig(),
+		fibe.WithDomain(domain),
+		fibe.WithAPIKey(c.APIKey),
+		fibe.WithMaxRetries(0),
+	)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	label := fmt.Sprintf("CLI (%s)", hostname)
+	var key *fibe.APIKey
+	var err error
+	for _, scopes := range [][]string{teamLoginScopes, communityLoginScopes} {
+		key, err = narrow.APIKeys.Create(ctx, &fibe.APIKeyCreateParams{Label: label, Scopes: scopes})
+		if err == nil && key != nil && key.Token != nil && *key.Token != "" && key.ID != nil {
+			break
+		}
+		if err == nil {
+			err = fmt.Errorf("the server returned no key")
+		}
+	}
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Warning: could not create a full CLI key for %s (%v); keeping the approved key, which can only manage Agents and API keys\n", workspaceName(c), err)
+		return c
+	}
+	full := fibe.NewClient(
+		fibe.WithDisableAutoConfig(),
+		fibe.WithDomain(domain),
+		fibe.WithAPIKey(*key.Token),
+		fibe.WithMaxRetries(0),
+	)
+	if c.APIKeyID > 0 {
+		if err := full.APIKeys.Delete(ctx, c.APIKeyID); err != nil {
+			fmt.Fprintf(os.Stderr, "Warning: could not revoke the temporary key %d for %s: %v\n", c.APIKeyID, workspaceName(c), err)
+		}
+	}
+	upgraded := c
+	upgraded.APIKey = *key.Token
+	upgraded.APIKeyID = *key.ID
+	upgraded.Scopes = key.Scopes
+	if key.OwnerType != "" {
+		upgraded.CredentialContext = key.CredentialContext
+	}
+	return upgraded
+}
+
+func workspaceName(c deviceCredential) string {
+	if c.OwnerType == "Player" {
+		return "Personal"
+	}
+	return c.OwnerName
+}
+
 // saveWorkspaceCredentials stores every key from a workspace-picker login and
 // makes the first Team profile active (the requested profile when only
 // Personal was chosen).
@@ -573,11 +651,7 @@ func saveWorkspaceCredentials(profile, domain, baseURL string, creds []deviceCre
 		if err := saveAuthProfile(name, domain, c.APIKey, c.APIKeyID, c.CredentialContext); err != nil {
 			return fmt.Errorf("authenticated but failed to save credentials for profile %s: %w", name, err)
 		}
-		workspace := c.OwnerName
-		if c.OwnerType == "Player" {
-			workspace = "Personal"
-		}
-		fmt.Fprintf(os.Stderr, "  Profile %s: %s\n", name, workspace)
+		fmt.Fprintf(os.Stderr, "  Profile %s: %s\n", name, workspaceName(c))
 		if active == "" && c.OwnerType != "Player" {
 			active = name
 		}
