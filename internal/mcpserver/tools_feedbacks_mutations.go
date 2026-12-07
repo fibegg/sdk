@@ -12,7 +12,7 @@ import (
 func (s *Server) registerFeedbackMutationTools() {
 	s.addTool(&toolImpl{
 		name: "fibe_feedbacks_list", routes: "GET:/api/agents/{agent}/feedbacks",
-		description: "[MODE:OVERSEER] List all feedback entries associated with an agent.",
+		description: "[MODE:OVERSEER] List feedback entries for the current Agent (identified by FIBE_AGENT_ID).",
 		tier:        tierBrownfield,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
@@ -36,13 +36,13 @@ func (s *Server) registerFeedbackMutationTools() {
 			return c.Feedbacks.ListByAgentIdentifier(ctx, agentIdentifier, &p)
 		},
 	}, mcp.NewTool("fibe_feedbacks_list",
-		mcp.WithDescription("[MODE:OVERSEER] List all feedback entries associated with an agent."),
+		mcp.WithDescription("[MODE:OVERSEER] List feedback entries for the current Agent (identified by FIBE_AGENT_ID)."),
 		withRawInputSchema(feedbackListSchema()),
 	))
 
 	s.addTool(&toolImpl{
 		name: "fibe_feedbacks_get", routes: "GET:/api/agents/{agent}/feedbacks/{id}",
-		description: "[MODE:OVERSEER] Get one feedback entry for an agent, including player comments about artefacts or mutters.",
+		description: "[MODE:OVERSEER] Get one feedback entry for the current Agent (identified by FIBE_AGENT_ID), including user comments on artefacts or mutters.",
 		tier:        tierBrownfield,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
@@ -57,7 +57,7 @@ func (s *Server) registerFeedbackMutationTools() {
 			return c.Feedbacks.GetByAgentIdentifier(ctx, agentIdentifier, id)
 		},
 	}, mcp.NewTool("fibe_feedbacks_get",
-		mcp.WithDescription("[MODE:OVERSEER] Get one feedback entry for an agent, including player comments about artefacts or mutters."),
+		mcp.WithDescription("[MODE:OVERSEER] Get one feedback entry for the current Agent (identified by FIBE_AGENT_ID), including user comments on artefacts or mutters."),
 		mcp.WithNumber("feedback_id", mcp.Required(), mcp.Description(idDescription("feedback_id"))),
 	))
 }
@@ -70,9 +70,9 @@ func feedbackListSchema() map[string]any {
 			"query":                 map[string]any{"type": "string", "description": "Search across comment, selected_text, and context."},
 			"source_type":           map[string]any{"type": "string", "description": "Filter by feedback source type."},
 			"source_id":             map[string]any{"type": "string", "description": "Filter by source identifier."},
-			"playground_id_or_name": identifierInputProperty("Optional playground ID or slug-safe name filter."),
-			"created_after":         map[string]any{"type": "string", "description": "Filter to feedback created at or after this timestamp."},
-			"created_before":        map[string]any{"type": "string", "description": "Filter to feedback created at or before this timestamp."},
+			"playground_id_or_name": identifierInputProperty("Optional Playground ID or slug-safe name filter."),
+			"created_after":         map[string]any{"type": "string", "description": "Filter to feedback created at or after this ISO 8601 timestamp."},
+			"created_before":        map[string]any{"type": "string", "description": "Filter to feedback created at or before this ISO 8601 timestamp."},
 			"sort":                  map[string]any{"type": "string", "description": "Sort order, for example created_at_desc."},
 			"page":                  map[string]any{"type": "integer", "minimum": 1},
 			"per_page":              map[string]any{"type": "integer", "minimum": 1},

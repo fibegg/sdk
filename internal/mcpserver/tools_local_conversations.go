@@ -89,7 +89,7 @@ func (s *Server) registerLocalConversationTools() {
 			}, nil
 		},
 	}, mcp.NewTool("fibe_local_conversations_list",
-		mcp.WithDescription(`List local AI conversations found on this machine across Codex, Claude Code, and Claude Desktop.
+		mcp.WithDescription(`List local Codex, Claude Code, and Claude Desktop conversations from this machine.
 
 The default limit is 25 for MCP responsiveness. Use limit:1 for the fastest latest-conversation lookup. Use query to search raw local transcript files before parsing.
 Pass cursor from a previous response to keep going from next_cursor. If query is omitted with cursor, the original query is reused.
@@ -102,7 +102,7 @@ Use only with conversation fields: provider, uuid, title, project, last_message_
 
 	s.addTool(&toolImpl{
 		name: "fibe_local_conversations_get", routes: "-",
-		description: "[MODE:DIALOG] View one local Codex or Claude conversation by UUID or UUID prefix.",
+		description: "[MODE:DIALOG] View one local Codex, Claude Code, or Claude Desktop conversation by UUID or UUID prefix.",
 		tier:        tierLocal,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
@@ -136,16 +136,16 @@ Use only with conversation fields: provider, uuid, title, project, last_message_
 			return buildLocalConversationGetResponse(detail, view, userLimit, assistantLimit), nil
 		},
 	}, mcp.NewTool("fibe_local_conversations_get",
-		mcp.WithDescription(`View one local AI conversation by UUID or UUID prefix.
+		mcp.WithDescription(`View one local Codex, Claude Code, or Claude Desktop conversation by UUID or UUID prefix.
 
 Views:
   messages       normalized messages with trimmed text and metadata, without raw provider events (default)
-  chat      compact human-readable user/assistant turns
-  user-messages  user messages only, with stable message ids
+  chat           compact human-readable user/assistant turns
+  user-messages  user messages only, with stable message IDs
   full           trimmed messages plus raw provider events for debugging parser/provider behavior
 
 Conversation fields: provider, uuid, title, project, last_message_date, first_user_message_sentence, user_message_count, total_token_count, metadata.
-Message fields for only: id, position, role, type, uuid, timestamp, text, content_omitted, text_truncated, full_text_char_count, token_count, metadata. Use fibe_local_conversations_get_message with message_id for full content.`),
+For single-array views (messages, chat, user-messages), pass only with item fields such as id, position, role, type, uuid, timestamp, text, content_omitted, text_truncated, full_text_char_count, token_count, or metadata; for view=full (which includes both messages and raw_events), only selects top-level response fields. Use fibe_local_conversations_get_message with message_id for full content.`),
 		mcp.WithString("uuid", mcp.Required(), mcp.Description("Conversation UUID or unique UUID prefix from fibe_local_conversations_list.")),
 		mcp.WithString("view", mcp.Enum(localConversationViews...), mcp.Description("Output view: messages (default), chat, user-messages, or full.")),
 		mcp.WithNumber("user_message_limit", mcp.Description("Maximum characters per user message preview. Default 5000; pass 0 for no limit.")),
@@ -184,12 +184,12 @@ Message fields for only: id, position, role, type, uuid, timestamp, text, conten
 			}, nil
 		},
 	}, mcp.NewTool("fibe_local_conversations_get_message",
-		mcp.WithDescription(`View one full local conversation message. Returns only conversation_uuid, role, type, and content.
+		mcp.WithDescription(`View one full local conversation message by conversation UUID and message ID. Returns only conversation_uuid, role, type, and content.
 
 Message IDs are stable within a conversation. Providers that expose message UUIDs use those UUIDs; otherwise Fibe uses deterministic position IDs such as position:1.
 The content field is the normalized full message text.`),
 		mcp.WithString("uuid", mcp.Required(), mcp.Description("Conversation UUID or unique UUID prefix from fibe_local_conversations_list.")),
-		mcp.WithString("message_id", mcp.Required(), mcp.Description("Message id from fibe_local_conversations_get. Numeric positions such as 1 are also accepted.")),
+		mcp.WithString("message_id", mcp.Required(), mcp.Description("Message ID from fibe_local_conversations_get. Numeric positions such as 1 are also accepted.")),
 	))
 }
 

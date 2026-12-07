@@ -19,41 +19,47 @@ func agentsCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "agents",
 		Aliases: []string{"ag", "agent"},
-		Short:   "Manage AI agents",
-		Long: `Manage Fibe agents: AI-powered assistants that work with your playgrounds.
+		Short:   "Manage AI Agents",
+		Long: `Manage Fibe Agents: AI-powered assistants that run on your Hosts and work with your Playgrounds.
 
-Agents can be authenticated with GitHub, have mounted files, store messages
-and activity logs, create artefacts, and interact via chat.
+Agents authenticate with their AI provider, support mounted files, scheduled
+pokes, conversations, messages, activity logs, chat attachments, and (on
+Enterprise) Library Artefacts and personal defaults.
 
 PROVIDERS:
-  gemini, antigravity, claude-code, openai-codex, opencode, cursor
+  gemini, antigravity, claude-code, openai-codex, opencode
+  (cursor is temporarily disabled for creating new Agents; existing Cursor Agents remain accessible)
 
 SUBCOMMANDS:
-  list                  List all agents
-  get <id-or-name>      Show agent details
-  create                Create a new agent
-  update <id-or-name>   Update agent settings
-  delete <id-or-name>   Delete an agent
-  duplicate <id-or-name> Clone an agent
-  start-chat <id-or-name> Start an interactive chat session on a Host
-  restart-chat <id-or-name> Restart the current chat container
-  runtime-status <id-or-name> Show agent chat live status
-  watch                 Watch agent resource events
-  purge-chat <id-or-name> Tear down agent chat container and volumes
-  chat <id-or-name>     Send a chat message
-  upload-attachment <id-or-name> Upload a chat attachment
+  list                                        List all Agents
+  get <id-or-name>                            Show Agent details
+  create                                      Create a new Agent
+  update <id-or-name>                         Update Agent settings
+  delete <id-or-name>                         Delete an Agent
+  duplicate <id-or-name>                      Clone an Agent
+  start-chat <id-or-name>                     Start an interactive chat session on a Host
+  restart-chat <id-or-name>                   Restart the current chat container
+  runtime-status <id-or-name>                 Show Agent chat live status
+  watch                                       Watch Agent resource events
+  live-state <id-or-name>                     Show Agent conversation live state
+  create-conversation <id-or-name>            Create or upsert an Agent conversation
+  delete-conversation <id-or-name>            Delete an Agent conversation
+  interrupt <id-or-name>                      Interrupt a running Agent turn
+  purge-chat <id-or-name>                     Tear down Agent chat container and volumes
+  chat <id-or-name> [message]                 Queue a chat message for an Agent
+  upload-attachment <id-or-name>              Upload a chat attachment
   download-attachment <id-or-name> <filename> Download a chat attachment
-  authenticate <id-or-name> Authenticate agent with provider
-  add-mounted-file <id-or-name> Attach a mounted file or Artefact snapshot
-  update-mounted-file <id-or-name> Update mounted file metadata
-  remove-mounted-file <id-or-name> Remove a mounted file
-  pokes                 Manage scheduled agent pokes
-  messages <id-or-name> Get agent messages
-  set-messages <id-or-name> Replace agent messages content
-  activity <id-or-name> Get agent activity
-  set-activity <id-or-name> Replace agent activity content
-  gitea-token <id-or-name> Get agent's Gitea token
-  defaults              Manage player-level agent defaults`,
+  authenticate <id-or-name>                   Authenticate Agent with its AI provider
+  add-mounted-file <id-or-name>               Attach a mounted file or Artefact snapshot
+  update-mounted-file <id-or-name>            Update mounted file metadata
+  remove-mounted-file <id-or-name>            Remove a mounted file
+  pokes                                       Manage scheduled Agent pokes
+  messages <id-or-name>                       Get Agent messages
+  set-messages <id-or-name>                   Replace Agent messages content
+  activity <id-or-name>                       Get Agent activity log
+  set-activity <id-or-name>                   Replace Agent activity content
+  gitea-token <id-or-name>                    Get Agent's Gitea access token
+  defaults                                    Manage personal Agent defaults (Enterprise)`,
 	}
 
 	cmd.AddCommand(
@@ -95,13 +101,13 @@ func agListCmd() *cobra.Command {
 	var includeRuntimeStatus bool
 	cmd := &cobra.Command{
 		Use:   "list",
-		Short: "List all agents",
-		Long: `List all agents accessible to the authenticated user.
+		Short: "List all Agents",
+		Long: `List all Agents accessible to the authenticated account.
 
 FILTERS:
-  -q, --query           Search across name, description (substring match)
-  --provider            Filter by provider. Values: gemini, antigravity, claude-code, openai-codex, opencode, cursor
-  --status              Filter by exact status. Values: pending, authenticated, error
+  -q, --query           Search across name and description (substring match)
+  --provider            Filter by provider: gemini, antigravity, claude-code, openai-codex, opencode, cursor
+  --status              Filter by exact status: pending, authenticated, error
   --name                Filter by name (substring match)
 
 DATE RANGE:
@@ -116,7 +122,7 @@ SORTING:
 
 OUTPUT:
   Columns: ID, NAME, PROVIDER, STATUS, AUTH
-  Add --include-runtime-status to include runtime reachability/queue columns.
+  Add --include-runtime-status to include runtime reachability and queue columns.
   Use --output json for full details.
 
 EXAMPLES:
@@ -183,22 +189,22 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&query, "query", "q", "", "Search across name, description")
+	cmd.Flags().StringVarP(&query, "query", "q", "", "Search across name and description")
 	cmd.Flags().StringVar(&provider, "provider", "", "Filter by provider (gemini, antigravity, claude-code, openai-codex, opencode, cursor)")
-	cmd.Flags().StringVar(&status, "status", "", "Filter by status")
+	cmd.Flags().StringVar(&status, "status", "", "Filter by status (pending, authenticated, error)")
 	cmd.Flags().StringVar(&name, "name", "", "Filter by name (substring)")
-	cmd.Flags().StringVar(&createdAfter, "created-after", "", "Filter: created after date (ISO 8601)")
-	cmd.Flags().StringVar(&createdBefore, "created-before", "", "Filter: created before date (ISO 8601)")
-	cmd.Flags().StringVar(&sort, "sort", "", "Sort order (e.g. created_at_desc)")
-	cmd.Flags().BoolVar(&includeRuntimeStatus, "include-runtime-status", false, "Include runtime status for listed agents (opt-in; may probe running runtimes)")
+	cmd.Flags().StringVar(&createdAfter, "created-after", "", "Filter: created on or after date (ISO 8601)")
+	cmd.Flags().StringVar(&createdBefore, "created-before", "", "Filter: created on or before date (ISO 8601)")
+	cmd.Flags().StringVar(&sort, "sort", "", "Sort order (e.g. created_at_desc, name_asc)")
+	cmd.Flags().BoolVar(&includeRuntimeStatus, "include-runtime-status", false, "Include runtime status for listed Agents (opt-in; may probe running runtimes)")
 	return cmd
 }
 
 func agGetCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "get <id-or-name>",
-		Short: "Show agent details",
-		Long: `Get detailed information about a specific agent.
+		Short: "Show Agent details",
+		Long: `Get detailed information about a specific Agent.
 
 EXAMPLES:
   fibe agents get builder
@@ -248,38 +254,35 @@ func agCreateCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "create",
-		Short: "Create a new agent",
-		Long: `Create a new AI agent with the specified provider.
+		Short: "Create a new Agent",
+		Long: `Create a new AI Agent with the specified provider.
 
 REQUIRED FLAGS:
   --name       Agent name
-  --provider   Provider type: gemini, antigravity, claude-code, openai-codex, opencode, cursor
+  --provider   Provider type: gemini, antigravity, claude-code, openai-codex, opencode
+               (cursor is temporarily disabled for new Agents; pass --provider explicitly)
 
 OPTIONAL FLAGS:
-  --sync           Enable sync
-  --syscheck       Enable system checks
-  --provider-api-key-mode
-                  Use provider API key authentication instead of subscription/OAuth mode
-  --model-options Pin provider model option for this agent
-  --memory-limit   Memory limit, for example 2G
-  --cpu-limit      CPU limit, for example 1.5
-  --prompt         Agent-specific system prompt override
-  --system-prompt-mode default, append, or override
-  --main-md        Agent-specific main.md override
-  --main-md-mode   default, append, or override
-  --mcp-json       MCP configuration JSON for the runtime
-  --post-init-script
-                  Shell script run after agent initialization
-  --custom-env     KEY=VALUE lines injected into the agent runtime
-  --cli-version    Fibe CLI version pin for this agent
-  --provider-args  Provider CLI flags, for example "--bare --max-tokens 4096"
-  --skill-toggle   Skill toggle as filename=true|false (repeatable)
-  --build-in-public
-                  Show the agent on the public profile when enabled
-  --playground-audit-logs-id
-                  Playground ID or name for public timeline audit logs
-  --mount-file     Local file mount as ./path:%{agent_data}/target.ext (repeatable)
-  --mount-artefact Artefact snapshot mount as docs-bundle:%{workspace}/docs/file.md (repeatable)
+  --sync                      Enable sync
+  --syscheck                  Enable system checks
+  --provider-api-key-mode     Use provider API key authentication instead of subscription/OAuth mode
+  --model-options             Pin provider model option for this Agent
+  --memory-limit              Memory limit, for example 4G
+  --cpu-limit                 CPU limit, for example 1.5
+  --prompt                    Agent-specific system prompt override
+  --system-prompt-mode        System prompt mode: default, append, or override
+  --main-md                   Agent-specific main.md override
+  --main-md-mode              main.md mode: default, append, or override
+  --mcp-json                  MCP configuration JSON for the runtime
+  --post-init-script          Shell script run after Agent initialization
+  --custom-env                KEY=VALUE lines injected into the Agent runtime
+  --cli-version               Fibe CLI version pin for this Agent
+  --provider-args             Provider CLI flags, for example "--bare --max-tokens 4096"
+  --skill-toggle              Skill toggle as filename=true|false (repeatable)
+  --build-in-public           Show the Agent on the public profile when enabled (Enterprise)
+  --playground-audit-logs-id  Playground ID or name for public timeline Audit Logs (Enterprise)
+  --mount-file                Local file mount as ./path:%{agent_data}/target.ext (repeatable)
+  --mount-artefact            Library Artefact snapshot mount as id-or-name:%{workspace}/docs/file.md (Enterprise; repeatable)
 
 EXAMPLES:
   fibe agents create --name my-agent --provider claude-code
@@ -381,27 +384,27 @@ EXAMPLES:
 	}
 
 	cmd.Flags().StringVar(&name, "name", "", "Agent name (required)")
-	cmd.Flags().StringVar(&provider, "provider", "gemini", "Provider: gemini, antigravity, claude-code, openai-codex, opencode, cursor")
+	cmd.Flags().StringVar(&provider, "provider", "gemini", "Provider: gemini, antigravity, claude-code, openai-codex, opencode (pass explicitly; cursor disabled for creation)")
 	cmd.Flags().BoolVar(&syncEnabled, "sync", false, "Enable sync")
 	cmd.Flags().BoolVar(&syscheckEnabled, "syscheck", false, "Enable system checks")
-	cmd.Flags().BoolVar(&buildInPublic, "build-in-public", false, "Show this agent on the public profile")
-	cmd.Flags().StringVar(&playgroundAuditLogsID, "playground-audit-logs-id", "", "Playground ID or name for public timeline audit logs")
-	cmd.Flags().BoolVar(&providerAPIKeyMode, "provider-api-key-mode", false, "Use provider API key auth mode")
+	cmd.Flags().BoolVar(&buildInPublic, "build-in-public", false, "Show this Agent on the public profile (Enterprise)")
+	cmd.Flags().StringVar(&playgroundAuditLogsID, "playground-audit-logs-id", "", "Playground ID or name for public timeline Audit Logs (Enterprise)")
+	cmd.Flags().BoolVar(&providerAPIKeyMode, "provider-api-key-mode", false, "Use provider API key authentication mode")
 	cmd.Flags().StringVar(&modelOptions, "model-options", "", "Provider model option")
-	cmd.Flags().StringVar(&memoryLimit, "memory-limit", "", "Memory limit, for example 2G")
+	cmd.Flags().StringVar(&memoryLimit, "memory-limit", "", "Memory limit, for example 4G")
 	cmd.Flags().StringVar(&cpuLimit, "cpu-limit", "", "CPU limit, for example 1.5")
 	cmd.Flags().StringVar(&prompt, "prompt", "", "Agent-specific system prompt override")
 	cmd.Flags().StringVar(&systemPromptMode, "system-prompt-mode", "", "System prompt mode: default, append, override")
 	cmd.Flags().StringVar(&mainMD, "main-md", "", "Agent-specific main.md override")
 	cmd.Flags().StringVar(&mainMDMode, "main-md-mode", "", "main.md mode: default, append, override")
 	cmd.Flags().StringVar(&mcpJSON, "mcp-json", "", "MCP configuration JSON")
-	cmd.Flags().StringVar(&postInitScript, "post-init-script", "", "Shell script run after agent initialization")
-	cmd.Flags().StringVar(&customEnv, "custom-env", "", "KEY=VALUE lines injected into the agent runtime")
+	cmd.Flags().StringVar(&postInitScript, "post-init-script", "", "Shell script run after Agent initialization")
+	cmd.Flags().StringVar(&customEnv, "custom-env", "", "KEY=VALUE lines injected into the Agent runtime")
 	cmd.Flags().StringVar(&cliVersion, "cli-version", "", "Fibe CLI version pin")
 	cmd.Flags().StringVar(&providerArgs, "provider-args", "", "Provider CLI flags, for example \"--bare --max-tokens 4096\"")
 	cmd.Flags().StringArrayVar(&skillToggleFlags, "skill-toggle", nil, "Skill toggle as filename=true|false (repeatable)")
 	cmd.Flags().StringArrayVar(&mountFiles, "mount-file", nil, "Local file mount as ./path:%{agent_data}/target.ext (repeatable)")
-	cmd.Flags().StringArrayVar(&mountArtefacts, "mount-artefact", nil, "Artefact snapshot mount as id-or-name:%{workspace}/docs/file.md (repeatable)")
+	cmd.Flags().StringArrayVar(&mountArtefacts, "mount-artefact", nil, "Library Artefact snapshot mount as id-or-name:%{workspace}/docs/file.md (Enterprise; repeatable)")
 	return cmd
 }
 
@@ -414,31 +417,31 @@ func agUpdateCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "update <id-or-name>",
-		Short: "Update agent settings",
-		Long: `Update an existing agent's configuration.
+		Short: "Update Agent settings",
+		Long: `Update an existing Agent's configuration.
 
 OPTIONAL FLAGS:
-  --name                          New agent name
-  --sync                          Enable/disable sync
-  --syscheck                      Enable/disable system checks
-  --model-options                 Provider model option
-  --memory-limit                  Memory limit, for example 2G
-  --cpu-limit                     CPU limit, for example 1.5
-  --prompt                        Agent-specific system prompt override
-  --system-prompt-mode            default, append, or override
-  --main-md                       Agent-specific main.md override
-  --main-md-mode                  default, append, or override
-  --mcp-json                      MCP configuration JSON for the runtime
-  --post-init-script              Shell script run after agent initialization
-  --custom-env                    KEY=VALUE lines injected into the agent runtime
-  --cli-version                   Fibe CLI version pin for this agent
-  --provider-args                 Provider CLI flags, for example "--bare --max-tokens 4096"
-  --skill-toggle                  Skill toggle as filename=true|false (repeatable)
-  --build-in-public-playground Playground ID or name for public builds
+  --name                       New Agent name
+  --sync                       Enable or disable sync
+  --syscheck                   Enable or disable system checks
+  --model-options              Provider model option
+  --memory-limit               Memory limit with unit, for example 4G
+  --cpu-limit                  CPU limit, for example 1.5
+  --prompt                     Agent-specific system prompt override
+  --system-prompt-mode         System prompt mode: default, append, or override
+  --main-md                    Agent-specific main.md override
+  --main-md-mode               main.md mode: default, append, or override
+  --mcp-json                   MCP configuration JSON for the runtime
+  --post-init-script           Shell script run after Agent initialization
+  --custom-env                 KEY=VALUE lines injected into the Agent runtime
+  --cli-version                Fibe CLI version pin for this Agent
+  --provider-args              Provider CLI flags, for example "--bare --max-tokens 4096"
+  --skill-toggle               Skill toggle as filename=true|false (repeatable)
+  --build-in-public-playground Playground ID or name for public builds (Enterprise)
 
 EXAMPLES:
   fibe agents update builder --name new-name
-  fibe ag update my-agent --sync=false --memory-limit 1024` + generateSchemaDoc(&fibe.AgentUpdateParams{}),
+  fibe ag update my-agent --sync=false --memory-limit 4G` + generateSchemaDoc(&fibe.AgentUpdateParams{}),
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
@@ -514,23 +517,23 @@ EXAMPLES:
 		},
 	}
 
-	cmd.Flags().StringVar(&name, "name", "", "New agent name")
-	cmd.Flags().BoolVar(&syncEnabled, "sync", false, "Enable sync")
-	cmd.Flags().BoolVar(&syscheckEnabled, "syscheck", false, "Enable system checks")
+	cmd.Flags().StringVar(&name, "name", "", "New Agent name")
+	cmd.Flags().BoolVar(&syncEnabled, "sync", false, "Enable or disable sync")
+	cmd.Flags().BoolVar(&syscheckEnabled, "syscheck", false, "Enable or disable system checks")
 	cmd.Flags().StringVar(&modelOptions, "model-options", "", "Provider model option")
-	cmd.Flags().StringVar(&memoryLimit, "memory-limit", "", "Memory limit, for example 2G")
+	cmd.Flags().StringVar(&memoryLimit, "memory-limit", "", "Memory limit with unit, for example 4G")
 	cmd.Flags().StringVar(&cpuLimit, "cpu-limit", "", "CPU limit, for example 1.5")
 	cmd.Flags().StringVar(&prompt, "prompt", "", "Agent-specific system prompt override")
 	cmd.Flags().StringVar(&systemPromptMode, "system-prompt-mode", "", "System prompt mode: default, append, override")
 	cmd.Flags().StringVar(&mainMD, "main-md", "", "Agent-specific main.md override")
 	cmd.Flags().StringVar(&mainMDMode, "main-md-mode", "", "main.md mode: default, append, override")
 	cmd.Flags().StringVar(&mcpJSON, "mcp-json", "", "MCP configuration JSON")
-	cmd.Flags().StringVar(&postInitScript, "post-init-script", "", "Shell script run after agent initialization")
-	cmd.Flags().StringVar(&customEnv, "custom-env", "", "KEY=VALUE lines injected into the agent runtime")
+	cmd.Flags().StringVar(&postInitScript, "post-init-script", "", "Shell script run after Agent initialization")
+	cmd.Flags().StringVar(&customEnv, "custom-env", "", "KEY=VALUE lines injected into the Agent runtime")
 	cmd.Flags().StringVar(&cliVersion, "cli-version", "", "Fibe CLI version pin")
 	cmd.Flags().StringVar(&providerArgs, "provider-args", "", "Provider CLI flags, for example \"--bare --max-tokens 4096\"")
 	cmd.Flags().StringArrayVar(&skillToggleFlags, "skill-toggle", nil, "Skill toggle as filename=true|false (repeatable)")
-	cmd.Flags().StringVar(&buildInPublicPlaygroundID, "build-in-public-playground", "", "Playground ID or name for public builds")
+	cmd.Flags().StringVar(&buildInPublicPlaygroundID, "build-in-public-playground", "", "Playground ID or name for public builds (Enterprise)")
 	return cmd
 }
 
@@ -595,8 +598,8 @@ func splitMountSpec(spec, flag string) (string, string, error) {
 func agDeleteCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "delete <id-or-name>",
-		Short: "Delete an agent",
-		Long: `Delete an agent and all its associated data (messages, artefacts, etc.).
+		Short: "Delete an Agent",
+		Long: `Delete an Agent and its associated data (messages, conversations, and mounts).
 
 WARNING: This action is irreversible.
 
@@ -617,10 +620,10 @@ EXAMPLES:
 func agDuplicateCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "duplicate <id-or-name>",
-		Short: "Clone an existing agent",
-		Long: `Create a copy of an existing agent with all its configuration.
+		Short: "Clone an existing Agent",
+		Long: `Create a copy of an existing Agent with its configuration.
 
-The new agent will have a different ID but identical settings.
+The new Agent gets a new ID with matching settings.
 
 EXAMPLES:
   fibe agents duplicate my-agent`,
@@ -645,15 +648,15 @@ func agStartChatCmd() *cobra.Command {
 	var host string
 	cmd := &cobra.Command{
 		Use:   "start-chat <id-or-name>",
-		Short: "Start an interactive chat session for an agent",
-		Long: `Start the agent chat runtime on a target Host.
+		Short: "Start an interactive chat session for an Agent",
+		Long: `Start the Agent chat runtime on a target Host.
 
 REQUIRED FLAGS:
-  --host      Target Host ID or name
+  --host   Target Host ID or name
 
 EXAMPLES:
-  fibe agents start-chat builder --host next
-  fibe ag start-chat my-agent --host my-host`,
+  fibe agents start-chat builder --host my-host
+  fibe ag start-chat my-agent --host prod-host`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if host == "" {
@@ -674,8 +677,8 @@ EXAMPLES:
 func agRuntimeStatusCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "runtime-status <id-or-name>",
-		Short: "Show agent chat live status",
-		Long: `Show the latest chat status for an agent and its authenticated/processing/queue state.
+		Short: "Show Agent chat live status",
+		Long: `Show the latest chat status for an Agent and its authentication, processing, and queue state.
 
 EXAMPLES:
   fibe agents runtime-status builder
@@ -707,14 +710,14 @@ func agWatchCmd() *cobra.Command {
 	var duration time.Duration
 	cmd := &cobra.Command{
 		Use:   "watch",
-		Short: "Watch agent resource events",
-		Long: `Watch agent resource events through Fibe's live event stream.
+		Short: "Watch Agent resource events",
+		Long: `Watch Agent resource events through Fibe's live event stream.
 
 Events are emitted as NDJSON and include the raw resource event payload.
 
 OPTIONAL FLAGS:
-  --max-events   Stop after this many events
-  --duration     Stop after this duration (0 = until cancelled)
+  --max-events   Stop after this many events (0 = unbounded)
+  --duration     Stop after this duration, e.g. 1m or 30s (0 = until cancelled)
 
 EXAMPLES:
   fibe agents watch
@@ -761,7 +764,7 @@ EXAMPLES:
 		},
 	}
 	cmd.Flags().IntVar(&maxEvents, "max-events", 0, "Stop after this many events (0 = unbounded)")
-	cmd.Flags().DurationVar(&duration, "duration", 0, "Stop after this duration (0 = until cancelled)")
+	cmd.Flags().DurationVar(&duration, "duration", 0, "Stop after this duration, e.g. 1m or 30s (0 = until cancelled)")
 	return cmd
 }
 
@@ -769,10 +772,10 @@ func agLiveStateCmd() *cobra.Command {
 	var conversationID string
 	cmd := &cobra.Command{
 		Use:   "live-state <id-or-name>",
-		Short: "Show agent live state",
-		Long: `Show the current live state for an agent conversation.
+		Short: "Show Agent live state",
+		Long: `Show the current live state for an Agent conversation.
 
-This includes transient processing state and streamed text when available.
+Includes transient processing state and streamed text when available.
 
 OPTIONAL FLAGS:
   --conversation-id   Specific conversation/thread ID
@@ -798,8 +801,8 @@ func agCreateConversationCmd() *cobra.Command {
 	var conversationID, title string
 	cmd := &cobra.Command{
 		Use:   "create-conversation <id-or-name>",
-		Short: "Create or upsert an agent conversation",
-		Long: `Create or upsert a deterministic conversation for an agent.
+		Short: "Create or upsert an Agent conversation",
+		Long: `Create or upsert a named conversation thread for an Agent.
 
 REQUIRED FLAGS:
   --conversation-id   Conversation/thread ID
@@ -834,8 +837,8 @@ func agDeleteConversationCmd() *cobra.Command {
 	var conversationID string
 	cmd := &cobra.Command{
 		Use:   "delete-conversation <id-or-name>",
-		Short: "Delete an agent conversation",
-		Long: `Delete a conversation for an agent.
+		Short: "Delete an Agent conversation",
+		Long: `Delete a conversation for an Agent.
 
 REQUIRED FLAGS:
   --conversation-id   Conversation/thread ID
@@ -866,8 +869,8 @@ func agInterruptCmd() *cobra.Command {
 	var conversationID string
 	cmd := &cobra.Command{
 		Use:   "interrupt <id-or-name>",
-		Short: "Interrupt a running agent turn",
-		Long: `Interrupt the current running turn for an agent.
+		Short: "Interrupt a running Agent turn",
+		Long: `Interrupt the current running turn for an Agent.
 
 OPTIONAL FLAGS:
   --conversation-id   Specific conversation/thread ID
@@ -892,11 +895,11 @@ EXAMPLES:
 func agRestartChatCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "restart-chat <id-or-name>",
-		Short: "Restart an agent chat",
-		Long: `Restart the current agent chat in place.
+		Short: "Restart an Agent chat",
+		Long: `Restart the current Agent chat container in place.
 
-This preserves chat volumes and queues the normal start/deploy path, so the
-chat uses the current configured image before coming back up.
+Preserves chat volumes and queues the standard start/deploy path so the chat
+uses the currently configured image when it comes back up.
 
 EXAMPLES:
   fibe agents restart-chat builder
@@ -920,10 +923,10 @@ EXAMPLES:
 func agPurgeChatCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "purge-chat <id-or-name>",
-		Short: "Queue teardown of an agent chat container and volumes",
-		Long: `Queue teardown of the latest agent chat environment and persistent volumes.
+		Short: "Queue teardown of an Agent chat container and volumes",
+		Long: `Queue teardown of the latest Agent chat environment and its persistent volumes.
 
-WARNING: This removes persistent volumes for the agent chat.
+WARNING: This removes persistent volumes for the Agent chat.
 
 EXAMPLES:
   fibe agents purge-chat builder
@@ -958,28 +961,30 @@ func agSendMessageCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "chat <id-or-name> [message]",
 		Aliases: []string{"send-message"},
-		Short:   "Send a message to an agent",
-		Long: `Send a text message to an agent and receive a response.
+		Short:   "Queue a chat message for an Agent",
+		Long: `Send a text message to an Agent.
 
-The agent processes the message asynchronously (status: 202 Accepted).
+The Agent processes the message asynchronously and the API returns an HTTP 202
+Accepted acknowledgement rather than waiting for the Agent's reply.
 
 MESSAGE:
-  Pass text as a positional argument, with --text, or pass "-" to read stdin.
+  Pass text as a positional argument, with --text, via --from-file (-f), or pass
+  "-" to read from stdin.
 
 OPTIONAL FLAGS:
   --text                  Message text to send
   --conversation-id       Specific conversation/thread ID
-  --busy-policy           Agent busy behavior, e.g. queue
-  --attach                Local file path to upload before sending. Repeatable
-  --attachment-filename   Already-uploaded filename to include. Repeatable
+  --busy-policy           Behavior when the Agent is busy: reject, queue, or steer
+  --attach                Local file path to upload before sending (repeatable)
+  --attachment-filename   Already-uploaded filename to include (repeatable)
 
 EXAMPLES:
-  fibe agent chat builder "Fix the failing tests"
-  fibe agent chat builder - < prompt.md
-  fibe agents send-message builder --text "old form still works"
+  fibe agents chat builder "Fix the failing tests"
+  fibe agents chat builder - < prompt.md
+  fibe agents send-message builder --text "Run the integration tests"
   fibe ag chat my-agent --conversation-id conv-123 "Use this log" --attach ./log.txt
   echo '{"text": "Debug the build output"}' | fibe agents send-message my-agent -f -
-  fibe agent chat my-agent -f instructions.json` + generateSchemaDoc(&fibe.AgentChatParams{}),
+  fibe agents chat my-agent -f instructions.json` + generateSchemaDoc(&fibe.AgentChatParams{}),
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
@@ -1046,7 +1051,7 @@ EXAMPLES:
 
 	cmd.Flags().StringVar(&text, "text", "", "Chat message text")
 	cmd.Flags().StringVar(&conversationID, "conversation-id", "", "Specific conversation/thread ID")
-	cmd.Flags().StringVar(&busyPolicy, "busy-policy", "", "Agent busy behavior, e.g. queue")
+	cmd.Flags().StringVar(&busyPolicy, "busy-policy", "", "Behavior when the Agent is busy: reject, queue, or steer")
 	cmd.Flags().StringArrayVar(&attachmentPaths, "attach", nil, "Local file path to upload before sending (repeatable)")
 	cmd.Flags().StringArrayVar(&attachmentFilenames, "attachment-filename", nil, "Already-uploaded filename to include (repeatable)")
 	return cmd
@@ -1058,10 +1063,10 @@ func agUploadAttachmentCmd() *cobra.Command {
 		Use:     "upload-attachment <id-or-name>",
 		Aliases: []string{"upload"},
 		Short:   "Upload a chat attachment",
-		Long: `Upload a file for an agent chat.
+		Long: `Upload a file for an Agent chat.
 
 The returned filename can be passed to chat/send-message with --attachment-filename
-or later downloaded with download-attachment.
+or downloaded later with download-attachment.
 
 REQUIRED FLAGS:
   --file              Local file path to upload
@@ -1106,7 +1111,7 @@ func agDownloadAttachmentCmd() *cobra.Command {
 		Use:     "download-attachment <id-or-name> <filename>",
 		Aliases: []string{"download-upload"},
 		Short:   "Download a chat attachment",
-		Long: `Download an agent chat attachment.
+		Long: `Download an Agent chat attachment.
 
 REQUIRED FLAGS:
   --to                Output file path (use - for stdout)
@@ -1151,21 +1156,25 @@ func agAuthCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "authenticate <id-or-name>",
-		Short: "Authenticate agent with its provider",
-		Long: `Authenticate an agent with GitHub or Gitea.
+		Short: "Authenticate an Agent with its AI provider",
+		Long: `Authenticate an Agent with its configured AI provider.
 
-Provide either a code (for OAuth flow) or a token (for direct authentication).
+Provide the provider API key or credential token via --token. For OpenCode
+Agents, optionally select the upstream backend with --opencode-provider and
+override the endpoint with --base-url.
 
-OPTIONAL FLAGS:
-  --code    OAuth authorization code
-  --token   Direct access token
-  --opencode-provider  OpenCode provider for token auth, default openrouter
-  --base-url           Optional provider API base URL
+FLAGS:
+  --token               AI provider API key or credential token
+  --opencode-provider   OpenCode provider for token auth (openrouter, anthropic, gemini, openai,
+                        deepseek, custom-openai-compatible, custom-anthropic, custom-gemini;
+                        default: openrouter)
+  --base-url            Optional custom AI provider API base URL
+  --code                Legacy OAuth code parameter (not accepted by current servers; use --token)
 
 EXAMPLES:
-  fibe agents authenticate builder --token ghp_xxxx
+  fibe agents authenticate builder --token sk-ant-xxxx
   fibe agents authenticate opencode-agent --token sk-ant-xxxx --opencode-provider anthropic
-  fibe ag authenticate my-agent --code abc123`,
+  fibe ag authenticate custom-agent --token sk-xxxx --opencode-provider custom-openai-compatible --base-url https://api.example.com/v1`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
@@ -1191,10 +1200,10 @@ EXAMPLES:
 		},
 	}
 
-	cmd.Flags().StringVar(&code, "code", "", "OAuth code")
-	cmd.Flags().StringVar(&token, "token", "", "Access token")
-	cmd.Flags().StringVar(&opencodeProvider, "opencode-provider", "", "OpenCode provider for token auth")
-	cmd.Flags().StringVar(&baseURL, "base-url", "", "Provider API base URL")
+	cmd.Flags().StringVar(&code, "code", "", "Legacy OAuth code parameter (not accepted by current servers; use --token)")
+	cmd.Flags().StringVar(&token, "token", "", "AI provider API key or credential token")
+	cmd.Flags().StringVar(&opencodeProvider, "opencode-provider", "", "OpenCode provider for token auth (openrouter, anthropic, gemini, openai, deepseek, custom-openai-compatible, custom-anthropic, custom-gemini; default: openrouter)")
+	cmd.Flags().StringVar(&baseURL, "base-url", "", "Custom AI provider API base URL")
 	return cmd
 }
 
@@ -1202,10 +1211,10 @@ func agMessagesCmd() *cobra.Command {
 	var conversationID string
 	cmd := &cobra.Command{
 		Use:   "messages <id-or-name>",
-		Short: "Get agent messages",
-		Long: `Retrieve the stored messages for an agent.
+		Short: "Get Agent messages",
+		Long: `Retrieve stored conversation messages for an Agent.
 
-Messages are agent conversation history stored as JSON.
+Messages are returned as JSON.
 
 OPTIONAL FLAGS:
   --conversation-id   Specific conversation/thread ID
@@ -1232,11 +1241,10 @@ func agActivityCmd() *cobra.Command {
 	var conversationID string
 	cmd := &cobra.Command{
 		Use:   "activity <id-or-name>",
-		Short: "Get agent activity log",
-		Long: `Retrieve the activity log for an agent.
+		Short: "Get Agent activity log",
+		Long: `Retrieve the activity log for an Agent.
 
-Activity logs track what the agent has done, including actions taken
-and their outcomes.
+Activity logs record actions taken by the Agent and their outcomes.
 
 OPTIONAL FLAGS:
   --conversation-id   Specific conversation/thread ID
@@ -1262,8 +1270,8 @@ EXAMPLES:
 func agGiteaTokenCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "gitea-token <id-or-name>",
-		Short: "Get agent's Gitea access token",
-		Long: `Get a Gitea access token for an agent.
+		Short: "Get Agent's Gitea access token",
+		Long: `Get a Gitea access token for an Agent (Enterprise).
 
 Returns the token, Gitea host, and username.
 
@@ -1291,10 +1299,10 @@ EXAMPLES:
 func agSetMessagesCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "set-messages <id-or-name>",
-		Short: "Replace agent messages content",
-		Long: `Replace the messages content for an agent.
+		Short: "Replace Agent messages content",
+		Long: `Replace the stored messages content for an Agent.
 
-Reads JSON content from STDIN or the --from-file flag.
+Reads JSON content from stdin or --from-file (-f).
 
 EXAMPLES:
   echo '[{"role":"user","content":"hi"}]' | fibe agents set-messages my-agent -f -
@@ -1318,10 +1326,10 @@ EXAMPLES:
 func agSetActivityCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "set-activity <id-or-name>",
-		Short: "Replace agent activity content",
-		Long: `Replace the activity log content for an agent.
+		Short: "Replace Agent activity content",
+		Long: `Replace the stored activity log content for an Agent.
 
-Reads JSON content from STDIN or the --from-file flag.
+Reads JSON content from stdin or --from-file (-f).
 
 EXAMPLES:
   cat activity.json | fibe agents set-activity my-agent -f -

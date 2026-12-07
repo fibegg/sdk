@@ -7,44 +7,44 @@ Generated from the MCP registry.
 - Advertised with `FIBE_MCP_TOOLS=core`: 40
 - Hidden dispatcher-only tools: 1
 
-`full` advertises every non-hidden registered tool. Hidden tools remain dispatcher-reachable through `fibe_call` and `fibe_pipeline`, and `fibe_tools_catalog` reports them with `hidden:true`.
+`full` advertises every non-hidden registered tool. Hidden tools remain callable through `fibe_call` and `fibe_pipeline`, and `fibe_tools_catalog` reports them with `hidden: true`.
 
 ## `fibe_agent_defaults_get`
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Read the authenticated player's agent default overrides.
+[MODE:DIALOG] Read the authenticated account's Agent default overrides.
 
 ## `fibe_agent_defaults_reset`
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Clear all player agent default overrides so admin defaults apply.
+[MODE:SIDEEFFECTS] Clear all account Agent default overrides so installation admin defaults apply.
 
 ## `fibe_agent_defaults_update`
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Replace the authenticated player's agent default overrides. Use the same agent_defaults JSON shape as the profile UI.
+[MODE:SIDEEFFECTS] Replace the authenticated account's Agent default overrides using the same agent_defaults JSON shape as the profile UI.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "agent_defaults": {
-      "description": "Canonical player agent defaults object; use provider_overrides.\u003cprovider\u003e.cli_version for per-provider CLI pins and default_mounted_files for runtime files.",
+      "description": "Account Agent defaults object; use provider_overrides.{provider}.cli_version for per-provider CLI pins and default_mounted_files for runtime files.",
       "properties": {},
       "type": "object"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     }
   },
@@ -59,7 +59,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:OVERSEER] Read agent activity, optionally scoped to a conversation.
+[MODE:OVERSEER] Read Agent activity, optionally scoped to a conversation.
 
 ### Input Schema
 ```json
@@ -67,7 +67,7 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "conversation_id": {
-      "description": "Specific conversation/thread ID.",
+      "description": "Specific conversation or thread ID.",
       "type": "string"
     },
     "id_or_name": {
@@ -84,14 +84,14 @@ Generated from the MCP registry.
       ]
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     }
   },
@@ -106,7 +106,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Create or upsert an agent conversation.
+[MODE:SIDEEFFECTS] Create or update an Agent conversation.
 
 ### Input Schema
 ```json
@@ -114,7 +114,7 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "conversation_id": {
-      "description": "Specific conversation/thread ID.",
+      "description": "Specific conversation or thread ID.",
       "type": "string"
     },
     "id_or_name": {
@@ -131,18 +131,18 @@ Generated from the MCP registry.
       ]
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "title": {
-      "description": "Human-readable conversation title. Optional.",
+      "description": "Optional human-readable conversation title.",
       "type": "string"
     }
   },
@@ -158,7 +158,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** true | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Delete an agent conversation.
+[MODE:SIDEEFFECTS] Delete an Agent conversation.
 
 ### Input Schema
 ```json
@@ -166,7 +166,7 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "conversation_id": {
-      "description": "Specific conversation/thread ID.",
+      "description": "Specific conversation or thread ID.",
       "type": "string"
     },
     "id_or_name": {
@@ -183,14 +183,14 @@ Generated from the MCP registry.
       ]
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     }
   },
@@ -206,7 +206,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** false
 
 ### Description
-[MODE:OVERSEER] Duplicate an agent configuration.
+[MODE:OVERSEER] Duplicate an Agent configuration, including inherited authentication.
 
 ### Input Schema
 ```json
@@ -227,14 +227,14 @@ Generated from the MCP registry.
       ]
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     }
   },
@@ -249,7 +249,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Interrupt a running agent turn.
+[MODE:SIDEEFFECTS] Interrupt a running Agent turn.
 
 ### Input Schema
 ```json
@@ -257,7 +257,7 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "conversation_id": {
-      "description": "Specific conversation/thread ID.",
+      "description": "Specific conversation or thread ID.",
       "type": "string"
     },
     "id_or_name": {
@@ -274,14 +274,14 @@ Generated from the MCP registry.
       ]
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     }
   },
@@ -296,7 +296,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:OVERSEER] Check conversation-scoped agent live stream state.
+[MODE:OVERSEER] Check conversation-scoped Agent live stream state.
 
 ### Input Schema
 ```json
@@ -304,7 +304,7 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "conversation_id": {
-      "description": "Specific conversation/thread ID.",
+      "description": "Specific conversation or thread ID.",
       "type": "string"
     },
     "id_or_name": {
@@ -321,14 +321,14 @@ Generated from the MCP registry.
       ]
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     }
   },
@@ -343,7 +343,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:OVERSEER] Read agent messages, optionally scoped to a conversation.
+[MODE:OVERSEER] Read Agent messages, optionally scoped to a conversation.
 
 ### Input Schema
 ```json
@@ -351,7 +351,7 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "conversation_id": {
-      "description": "Specific conversation/thread ID.",
+      "description": "Specific conversation or thread ID.",
       "type": "string"
     },
     "id_or_name": {
@@ -368,14 +368,14 @@ Generated from the MCP registry.
       ]
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     }
   },
@@ -390,7 +390,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:OVERSEER] Check agent reachability, authentication, queue, and processing state.
+[MODE:OVERSEER] Check Agent reachability, authentication, queue, and processing state.
 
 ### Input Schema
 ```json
@@ -411,14 +411,14 @@ Generated from the MCP registry.
       ]
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     }
   },
@@ -433,7 +433,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:OVERSEER] Send one text message to an agent chat.
+[MODE:OVERSEER] Send one text message to an Agent chat, optionally uploading local attachments first.
 
 ### Input Schema
 ```json
@@ -441,25 +441,25 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "attachment_filenames": {
-      "description": "Runtime attachment filenames returned by a previous upload. Optional.",
+      "description": "Optional runtime attachment filenames returned by a previous upload.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "attachment_paths": {
-      "description": "Local file paths to upload before sending. Optional.",
+      "description": "Optional local file paths to upload before sending (local MCP only).",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "busy_policy": {
-      "description": "Runtime busy behavior, e.g. queue. Optional.",
+      "description": "Optional runtime busy behavior: queue or reject.",
       "type": "string"
     },
     "conversation_id": {
-      "description": "Specific conversation/thread ID. Optional.",
+      "description": "Optional conversation or thread ID.",
       "type": "string"
     },
     "id_or_name": {
@@ -476,25 +476,25 @@ Generated from the MCP registry.
       ]
     },
     "images": {
-      "description": "Image payloads to send to the runtime, such as data URLs. Optional.",
+      "description": "Optional image payloads to send to the runtime, such as data URLs.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "text": {
-      "description": "Text to send to the agent.",
+      "description": "Text message to send to the Agent.",
       "minLength": 1,
       "type": "string"
     }
@@ -511,7 +511,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Start or reconnect an agent chat on host_id_or_name, or on the current Host.
+[MODE:SIDEEFFECTS] Start or reconnect an Agent chat on host_id_or_name, or on the Host from FIBE_HOST_ID when omitted.
 
 ### Input Schema
 ```json
@@ -519,7 +519,7 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "host_id_or_name": {
-      "description": "Target Host ID or name. Optional; defaults to the current Host from FIBE_HOST_ID.",
+      "description": "Optional target Host ID or name. Defaults to the Host from FIBE_HOST_ID.",
       "oneOf": [
         {
           "minimum": 1,
@@ -545,14 +545,14 @@ Generated from the MCP registry.
       ]
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     }
   },
@@ -567,65 +567,65 @@ Generated from the MCP registry.
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Upload and save an artefact. Useful when Player asks to create something, implicitly or explicitly
+[MODE:SIDEEFFECTS] Upload and save a Library artefact (file or inline body) for an Agent or the authenticated account.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "agent_id_or_name": {
-      "description": "Optional agent id or name; defaults to FIBE_AGENT_ID when available, otherwise creates a player-owned artefact",
+      "description": "Optional Agent ID or name; defaults to FIBE_AGENT_ID when set, otherwise creates an account-owned artefact.",
       "type": "string"
     },
     "body": {
-      "description": "Inline body for body-only artefacts",
+      "description": "Inline body for body-only artefacts.",
       "type": "string"
     },
     "content_base64": {
-      "description": "Base64-encoded file content (alias: 'content')",
+      "description": "Base64-encoded file content.",
       "type": "string"
     },
     "content_path": {
-      "description": "Absolute local file path to read (local MCP only)",
+      "description": "Absolute local file path to read (local MCP only).",
       "type": "string"
     },
     "content_text": {
-      "description": "Alias for body",
+      "description": "Alias for body.",
       "type": "string"
     },
     "description": {
-      "description": "Optional human-readable description",
+      "description": "Optional human-readable description.",
       "type": "string"
     },
     "filename": {
-      "description": "Target filename: defaults to 'name' when omitted",
+      "description": "Target filename; defaults to name when omitted (or artefact.md).",
       "type": "string"
     },
     "name": {
-      "description": "Artefact display name (alias: 'title'). Also used as filename fallback.",
+      "description": "Artefact display name. Also used as the filename fallback.",
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "playground_id_or_name": {
-      "description": "Optional playground ID or name to associate with the artefact",
+      "description": "Optional Playground ID or name to associate with the artefact.",
       "type": "string"
     },
     "skill": {
-      "description": "Expose this artefact as a skill",
+      "description": "Expose this artefact as a skill.",
       "type": "boolean"
     },
     "skill_enabled": {
-      "description": "Enable this artefact skill by default",
+      "description": "Enable this artefact skill by default.",
       "type": "boolean"
     }
   },
@@ -646,33 +646,33 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Set the API key and domain for this MCP session.
+[MODE:SIDEEFFECTS] Set a session-scoped API key and/or domain override for this MCP session.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "api_key": {
-      "description": "Fibe API key, for example fibe_live_... or fibe_test_...",
+      "description": "Fibe API key, for example fibe_live_... or fibe_test_....",
       "type": "string"
     },
     "domain": {
-      "description": "API domain override (default: fibe.gg)",
+      "description": "API domain override. When omitted, keeps the current session or server default domain.",
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "validate": {
-      "description": "Ping /api/me with the new creds before saving (default: true)",
+      "description": "Ping /api/me with the new credentials before saving (default: true).",
       "type": "boolean"
     }
   },
@@ -698,14 +698,14 @@ Generated from the MCP registry.
 {
   "properties": {
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "profile": {
@@ -728,34 +728,34 @@ Generated from the MCP registry.
 **Tier:** meta | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Invoke a registered Fibe tool that is hidden by the current tool tier. Prefer direct tool calls when the concrete tool is advertised; use fibe_tools_catalog/fibe_schema only when the hidden tool name or args are unclear.
+[MODE:SIDEEFFECTS] Invoke any registered Fibe MCP tool by name, including tools hidden by the current tool tier. Prefer direct tool calls when the concrete tool is advertised.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "args": {
-      "description": "The target tool's args object",
+      "description": "Target tool's arguments object.",
       "properties": {},
       "type": "object"
     },
     "confirm": {
-      "description": "Forwarded as args.confirm for destructive tools",
+      "description": "Forwarded as args.confirm for destructive tools.",
       "type": "boolean"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "tool": {
-      "description": "The target tool name, e.g. fibe_playgrounds_debug",
+      "description": "Target tool name, for example fibe_playgrounds_debug.",
       "type": "string"
     }
   },
@@ -770,31 +770,31 @@ Generated from the MCP registry.
 **Tier:** meta | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Run self-diagnostic checks: verify API key, connectivity, and display user profile
+[MODE:DIALOG] Run self-diagnostic checks: verify API key validity, server connectivity, SDK version, and user profile.
 
 ## `fibe_env_pack_attachments_get`
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Read ordered ENV-pack references, grant status, and desired/applied provenance for a Playground or job-mode Spec (service Specs carry no packs).
+[MODE:DIALOG] Read ordered ENV pack attachments, grant status, and desired/applied provenance for a Playground or job-mode Spec (service Specs carry no ENV packs).
 
 ### Input Schema
 ```json
 {
   "properties": {
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "target": {
-      "description": "Target for this env_pack_attachments_get request.",
+      "description": "Target resource type: playgrounds or specs.",
       "enum": [
         "playgrounds",
         "specs"
@@ -802,7 +802,7 @@ Generated from the MCP registry.
       "type": "string"
     },
     "target_id": {
-      "description": "Target ID",
+      "description": "Target Playground or Spec ID.",
       "minimum": 1,
       "type": "integer"
     }
@@ -819,7 +819,7 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:OVERSEER] Get one feedback entry for an agent, including player comments about artefacts or mutters.
+[MODE:OVERSEER] Get one feedback entry for the current Agent (identified by FIBE_AGENT_ID), including user comments on artefacts or mutters.
 
 ### Input Schema
 ```json
@@ -831,14 +831,14 @@ Generated from the MCP registry.
       "type": "number"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     }
   },
@@ -853,7 +853,7 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:OVERSEER] List all feedback entries associated with an agent.
+[MODE:OVERSEER] List feedback entries for the current Agent (identified by FIBE_AGENT_ID).
 
 ### Input Schema
 ```json
@@ -861,22 +861,22 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "created_after": {
-      "description": "Filter to feedback created at or after this timestamp.",
+      "description": "Filter to feedback created at or after this ISO 8601 timestamp.",
       "type": "string"
     },
     "created_before": {
-      "description": "Filter to feedback created at or before this timestamp.",
+      "description": "Filter to feedback created at or before this ISO 8601 timestamp.",
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "page": {
@@ -890,7 +890,7 @@ Generated from the MCP registry.
       "type": "integer"
     },
     "playground_id_or_name": {
-      "description": "Optional playground ID or slug-safe name filter.",
+      "description": "Optional Playground ID or slug-safe name filter.",
       "oneOf": [
         {
           "minimum": 1,
@@ -927,40 +927,40 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Search Personal installations or a selected verified Team installation.
+[MODE:DIALOG] Search Personal GitHub installations or a selected verified Team installation. Select an installation when the Team has multiple.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "github_installation_id": {
-      "description": "Verified Team GitHub installation; required when multiple are connected.",
+      "description": "Verified Team GitHub installation ID; required when multiple installations are connected.",
       "minimum": 1,
       "type": "number"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "page": {
-      "description": "Page number (default: 1)",
+      "description": "Page number (default: 1).",
       "minimum": 1,
       "type": "number"
     },
     "per_page": {
-      "description": "Results per page (default: 30, max: 100)",
+      "description": "Results per page (default: 30, max: 100).",
       "minimum": 1,
       "type": "number"
     },
     "q": {
-      "description": "Search query (filters by repo name). Optional; omit to list all accessible repos.",
+      "description": "Search query filtering by repository name. Optional; omit to list all accessible repositories.",
       "type": "string"
     }
   },
@@ -980,18 +980,18 @@ Generated from the MCP registry.
 {
   "properties": {
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "repo": {
-      "description": "Full repo name, e.g. owner/repo",
+      "description": "Full GitHub repository name, for example owner/repo.",
       "type": "string"
     }
   },
@@ -1006,7 +1006,7 @@ Generated from the MCP registry.
 **Tier:** greenfield | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:GREENFIELD] Create a managed Gitea repo and matching Repository. For multi-service switches, batch independent repo creation with fibe_pipeline before seeding source and applying fibe_playgrounds_switch_template.
+[MODE:GREENFIELD] Create a managed Gitea repository and matching Fibe Repository. For multi-service switches, batch independent creations with fibe_pipeline before seeding source and applying fibe_playgrounds_switch_template.
 
 ### Input Schema
 ```json
@@ -1014,7 +1014,7 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "auto_init": {
-      "description": "Initialize the repository with default files.",
+      "description": "Initialize the Git repository with default files.",
       "type": [
         "null",
         "boolean"
@@ -1028,22 +1028,22 @@ Generated from the MCP registry.
       ]
     },
     "name": {
-      "description": "Name.",
+      "description": "Resource name.",
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "private": {
-      "description": "Whether the repository is private.",
+      "description": "Whether the Git repository is private.",
       "type": [
         "null",
         "boolean"
@@ -1061,7 +1061,7 @@ Generated from the MCP registry.
 **Tier:** greenfield | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:GREENFIELD] Register and connect a new GitHub repository
+[MODE:GREENFIELD] Create and connect a new GitHub repository and matching Fibe Repository.
 
 ### Input Schema
 ```json
@@ -1069,7 +1069,7 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "auto_init": {
-      "description": "Initialize the repository with default files.",
+      "description": "Initialize the Git repository with default files.",
       "type": [
         "null",
         "boolean"
@@ -1088,22 +1088,22 @@ Generated from the MCP registry.
       "type": "integer"
     },
     "name": {
-      "description": "Name.",
+      "description": "Resource name.",
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "private": {
-      "description": "Whether the repository is private.",
+      "description": "Whether the Git repository is private.",
       "type": [
         "null",
         "boolean"
@@ -1121,18 +1121,18 @@ Generated from the MCP registry.
 **Tier:** greenfield | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:GREENFIELD] Create one or more repositories/Repositories, an app-owned template version, deployed playground, wait for running, and link it locally.
+[MODE:GREENFIELD] Create one or more Git repositories and Fibe Repositories, an app-owned template version, and a deployed Playground, wait until it is running, and link it locally.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "config_path": {
-      "description": "Config file path inside the GitHub repository. Optional; defaults to fibe.yml, fibe.yaml, docker-compose.yml, docker-compose.yaml.",
+      "description": "Config file path inside the GitHub repository. Optional; defaults to fibe.yml, fibe.yaml, docker-compose.yml, or docker-compose.yaml.",
       "type": "string"
     },
     "git_provider": {
-      "description": "Destination git provider: gitea or github. Optional; default: gitea.",
+      "description": "Destination Git provider: gitea or github. Optional; defaults to gitea here (pass github on Community or Enterprise Teams).",
       "enum": [
         "gitea",
         "github"
@@ -1153,26 +1153,26 @@ Generated from the MCP registry.
       "type": "string"
     },
     "host_id_or_name": {
-      "description": "Target host ID or name. Optional; defaults to the current Host from FIBE_HOST_ID.",
+      "description": "Target Host ID or name. Optional; defaults to FIBE_HOST_ID or the sole launchable Host.",
       "type": "string"
     },
     "name": {
-      "description": "Repository/app name; must be unique. Optional when repository_url is provided; inferred from repo name.",
+      "description": "Repository/app name; must be unique. Optional when repository_url is provided (inferred from the repository name).",
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "private": {
-      "description": "Create destination repository as private. Optional; Fibe defaults Gitea greenfield repos to private.",
+      "description": "Create the destination repository as private. Optional; Fibe defaults Gitea greenfield repositories to private.",
       "type": "boolean"
     },
     "repository_url": {
@@ -1180,7 +1180,7 @@ Generated from the MCP registry.
       "type": "string"
     },
     "service_subdomains": {
-      "description": "Exposed service subdomain overrides, e.g. {\"app\":\"my-app\",\"admin\":\"my-app-admin\"}. Optional.",
+      "description": "Exposed service subdomain overrides, for example {\"app\":\"my-app\",\"admin\":\"my-app-admin\"}. Optional.",
       "properties": {},
       "type": "object"
     },
@@ -1202,16 +1202,16 @@ Generated from the MCP registry.
       "type": "number"
     },
     "variables": {
-      "description": "Template variables map, e.g. {\"app_name\":\"Tower\"}. Optional.",
+      "description": "Template variables map, for example {\"app_name\":\"Tower\"}. Optional.",
       "properties": {},
       "type": "object"
     },
     "version": {
-      "description": "Template version tag or number for template_id_or_name, e.g. v1. Optional; defaults to latest available version.",
+      "description": "Template version tag or number for template_id_or_name, for example v1. Optional; defaults to the latest available version.",
       "type": "string"
     },
     "wait_timeout": {
-      "description": "Max wait duration, e.g. 10m. Optional; default: 10m.",
+      "description": "Maximum wait duration such as 10m (default: 10m). Optional.",
       "type": "string"
     }
   },
@@ -1224,25 +1224,25 @@ Generated from the MCP registry.
 **Tier:** meta | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Display detailed CLI help documentation for a specific Fibe command path. Extremely useful to look up flag descriptions or expected payload shapes.
+[MODE:DIALOG] Display full CLI help for a Fibe command path, including usage, flags, and examples.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "path": {
-      "description": "Space-separated command path, e.g. \"playgrounds create\". Empty = root help.",
+      "description": "Space-separated command path, for example \"playgrounds create\". Omit or pass an empty string for root help.",
       "type": "string"
     }
   },
@@ -1255,49 +1255,49 @@ Generated from the MCP registry.
 **Tier:** greenfield | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:GREENFIELD] Launch from exactly one source: template, template version, spec, compose YAML, or repository config.
+[MODE:GREENFIELD] Launch from exactly one source: template, template version, Spec, Compose YAML, or GitHub repository config.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "compose_yaml": {
-      "description": "Docker Compose or Fibe YAML content. Optional when repository_url is provided.",
+      "description": "Docker Compose or Fibe YAML content. Optional alternative to repository_url.",
       "type": "string"
     },
     "compose_yaml_path": {
-      "description": "Absolute local path to Docker Compose or Fibe YAML (local MCP only). Optional when repository_url is provided.",
+      "description": "Absolute local path to Docker Compose or Fibe YAML (local MCP only). Optional alternative to compose_yaml or repository_url.",
       "type": "string"
     },
     "config_path": {
-      "description": "Config file path inside the GitHub repository. Optional; defaults to fibe.yml, fibe.yaml, docker-compose.yml, docker-compose.yaml.",
+      "description": "Config file path inside the GitHub repository. Optional; defaults to fibe.yml, fibe.yaml, docker-compose.yml, or docker-compose.yaml.",
       "type": "string"
     },
     "create_playground": {
-      "description": "Force playground creation. Defaults to true when host_id_or_name is set, false otherwise.",
+      "description": "Control Playground creation on Compose or repository launches. When omitted or true, a Host is resolved and a Playground is created; pass false to create only the Spec.",
       "type": "boolean"
     },
     "diagnose_on_failure": {
-      "description": "Diagnose failed waits where supported.",
+      "description": "Accepted for compatibility; unused by fibe_launch. Call fibe_playgrounds_debug to inspect failures.",
       "type": "boolean"
     },
     "env_overrides": {
-      "description": "Runtime environment overrides for the created Playground.",
+      "description": "Runtime environment overrides for the created Playground (not used with spec_id_or_name).",
       "properties": {},
       "type": "object"
     },
     "env_pack_attachments": {
-      "description": "Ordered pack references for a Playground or job-mode Spec (service Specs reject non-empty lists with 422). Omit or null to preserve/inherit; [] explicitly detaches all packs.",
+      "description": "Ordered ENV pack references for a Playground or job-mode Spec (service Specs reject non-empty lists with 422). Omit or pass null to preserve or inherit; pass [] to detach all packs.",
       "items": {
         "additionalProperties": false,
         "properties": {
           "env_pack_id": {
-            "description": "Env Pack ID",
+            "description": "ENV pack ID.",
             "minimum": 1,
             "type": "integer"
           },
           "service_names": {
-            "description": "Omitted or null applies to all services; an empty array is invalid.",
+            "description": "Optional Compose service names this ENV pack applies to. Omit or pass null for all services; an empty array is invalid.",
             "items": {
               "minLength": 1,
               "type": "string"
@@ -1334,34 +1334,34 @@ Generated from the MCP registry.
       "type": "string"
     },
     "host_id_or_name": {
-      "description": "Target host ID or name. Required for template/spec launch; compose/repo can omit to create only the spec unless create_playground is true.",
+      "description": "Target Host ID or name. Falls back to FIBE_HOST_ID or the sole launchable Host when omitted. Pass create_playground: false on Compose or repository launches to create only the Spec without a Host.",
       "type": "string"
     },
     "job_mode": {
-      "description": "Create as a task/job instead of a playground. Requires host_id_or_name.",
+      "description": "Create as a Task instead of a Playground (Compose or repository launches only; requires a resolvable Host).",
       "type": "boolean"
     },
     "name": {
-      "description": "Launch name. Optional when repository_url is provided; inferred from repo name.",
+      "description": "Launch name. Optional when repository_url is provided (inferred from the repository name).",
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "persist_volumes": {
-      "description": "Persist Docker volumes across task/playground recreations. Optional; omitted means the server infers from named compose volumes.",
+      "description": "Persist Docker volumes across Task or Playground recreations (not used with spec_id_or_name). Optional; when omitted, the server infers from named Compose volumes.",
       "type": "boolean"
     },
     "repository_mappings": {
-      "description": "Map repository URL to Repository ID or name. Optional.",
+      "description": "Map repository URL to Repository ID or name (Compose or repository launches only). Optional.",
       "properties": {},
       "type": "object"
     },
@@ -1370,7 +1370,7 @@ Generated from the MCP registry.
       "type": "string"
     },
     "response_mode": {
-      "description": "Server response detail mode where supported.",
+      "description": "Accepted for compatibility; unused by fibe_launch.",
       "enum": [
         "summary",
         "full"
@@ -1378,7 +1378,7 @@ Generated from the MCP registry.
       "type": "string"
     },
     "service_subdomains": {
-      "description": "Per-service subdomain overrides.",
+      "description": "Per-service subdomain overrides (not used with spec_id_or_name).",
       "properties": {},
       "type": "object"
     },
@@ -1388,11 +1388,11 @@ Generated from the MCP registry.
       "type": "object"
     },
     "spec_id_or_name": {
-      "description": "Existing spec ID or name. Mutually exclusive with other source fields.",
+      "description": "Existing Spec ID or name. Mutually exclusive with other source fields. Note: env_overrides, service_subdomains, persist_volumes, variables, and job_mode do not apply when launching an existing Spec.",
       "type": "string"
     },
     "template_id_or_name": {
-      "description": "Template ID or name. Mutually exclusive with other source fields; without version/template_version_id, latest version is used.",
+      "description": "Template ID or name. Mutually exclusive with template_version_id, spec_id_or_name, compose_yaml, compose_yaml_path, and repository_url; without version, uses the latest template version.",
       "type": "string"
     },
     "template_version_id": {
@@ -1401,20 +1401,20 @@ Generated from the MCP registry.
       "type": "number"
     },
     "variables": {
-      "description": "Template variables map for Fibe template compilation. Optional.",
+      "description": "Template variables map for Fibe template compilation (not used with spec_id_or_name). Optional.",
       "properties": {},
       "type": "object"
     },
     "version": {
-      "description": "Template version number for template_id_or_name. Optional; defaults to latest available version.",
+      "description": "Template version number for template_id_or_name. Optional; defaults to the latest available version.",
       "type": "number"
     },
     "wait": {
-      "description": "Wait for created playground to reach running where supported.",
+      "description": "Accepted for compatibility; fibe_launch returns immediately after creation. Call fibe_playgrounds_wait to poll readiness.",
       "type": "boolean"
     },
     "wait_timeout_seconds": {
-      "description": "Wait timeout in seconds.",
+      "description": "Accepted for compatibility; unused by fibe_launch. Use fibe_playgrounds_wait to set a readiness timeout.",
       "minimum": 1,
       "type": "number"
     }
@@ -1428,7 +1428,7 @@ Generated from the MCP registry.
 **Tier:** local | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] View one local Codex or Claude conversation by UUID or UUID prefix.
+[MODE:DIALOG] View one local Codex, Claude Code, or Claude Desktop conversation by UUID or UUID prefix.
 
 ### Input Schema
 ```json
@@ -1439,14 +1439,14 @@ Generated from the MCP registry.
       "type": "number"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "user_message_limit": {
@@ -1486,11 +1486,11 @@ Generated from the MCP registry.
 {
   "properties": {
     "message_id": {
-      "description": "Message id from fibe_local_conversations_get. Numeric positions such as 1 are also accepted.",
+      "description": "Message ID from fibe_local_conversations_get. Numeric positions such as 1 are also accepted.",
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
@@ -1528,14 +1528,14 @@ Generated from the MCP registry.
       "type": "number"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "query": {
@@ -1552,14 +1552,14 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:BROWNFIELD] Inspect local playground names, current link state, repo roots, URLs, mounts, or details from /opt/fibe/playgrounds or HOST_ROOT.
+[MODE:BROWNFIELD] Inspect local Playground names, current link state, Git repository roots, URLs, mounts, or details from /opt/fibe/playgrounds or HOST_ROOT.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "id_or_name": {
-      "description": "Local playground ID, name, compose project, spec, or unique spec prefix. Omit for view=names.",
+      "description": "Local Playground ID, name, Compose project, Spec, or unique Spec prefix. Omit for view=names, view=current, or view=repos; required for view=urls, view=mounts, and view=details.",
       "type": "string"
     },
     "link_dir": {
@@ -1567,14 +1567,14 @@ Generated from the MCP registry.
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "view": {
@@ -1601,29 +1601,29 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** false
 
 ### Description
-[MODE:BROWNFIELD] Link local playground mounts into a working directory.
+[MODE:BROWNFIELD] Link local Playground mounts into a working directory.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "id_or_name": {
-      "description": "Local playground ID, name, compose project, spec, or unique spec prefix",
+      "description": "Required at runtime: local Playground ID, name, Compose project, Spec, or unique Spec prefix.",
       "type": "string"
     },
     "link_dir": {
-      "description": "Target directory for symlinks (default: PLAYGROUNDS_DIR, then /app/playground)",
+      "description": "Target directory for symlinks (default: PLAYGROUNDS_DIR, then /app/playground).",
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     }
   },
@@ -1636,34 +1636,34 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:BROWNFIELD] Stream live playground or task logs as progress notifications. Omitting service streams all services.
+[MODE:BROWNFIELD] Stream live Playground or Task logs as progress notifications. Omitting service streams all services.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "duration": {
-      "description": "Max follow duration (Go duration, default: 30s)",
+      "description": "Maximum follow duration such as 30s or 5m (default: 30s).",
       "type": "string"
     },
     "id_or_name": {
-      "description": "Playground or task numeric ID or slug-safe name",
+      "description": "Playground or Task numeric ID or slug-safe name.",
       "type": "string"
     },
     "max_lines": {
-      "description": "Stop after N new lines (default: 500)",
+      "description": "Stop after this many new lines (default: 500).",
       "minimum": 1,
       "type": "number"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "service": {
@@ -1671,12 +1671,12 @@ Generated from the MCP registry.
       "type": "string"
     },
     "tail": {
-      "description": "Initial lines from history (default: 50)",
+      "description": "Initial lines from history (default: 50).",
       "minimum": 1,
       "type": "number"
     },
     "target": {
-      "description": "Target type (default: playground).",
+      "description": "Target type: playground (default) or task (Enterprise-only).",
       "enum": [
         "playground",
         "task"
@@ -1695,7 +1695,7 @@ Generated from the MCP registry.
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Create or update agent-generated memories grounded in one local source conversation.
+[MODE:SIDEEFFECTS] Create or update an Agent memory grounded in one local source conversation.
 
 ### Input Schema
 ```json
@@ -1792,7 +1792,7 @@ Generated from the MCP registry.
       "type": "object"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
@@ -1818,55 +1818,55 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:OVERSEER] Stream agent-produced events as live MCP progress notifications
+[MODE:OVERSEER] Stream Agent monitor events (message and activity; Enterprise also includes mutter and artefact) as live MCP progress notifications.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "agent": {
-      "description": "Comma-separated agent IDs. Empty = all accessible.",
+      "description": "Comma-separated Agent IDs or names. Omit for all accessible Agents.",
       "type": "string"
     },
     "content_limit": {
-      "description": "Advanced: truncate each payload to N bytes (default: 32768, max: 131072)",
+      "description": "Truncate each event payload to this many bytes (default: 32768, max: 131072).",
       "minimum": 1,
       "type": "number"
     },
     "duration": {
-      "description": "Max follow duration as Go duration (default: 30s, max: 30m)",
+      "description": "Maximum follow duration such as 30s or 5m (default: 30s, max: 30m).",
       "type": "string"
     },
     "max_events": {
-      "description": "Stop after N events (default: 100)",
+      "description": "Stop after this many events (default: 100).",
       "minimum": 1,
       "type": "number"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "poll_interval": {
-      "description": "Polling interval as Go duration (default: 2s)",
+      "description": "Polling interval such as 2s or 5s (default: 2s).",
       "type": "string"
     },
     "q": {
-      "description": "Full-text search across content",
+      "description": "Case-insensitive text search across event payloads.",
       "type": "string"
     },
     "since": {
-      "description": "Lower bound ISO 8601 (default: now)",
+      "description": "Lower bound ISO 8601 timestamp (default: now).",
       "type": "string"
     },
     "type": {
-      "description": "Comma-separated types: message, activity, mutter, artefact",
+      "description": "Comma-separated event types: message, activity (Enterprise also supports mutter, artefact).",
       "type": "string"
     }
   },
@@ -1879,52 +1879,52 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:OVERSEER] List agent-produced monitor events
+[MODE:OVERSEER] List Agent monitor events (message and activity; Enterprise also includes mutter and artefact) with pagination.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "agent": {
-      "description": "Comma-separated agent IDs. Empty = all accessible.",
+      "description": "Comma-separated Agent IDs or names. Omit for all accessible Agents.",
       "type": "string"
     },
     "content_limit": {
-      "description": "Advanced: truncate each payload to N bytes (default: 32768, max: 131072)",
+      "description": "Truncate each event payload to this many bytes (default: 32768, max: 131072).",
       "minimum": 1,
       "type": "number"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "page": {
-      "description": "Page number (default: 1)",
+      "description": "Page number (default: 1).",
       "minimum": 1,
       "type": "number"
     },
     "per_page": {
-      "description": "Page size (default: 25, max: 100)",
+      "description": "Page size (default: 25, max: 100).",
       "minimum": 1,
       "type": "number"
     },
     "q": {
-      "description": "Full-text search across content",
+      "description": "Case-insensitive text search across event payloads.",
       "type": "string"
     },
     "since": {
-      "description": "Lower bound ISO 8601",
+      "description": "Lower bound ISO 8601 timestamp.",
       "type": "string"
     },
     "type": {
-      "description": "Comma-separated types: message, activity, mutter, artefact",
+      "description": "Comma-separated event types: message, activity (Enterprise also supports mutter, artefact).",
       "type": "string"
     }
   },
@@ -1937,7 +1937,7 @@ Generated from the MCP registry.
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Create one short mutter for an agent: a visible internal note used for progress, proof, blocker, or problem updates.
+[MODE:SIDEEFFECTS] Create one short mutter for the current Agent (requires FIBE_AGENT_ID): a visible internal note for proof, problem, or blocker updates.
 
 ### Input Schema
 ```json
@@ -1949,18 +1949,18 @@ Generated from the MCP registry.
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "playground_id_or_name": {
-      "description": "Optional playground ID or slug-safe name to associate with the mutter.",
+      "description": "Optional Playground ID or slug-safe name to associate with the mutter.",
       "oneOf": [
         {
           "minimum": 1,
@@ -1973,7 +1973,7 @@ Generated from the MCP registry.
       ]
     },
     "type": {
-      "description": "Mutter type label. Common values are info, warning, error, and success; Server accepts arbitrary strings.",
+      "description": "Mutter type label (server accepts arbitrary non-empty strings up to 64 characters). Recommended values for Agent updates are proof, problem, and blocker.",
       "type": "string"
     }
   },
@@ -1989,7 +1989,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:OVERSEER] Retrieve an agent's mutter stream by id_or_name, with optional query/status/severity/playground filters.
+[MODE:OVERSEER] Retrieve an Agent's mutter stream by id_or_name, with optional Playground, query, status, and severity filters.
 
 ### Input Schema
 ```json
@@ -2010,14 +2010,14 @@ Generated from the MCP registry.
       ]
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "page": {
@@ -2031,7 +2031,7 @@ Generated from the MCP registry.
       "type": "integer"
     },
     "playground_id_or_name": {
-      "description": "Optional playground ID or slug-safe name used to filter the mutter stream.",
+      "description": "Optional Playground ID or slug-safe name used to filter the mutter stream.",
       "oneOf": [
         {
           "minimum": 1,
@@ -2067,70 +2067,70 @@ Generated from the MCP registry.
 **Tier:** meta | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Execute multiple tool calls in one round trip and pass results between them with JSONPath bindings. Use it to reduce round trips when creating and waiting for jobs.
+[MODE:SIDEEFFECTS] Execute multiple Fibe tool calls in one round trip and pass results between them with JSONPath bindings.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "cache": {
-      "description": "Set to false to skip caching this pipeline's result (default: true)",
+      "description": "Set false to skip caching this pipeline's result (default: true).",
       "type": "boolean"
     },
     "dry_run": {
-      "description": "Validate refs + schemas without executing",
+      "description": "Validate step structure, tool names, and edition availability without executing tools. JSONPath references to prior step outputs are not evaluated during dry runs.",
       "type": "boolean"
     },
     "idempotency_key": {
-      "description": "Optional key threaded through destructive steps for retry safety",
+      "description": "Optional key threaded through destructive steps for retry safety.",
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "return": {
-      "description": "Optional JSONPath or object spec to project the final return",
+      "description": "Optional JSONPath string to project the response result field (the runtime also accepts an object literal with JSONPath values).",
       "type": "string"
     },
     "steps": {
-      "description": "Ordered list of steps to execute.\n\nEach step is one of:\n  {\"id\": \"\u003cstep_id\u003e\", \"tool\": \"\u003ctool_name\u003e\", \"args\": {...}}              (single tool call)\n  {\"parallel\": [\u003cstep\u003e, \u003cstep\u003e, ...]}                                   (independent concurrent steps)\n  {\"id\": \"\u003cstep_id\u003e\", \"for_each\": \"$.list\", \"as\": \"item\",\n    \"steps\": [\u003cstep\u003e, ...], \"collect\": \"$.something\"}                   (fanout)\n\nArgs may contain JSONPath references starting with \"$.\", resolved against the map of prior step outputs.",
+      "description": "Ordered list of steps to execute.\n\nEach step is one of:\n  {\"id\": \"step_id\", \"tool\": \"tool_name\", \"args\": {...}}         (single tool call)\n  {\"parallel\": [step, ...]}                                     (independent concurrent steps)\n  {\"id\": \"step_id\", \"for_each\": \"$.list\", \"as\": \"item\",\n    \"steps\": [step, ...], \"collect\": \"$.field\"}                 (fan-out)\n\nArgs may contain JSONPath references starting with \"$.\", resolved against the map of prior step outputs.",
       "items": {
-        "description": "A pipeline step: tool call, parallel block, or for_each fanout.",
+        "description": "A pipeline step: tool call, parallel block, or for_each fan-out.",
         "properties": {
           "args": {
-            "description": "Argument object or command tokens for the target operation.",
+            "description": "Arguments object for the tool call; string values starting with \"$.\" resolve via JSONPath.",
             "type": "object"
           },
           "as": {
-            "description": "As for this pipeline request.",
+            "description": "Loop variable name bound to each item in a for_each step.",
             "type": "string"
           },
           "collect": {
-            "description": "Collect for this pipeline request.",
+            "description": "Optional JSONPath expression projecting each for_each iteration's final scope.",
             "type": "string"
           },
           "for_each": {
-            "description": "For Each for this pipeline request.",
+            "description": "JSONPath expression producing an array to iterate over.",
             "type": "string"
           },
           "id": {
-            "description": "ID for this pipeline request.",
+            "description": "Optional step ID used to reference this step's output in later JSONPath expressions.",
             "type": "string"
           },
           "input_path": {
-            "description": "Input Path path.",
+            "description": "Optional JSONPath expression to narrow resolved args before dispatch.",
             "type": "string"
           },
           "on_error": {
-            "description": "Error handling mode for this pipeline step.",
+            "description": "Error handling mode for this step: abort (default) or continue.",
             "enum": [
               "abort",
               "continue"
@@ -2138,7 +2138,7 @@ Generated from the MCP registry.
             "type": "string"
           },
           "output_path": {
-            "description": "Output Path path.",
+            "description": "Optional JSONPath expression to project step output before storing it in bindings.",
             "type": "string"
           },
           "parallel": {
@@ -2147,31 +2147,31 @@ Generated from the MCP registry.
               "description": "A nested pipeline step.",
               "properties": {
                 "args": {
-                  "description": "Argument object or command tokens for the target operation.",
+                  "description": "Arguments object for the tool call; string values starting with \"$.\" resolve via JSONPath.",
                   "type": "object"
                 },
                 "as": {
-                  "description": "As for this pipeline request.",
+                  "description": "Loop variable name bound to each item in a for_each step.",
                   "type": "string"
                 },
                 "collect": {
-                  "description": "Collect for this pipeline request.",
+                  "description": "Optional JSONPath expression projecting each for_each iteration's final scope.",
                   "type": "string"
                 },
                 "for_each": {
-                  "description": "For Each for this pipeline request.",
+                  "description": "JSONPath expression producing an array to iterate over.",
                   "type": "string"
                 },
                 "id": {
-                  "description": "ID for this pipeline request.",
+                  "description": "Optional step ID used to reference this step's output in later JSONPath expressions.",
                   "type": "string"
                 },
                 "input_path": {
-                  "description": "Input Path path.",
+                  "description": "Optional JSONPath expression to narrow resolved args before dispatch.",
                   "type": "string"
                 },
                 "on_error": {
-                  "description": "Error handling mode for this pipeline step.",
+                  "description": "Error handling mode for this step: abort (default) or continue.",
                   "enum": [
                     "abort",
                     "continue"
@@ -2179,11 +2179,11 @@ Generated from the MCP registry.
                   "type": "string"
                 },
                 "output_path": {
-                  "description": "Output Path path.",
+                  "description": "Optional JSONPath expression to project step output before storing it in bindings.",
                   "type": "string"
                 },
                 "tool": {
-                  "description": "Registered Fibe tool name.",
+                  "description": "Registered Fibe MCP tool name (fibe_pipeline cannot be nested).",
                   "type": "string"
                 }
               },
@@ -2197,31 +2197,31 @@ Generated from the MCP registry.
               "description": "A nested pipeline step.",
               "properties": {
                 "args": {
-                  "description": "Argument object or command tokens for the target operation.",
+                  "description": "Arguments object for the tool call; string values starting with \"$.\" resolve via JSONPath.",
                   "type": "object"
                 },
                 "as": {
-                  "description": "As for this pipeline request.",
+                  "description": "Loop variable name bound to each item in a for_each step.",
                   "type": "string"
                 },
                 "collect": {
-                  "description": "Collect for this pipeline request.",
+                  "description": "Optional JSONPath expression projecting each for_each iteration's final scope.",
                   "type": "string"
                 },
                 "for_each": {
-                  "description": "For Each for this pipeline request.",
+                  "description": "JSONPath expression producing an array to iterate over.",
                   "type": "string"
                 },
                 "id": {
-                  "description": "ID for this pipeline request.",
+                  "description": "Optional step ID used to reference this step's output in later JSONPath expressions.",
                   "type": "string"
                 },
                 "input_path": {
-                  "description": "Input Path path.",
+                  "description": "Optional JSONPath expression to narrow resolved args before dispatch.",
                   "type": "string"
                 },
                 "on_error": {
-                  "description": "Error handling mode for this pipeline step.",
+                  "description": "Error handling mode for this step: abort (default) or continue.",
                   "enum": [
                     "abort",
                     "continue"
@@ -2229,11 +2229,11 @@ Generated from the MCP registry.
                   "type": "string"
                 },
                 "output_path": {
-                  "description": "Output Path path.",
+                  "description": "Optional JSONPath expression to project step output before storing it in bindings.",
                   "type": "string"
                 },
                 "tool": {
-                  "description": "Registered Fibe tool name.",
+                  "description": "Registered Fibe MCP tool name (fibe_pipeline cannot be nested).",
                   "type": "string"
                 }
               },
@@ -2242,7 +2242,7 @@ Generated from the MCP registry.
             "type": "array"
           },
           "tool": {
-            "description": "Registered Fibe tool name.",
+            "description": "Registered Fibe MCP tool name (fibe_pipeline cannot be nested).",
             "type": "string"
           }
         },
@@ -2262,29 +2262,29 @@ Generated from the MCP registry.
 **Tier:** meta | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Look up a cached result from an earlier pipeline execution.
+[MODE:DIALOG] Look up a cached result from an earlier fibe_pipeline execution.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "path": {
-      "description": "Optional JSONPath. Rooted at step bindings; falls back to full response for \"$.status\" / \"$.error\" etc.",
+      "description": "Optional JSONPath expression rooted at step bindings; falls back to the full response for fields like \"$.status\" or \"$.error\".",
       "type": "string"
     },
     "pipeline_id": {
-      "description": "ID returned by a prior fibe_pipeline call",
+      "description": "Pipeline ID returned by a prior fibe_pipeline call.",
       "type": "string"
     }
   },
@@ -2299,14 +2299,14 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** false | **Destructive:** true | **Idempotent:** true | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Run one playground lifecycle action: rollout, hard_restart, stop, start, retry_compose, enable_maintenance, or disable_maintenance.
+[MODE:SIDEEFFECTS] Run one Playground lifecycle action: rollout, hard_restart, stop, start, retry_compose, enable_maintenance, or disable_maintenance.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "action_type": {
-      "description": "Lifecycle action to perform.",
+      "description": "Lifecycle action to perform: rollout, hard_restart, stop, start, retry_compose, enable_maintenance, or disable_maintenance.",
       "enum": [
         "rollout",
         "hard_restart",
@@ -2319,26 +2319,26 @@ Generated from the MCP registry.
       "type": "string"
     },
     "confirm": {
-      "description": "Must be true unless server is running with --yolo",
+      "description": "Must be true unless the MCP server runs with --yolo.",
       "type": "boolean"
     },
     "force": {
-      "description": "Bypass eligible state guards when the server permits forced execution.",
+      "description": "Bypass normal state guards when the server permits forced execution.",
       "type": "boolean"
     },
     "id_or_name": {
-      "description": "Playground numeric ID or slug-safe name",
+      "description": "Playground numeric ID or slug-safe name.",
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     }
   },
@@ -2354,23 +2354,23 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Retrieve Playground service, container, port, path, label, status, URL, and recent-log diagnostics.
+[MODE:DIALOG] Retrieve Playground service, container, port, path, label, status, URL, and recent-log diagnostics. Defaults to mode=summary and refresh=true.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "id_or_name": {
-      "description": "Playground numeric ID or slug-safe name",
+      "description": "Playground numeric ID or slug-safe name.",
       "type": "string"
     },
     "logs_tail": {
-      "description": "Optional number of service log lines to include.",
+      "description": "Optional number of recent service log lines to include.",
       "minimum": 1,
       "type": "number"
     },
     "mode": {
-      "description": "summary (default) or full",
+      "description": "Output detail mode: summary (default) or full.",
       "enum": [
         "summary",
         "full"
@@ -2378,18 +2378,18 @@ Generated from the MCP registry.
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "refresh": {
-      "description": "Refresh Docker state before reading diagnostics (default: true)",
+      "description": "Refresh Docker state before reading diagnostics (default: true).",
       "type": "boolean"
     },
     "service": {
@@ -2408,25 +2408,25 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Retrieve playground logs. Omitting service returns all services.
+[MODE:DIALOG] Retrieve Playground logs. Omitting service returns all services.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "id_or_name": {
-      "description": "Playground numeric ID or slug-safe name",
+      "description": "Playground numeric ID or slug-safe name.",
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "service": {
@@ -2434,7 +2434,7 @@ Generated from the MCP registry.
       "type": "string"
     },
     "tail": {
-      "description": "Number of log lines to return (default: 50)",
+      "description": "Number of log lines to return (server defaults to 1000 when omitted; clamped to 1-5000).",
       "minimum": 1,
       "type": "number"
     }
@@ -2450,7 +2450,7 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:BROWNFIELD] Switch a deployed playground end-to-end: preserve the playground id, swap it onto a new template shape, provision missing private Gitea/GitHub-backed Repositories for new repos, roll it out, wait, and diagnose failures. Single-call brownfield analog of fibe_greenfield_create.
+[MODE:BROWNFIELD] Switch a deployed Playground end-to-end: preserve the Playground ID, move it onto a new template shape, provision missing private Gitea or GitHub Repositories for new repositories, roll it out, wait, and diagnose failures. Requires confirm: true in apply mode unless the MCP server runs with --yolo.
 
 ### Input Schema
 ```json
@@ -2458,23 +2458,23 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "changelog": {
-      "description": "Optional changelog stamped on the freshly created template version (when template_body is provided).",
+      "description": "Optional changelog recorded on the newly created template version when template_body is provided.",
       "type": "string"
     },
     "confirm": {
-      "description": "Required true for mode=apply unless server runs with --yolo.",
+      "description": "Required true for mode=apply unless the MCP server runs with --yolo.",
       "type": "boolean"
     },
     "confirm_warnings": {
-      "description": "Allow apply to proceed when preview reports switch warnings (e.g. dropped services).",
+      "description": "Allow apply to proceed when preview reports switch warnings (for example, dropped services).",
       "type": "boolean"
     },
     "diagnose_on_failure": {
-      "description": "When wait fails, attach playground debug summary. Default true.",
+      "description": "When wait fails, attach a Playground debug summary. Defaults to true.",
       "type": "boolean"
     },
     "id_or_name": {
-      "description": "Playground ID or slug-safe name of the deployed playground to switch-template.",
+      "description": "ID or slug-safe name of the deployed Playground whose template will be switched.",
       "oneOf": [
         {
           "minimum": 1,
@@ -2487,7 +2487,7 @@ Generated from the MCP registry.
       ]
     },
     "mode": {
-      "description": "Preview validates and reports diffs/warnings/required variables without writes; apply commits the change. Defaults to apply.",
+      "description": "preview validates and reports diffs, warnings, and required variables without writes; apply commits the change. Defaults to apply.",
       "enum": [
         "preview",
         "apply"
@@ -2495,39 +2495,39 @@ Generated from the MCP registry.
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "provision_inputs": {
-      "description": "Per-URL overrides for provisioning. Each item: {source_repo_url, name_override?, default_branch?, description?, auto_init?}.",
+      "description": "Per-URL overrides for repository provisioning. Each item accepts source_repo_url and optional name_override, default_branch, description, and auto_init.",
       "items": {
         "additionalProperties": false,
         "properties": {
           "auto_init": {
-            "description": "Initialize the repository with default files.",
+            "description": "Initialize the provisioned Git repository with default files.",
             "type": "boolean"
           },
           "default_branch": {
-            "description": "Default Branch for this playgrounds_switch_template request.",
+            "description": "Optional default branch name for the provisioned Git repository.",
             "type": "string"
           },
           "description": {
-            "description": "Optional description.",
+            "description": "Optional description for the provisioned Git repository.",
             "type": "string"
           },
           "name_override": {
-            "description": "Name Override for this playgrounds_switch_template request.",
+            "description": "Optional custom name for the provisioned Git repository.",
             "type": "string"
           },
           "source_repo_url": {
-            "description": "Source Repo URL URL.",
+            "description": "Source repository URL declared by the target template.",
             "type": "string"
           }
         },
@@ -2539,7 +2539,7 @@ Generated from the MCP registry.
       "type": "array"
     },
     "provision_missing_repositories": {
-      "description": "When the new template references repos the player does not yet own a Repository for, automatically provision a fresh git repo (in the player's connected Gitea or GitHub account) and create a Repository for each. Default \"gitea\" when omitted on this tool. Set to \"off\" to disable and require existing Repositories.",
+      "description": "When the target template references Git repositories without an existing Fibe Repository, automatically provision a new Git repository (in the connected Gitea or GitHub account) and create a matching Repository. Defaults to \"gitea\" on this tool; set \"off\" to require existing Repositories.",
       "enum": [
         "off",
         "gitea",
@@ -2548,7 +2548,7 @@ Generated from the MCP registry.
       "type": "string"
     },
     "provision_private": {
-      "description": "Whether the freshly provisioned repos should be private. Defaults to true.",
+      "description": "Whether newly provisioned Git repositories should be private. Defaults to true.",
       "type": "boolean"
     },
     "regenerate_variables": {
@@ -2559,7 +2559,7 @@ Generated from the MCP registry.
       "type": "array"
     },
     "response_mode": {
-      "description": "Response detail mode for the underlying switch result.",
+      "description": "Response detail mode for the underlying switch result: summary (default) or full.",
       "enum": [
         "summary",
         "full"
@@ -2567,19 +2567,19 @@ Generated from the MCP registry.
       "type": "string"
     },
     "reuse_existing_repositories": {
-      "description": "Reuse the playground's existing dynamic service Repositories for the target template before creating new ones. Matching keeps same service names first, then current service order; extra old Repositories are retired after the switch when they are no longer referenced.",
+      "description": "Reuse the Playground's existing dynamic service Repositories for the target template before creating new ones. Matching keeps same-name services first, then current service order; unused Repositories are retired after the switch.",
       "type": "boolean"
     },
     "template_body": {
-      "description": "Inline template YAML. Authoring a new target shape on the fly: a new ImportTemplateVersion is created, then the playground is switched to it. Mutually exclusive with template_version_id.",
+      "description": "Inline template YAML. Creates a new template version, then switches the Playground to it. Mutually exclusive with template_version_id.",
       "type": "string"
     },
     "template_body_path": {
-      "description": "Absolute local path to template YAML (local MCP only).",
+      "description": "Absolute local path to a template YAML file (local MCP only).",
       "type": "string"
     },
     "template_id_or_name": {
-      "description": "Existing ImportTemplate ID or name to use. Without template_body, the latest version is selected. With template_body, a new version is published under this template.",
+      "description": "Existing template ID or name to use. Without template_body, selects the latest version; with template_body, publishes a new version under this template.",
       "oneOf": [
         {
           "minimum": 1,
@@ -2592,11 +2592,11 @@ Generated from the MCP registry.
       ]
     },
     "template_name": {
-      "description": "Optional name for the freshly created ImportTemplate when template_body is provided and template_id_or_name is not. Auto-generated otherwise.",
+      "description": "Optional name for the newly created template when template_body is provided without template_id_or_name. Auto-generated otherwise.",
       "type": "string"
     },
     "template_version_id": {
-      "description": "Exact existing ImportTemplateVersion to switch to. Mutually exclusive with template_body.",
+      "description": "Exact existing template version ID to switch to. Mutually exclusive with template_body.",
       "minimum": 1,
       "type": "integer"
     },
@@ -2605,11 +2605,11 @@ Generated from the MCP registry.
       "type": "object"
     },
     "wait": {
-      "description": "Wait for the playground to reach a running state after rollout. Default true.",
+      "description": "Wait for the Playground to reach a running state after rollout. Defaults to true.",
       "type": "boolean"
     },
     "wait_timeout_seconds": {
-      "description": "Max seconds to wait. Default 180.",
+      "description": "Maximum seconds to wait. Defaults to 180.",
       "minimum": 1,
       "type": "integer"
     }
@@ -2625,29 +2625,29 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Block and poll until a playground reaches a specified target state and, for running playgrounds by default, reported services are ready.
+[MODE:DIALOG] Block and poll until a Playground reaches a target status and, for running Playgrounds by default, reported services are ready.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "id_or_name": {
-      "description": "Playground numeric ID or slug-safe name",
+      "description": "Playground numeric ID or slug-safe name.",
       "type": "string"
     },
     "interval": {
-      "description": "Polling interval as Go duration string (default: 3s)",
+      "description": "Polling interval such as 3s or 5s (default: 3s).",
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "readiness": {
@@ -2655,11 +2655,11 @@ Generated from the MCP registry.
       "type": "string"
     },
     "status": {
-      "description": "Target playground status, for example running, stopped, or has_changes.",
+      "description": "Target Playground status, for example running, stopped, or has_changes.",
       "type": "string"
     },
     "timeout": {
-      "description": "Max wait duration as Go duration string (e.g. \"5m\"; default: 10m)",
+      "description": "Maximum wait duration such as 5m or 10m (default: 10m).",
       "type": "string"
     }
   },
@@ -2675,7 +2675,7 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Verify repository readiness. Results describe repository access and may include runtime writability or fork and mirror guidance.
+[MODE:DIALOG] Verify Repository readiness. Results describe repository access and may include runtime writability or fork and mirror guidance.
 
 ### Input Schema
 ```json
@@ -2689,14 +2689,14 @@ Generated from the MCP registry.
       "type": "array"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     }
   },
@@ -2711,18 +2711,18 @@ Generated from the MCP registry.
 **Tier:** base | **Hidden:** false | **Destructive:** true | **Idempotent:** true | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Delete a supported flat Fibe resource by ID, name, or key where supported.
+[MODE:SIDEEFFECTS] Delete a supported Fibe resource by ID, by name for named resources, or by key for secrets.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "agent_id_or_name": {
-      "description": "Agent ID or name for resource-specific deletes such as agent_poke.",
+      "description": "Agent ID or name for Agent-scoped deletes such as agent_poke.",
       "type": "string"
     },
     "confirm": {
-      "description": "Must be true unless server is running with --yolo",
+      "description": "Must be true unless the MCP server runs with --yolo.",
       "type": "boolean"
     },
     "id": {
@@ -2739,18 +2739,18 @@ Generated from the MCP registry.
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "resource": {
-      "description": "Canonical resource name or explicit alias, e.g. playground, spec, repository, api_key.",
+      "description": "Canonical resource name or explicit alias, for example playground, spec, repository, or api_key.",
       "enum": [
         "agent",
         "agent-poke",
@@ -2813,7 +2813,7 @@ Generated from the MCP registry.
       "type": "string"
     },
     "template_id_or_name": {
-      "description": "Template ID or name for resource-specific deletes such as template_version.",
+      "description": "Template ID or name for template-scoped deletes such as template_version.",
       "type": "string"
     }
   },
@@ -2828,22 +2828,22 @@ Generated from the MCP registry.
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Get a supported Fibe resource by ID, name, or key where supported. Playground reads include service_urls and service runtime status. Use artefact_attachment or agent_attachment to download attached runtime file content.
+[MODE:DIALOG] Get a supported Fibe resource by ID, by name for named resources, or by key for secrets. Playground reads include service_urls and service runtime status. Secret and job_env reads do not reveal plaintext values; artefact_attachment and agent_attachment return base64-encoded file content.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "agent_id_or_name": {
-      "description": "Agent ID or name for resource-specific reads such as agent_attachment.",
+      "description": "Agent ID or name for Agent-scoped reads such as agent_attachment and agent_poke.",
       "type": "string"
     },
     "conversation_id": {
-      "description": "Runtime conversation/thread ID for resource-specific reads such as agent_attachment.",
+      "description": "Runtime conversation or thread ID for Agent-scoped reads such as agent_attachment.",
       "type": "string"
     },
     "filename": {
-      "description": "Runtime filename for resource-specific reads such as agent_attachment.",
+      "description": "Runtime filename for Agent-scoped reads such as agent_attachment.",
       "type": "string"
     },
     "id": {
@@ -2860,18 +2860,18 @@ Generated from the MCP registry.
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "resource": {
-      "description": "Canonical resource name or explicit alias, e.g. playground, artefact, artefact_attachment, spec, repository, webhook.",
+      "description": "Canonical resource name or explicit alias, for example playground, artefact, artefact_attachment, spec, repository, or webhook.",
       "enum": [
         "agent",
         "agent-attachment",
@@ -2947,30 +2947,30 @@ Generated from the MCP registry.
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] List a supported flat Fibe resource. Use fibe_schema with resource=list to discover resource names, aliases, and list params.
+[MODE:DIALOG] List a supported Fibe resource. Use fibe_schema with resource=list to discover resource names, aliases, and list parameters.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "params": {
-      "description": "Resource-specific list filters. Inspect with fibe_schema(resource:\u003cname\u003e, operation:list).",
+      "description": "Resource-specific list filters. Inspect with fibe_schema using the target resource and operation \"list\".",
       "properties": {},
       "type": "object"
     },
     "resource": {
-      "description": "Canonical resource name or explicit alias, e.g. playground, spec, repository, api_key.",
+      "description": "Canonical resource name or explicit alias, for example playground, spec, repository, or api_key.",
       "enum": [
         "agent",
         "agent-poke",
@@ -3056,7 +3056,7 @@ Generated from the MCP registry.
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Create, update, or run a supported resource-scoped mutation with a payload validated against fibe_schema before any API request.
+[MODE:SIDEEFFECTS] Create, update, or run a supported resource-scoped mutation with a payload validated locally against fibe_schema before any API request. Pass dry_run=true to validate only, and confirm=true for destructive routed operations (playground.action, playground.switch_template in apply mode, and template.change in apply mode) unless the MCP server runs with --yolo.
 
 ### Input Schema
 ```json
@@ -3064,7 +3064,7 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "confirm": {
-      "description": "Set true for destructive routed operations such as playground.action unless the server runs with --yolo.",
+      "description": "Set true for destructive routed operations (playground.action, playground.switch_template in apply mode, and template.change in apply mode) unless the MCP server runs with --yolo.",
       "type": "boolean"
     },
     "dry_run": {
@@ -3072,14 +3072,14 @@ Generated from the MCP registry.
       "type": "boolean"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "operation": {
-      "description": "Mutation operation. Supported combinations are listed in fibe_schema(resource:list) and enforced by runtime validation.",
+      "description": "Mutation operation. Supported combinations are listed by fibe_schema with resource set to \"list\" and validated before dispatch.",
       "enum": [
         "action",
         "attach",
@@ -3111,11 +3111,11 @@ Generated from the MCP registry.
       "type": "string"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "payload": {
-      "description": "Operation-specific payload. Validate shape with fibe_schema(resource:\u003cname\u003e, operation:\u003coperation\u003e); the server enforces that schema before any API request.",
+      "description": "Operation-specific payload. Inspect the required shape with fibe_schema for the target resource and operation; the MCP server validates this schema before sending any API request.",
       "type": "object"
     },
     "resource": {
@@ -3189,30 +3189,30 @@ Generated from the MCP registry.
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Watch supported Fibe resource events.
+[MODE:DIALOG] Watch supported Fibe resource events (currently supports agent resources).
 
 ### Input Schema
 ```json
 {
   "properties": {
     "duration": {
-      "description": "Max watch duration as Go duration (default: 30s, max: 30m).",
+      "description": "Maximum watch duration such as 30s or 5m (default: 30s, max: 30m).",
       "type": "string"
     },
     "max_events": {
-      "description": "Stop after N events (default: 25).",
+      "description": "Stop after this many events (default: 25).",
       "minimum": 1,
       "type": "number"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "resource": {
@@ -3235,36 +3235,36 @@ Generated from the MCP registry.
 **Tier:** meta | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Last-resort escape hatch: invoke an arbitrary Fibe CLI command when no dedicated MCP tool fits. Use sparingly.
+[MODE:SIDEEFFECTS] Last-resort escape hatch: invoke a Fibe CLI command when no dedicated MCP tool fits. Use sparingly.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "args": {
-      "description": "Command args as if typed after `fibe`. Scalar items (string, number, boolean) are accepted and stringified into CLI tokens in-order.",
+      "description": "Command arguments as typed after fibe. Scalar items (string, number, boolean) are converted to CLI tokens in order.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "confirm": {
-      "description": "Required for destructive CLI commands unless server runs with --yolo.",
+      "description": "Required for destructive CLI commands unless the MCP server runs with --yolo.",
       "type": "boolean"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "timeout_ms": {
-      "description": "Optional per-call timeout in milliseconds. Recommended for risky escape-hatch calls.",
+      "description": "Optional per-call timeout in milliseconds.",
       "minimum": 1,
       "type": "number"
     }
@@ -3280,14 +3280,14 @@ Generated from the MCP registry.
 **Tier:** meta | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Return JSON Schema definitions and the schema resource catalog.
+[MODE:DIALOG] Return JSON Schema definitions and the schema resource catalog. Pass resource=list to discover resources, aliases, and supported operations.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
@@ -3334,7 +3334,7 @@ Generated from the MCP registry.
       "type": "string"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "payload": {
@@ -3450,13 +3450,13 @@ Generated from the MCP registry.
 **Tier:** meta | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Show resource counts, quotas, and rate limits for the account.
+[MODE:DIALOG] Show account resource counts (plus quotas and rate limits on Enterprise Personal accounts; Team keys return Playground and Host counts).
 
 ## `fibe_team_git_installation_connect`
 **Tier:** other | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:DIALOG] Verify a Team organization installation with live human organization-admin authority; no token export.
+[MODE:DIALOG] Connect and verify a Team GitHub organization installation (requires live human GitHub organization-admin authority; never exports tokens).
 
 ### Input Schema
 ```json
@@ -3464,28 +3464,28 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "installation_id": {
-      "description": "GitHub installation ID",
+      "description": "GitHub App installation ID to connect.",
       "minimum": 1,
       "type": "integer"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "team_id": {
-      "description": "Explicit Team owner expectation; never grants authority",
+      "description": "Target Team ID that owns the resource (verified against the caller's authority; does not grant access).",
       "minimum": 1,
       "type": "integer"
     },
     "verification_connection_id": {
-      "description": "Human verification connection ID",
+      "description": "Human GitHub connection ID used to verify organization-admin authority.",
       "minimum": 1,
       "type": "integer"
     }
@@ -3503,7 +3503,7 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** true | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:DIALOG] Remove a current Team installation with live human authority; reconcile held operations first.
+[MODE:DIALOG] Remove a Team GitHub installation (requires live human authority; reconcile any held Repository operations first).
 
 ### Input Schema
 ```json
@@ -3511,27 +3511,27 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "confirm": {
-      "description": "Confirm this operation",
+      "description": "Set true to confirm this destructive operation unless the MCP server runs with --yolo.",
       "type": "boolean"
     },
     "connection_id": {
-      "description": "Team installation connection ID",
+      "description": "Team GitHub installation connection ID to remove.",
       "minimum": 1,
       "type": "integer"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "team_id": {
-      "description": "Explicit Team owner expectation; never grants authority",
+      "description": "Target Team ID that owns the resource (verified against the caller's authority; does not grant access).",
       "minimum": 1,
       "type": "integer"
     }
@@ -3548,7 +3548,7 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Read current Team organization installation availability and verified authority; never export tokens.
+[MODE:DIALOG] List verified Team GitHub organization installations and their authority status without exporting tokens.
 
 ### Input Schema
 ```json
@@ -3556,18 +3556,18 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "team_id": {
-      "description": "Explicit Team owner expectation; never grants authority",
+      "description": "Target Team ID that owns the resource (verified against the caller's authority; does not grant access).",
       "minimum": 1,
       "type": "integer"
     }
@@ -3583,7 +3583,7 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:DIALOG] Issue a Team service principal with live human admin authority.
+[MODE:DIALOG] Create a Team service principal (requires live human Team admin authority).
 
 ### Input Schema
 ```json
@@ -3591,23 +3591,23 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "name": {
-      "description": "Name.",
+      "description": "Display name for the Team service principal.",
       "minLength": 1,
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "team_id": {
-      "description": "Explicit Team owner expectation; never grants authority",
+      "description": "Target Team ID that owns the resource (verified against the caller's authority; does not grant access).",
       "minimum": 1,
       "type": "integer"
     }
@@ -3624,7 +3624,7 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** true | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:DIALOG] Revoke a Team service principal with live human admin authority.
+[MODE:DIALOG] Revoke a Team service principal (requires live human Team admin authority).
 
 ### Input Schema
 ```json
@@ -3632,27 +3632,27 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "confirm": {
-      "description": "Confirm this operation",
+      "description": "Set true to confirm this destructive operation unless the MCP server runs with --yolo.",
       "type": "boolean"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "principal_id": {
-      "description": "Service principal ID",
+      "description": "Service principal ID to revoke.",
       "minimum": 1,
       "type": "integer"
     },
     "team_id": {
-      "description": "Explicit Team owner expectation; never grants authority",
+      "description": "Target Team ID that owns the resource (verified against the caller's authority; does not grant access).",
       "minimum": 1,
       "type": "integer"
     }
@@ -3677,18 +3677,18 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "team_id": {
-      "description": "Explicit Team owner expectation; never grants authority",
+      "description": "Target Team ID that owns the resource (verified against the caller's authority; does not grant access).",
       "minimum": 1,
       "type": "integer"
     }
@@ -3704,7 +3704,7 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** true | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:DIALOG] Require a live human and current Team installation authority to adopt this exact remote destination. Do not overwrite/delete an unknown destination.
+[MODE:DIALOG] Adopt a verified remote GitHub destination from a Team Repository operation into a Fibe Team Repository (requires a live human credential and verified Team GitHub installation; never overwrites or deletes an unknown destination).
 
 ### Input Schema
 ```json
@@ -3712,32 +3712,32 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "confirm": {
-      "description": "Confirm this operation",
+      "description": "Set true to confirm this destructive operation unless the MCP server runs with --yolo.",
       "type": "boolean"
     },
     "connection_id": {
-      "description": "Optional current Team installation connection ID",
+      "description": "Optional verified Team GitHub installation connection ID.",
       "minimum": 1,
       "type": "integer"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "request_id": {
-      "description": "Request ID for this team_repository_operation_adopt request.",
+      "description": "Exact Team Repository operation request ID from fibe_team_repository_operations_list.",
       "minLength": 1,
       "type": "string"
     },
     "team_id": {
-      "description": "Explicit Team owner expectation; never grants authority",
+      "description": "Target Team ID that owns the resource (verified against the caller's authority; does not grant access).",
       "minimum": 1,
       "type": "integer"
     }
@@ -3754,7 +3754,7 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:DIALOG] Require a live human and current Team installation authority to reconcile this exact remote destination. Do not overwrite/delete an unknown destination.
+[MODE:DIALOG] Reconcile a pending or unknown Team Repository operation against its remote GitHub destination (requires a live human credential and verified Team GitHub installation; never overwrites or deletes an unknown destination).
 
 ### Input Schema
 ```json
@@ -3762,28 +3762,28 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "connection_id": {
-      "description": "Optional current Team installation connection ID",
+      "description": "Optional verified Team GitHub installation connection ID.",
       "minimum": 1,
       "type": "integer"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "request_id": {
-      "description": "Request ID for this team_repository_operation_reconcile request.",
+      "description": "Exact Team Repository operation request ID from fibe_team_repository_operations_list.",
       "minLength": 1,
       "type": "string"
     },
     "team_id": {
-      "description": "Explicit Team owner expectation; never grants authority",
+      "description": "Target Team ID that owns the resource (verified against the caller's authority; does not grant access).",
       "minimum": 1,
       "type": "integer"
     }
@@ -3800,7 +3800,7 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Read exact Team Repository operation receipts and unknown outcomes.
+[MODE:DIALOG] List Team Repository operation receipts, including pending and unknown outcomes.
 
 ### Input Schema
 ```json
@@ -3808,18 +3808,18 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "team_id": {
-      "description": "Explicit Team owner expectation; never grants authority",
+      "description": "Target Team ID that owns the resource (verified against the caller's authority; does not grant access).",
       "minimum": 1,
       "type": "integer"
     }
@@ -3835,7 +3835,7 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** true | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:DIALOG] Recover a revoked runtime principal using a live human Team admin. Explicit [] creates a replacement without rebinding agents. Completed identical selections replay; changed selections conflict. Returns adoption states, never runtime key IDs or tokens.
+[MODE:DIALOG] Recover a revoked Team runtime principal (requires live human Team admin authority). Pass an empty replacement_agent_ids list [] to create a replacement without rebinding Agents; replaying an identical completed selection succeeds, while changing the selection returns a conflict. Returns adoption states without exposing runtime key IDs or tokens.
 
 ### Input Schema
 ```json
@@ -3843,29 +3843,29 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "confirm": {
-      "description": "Confirm this operation",
+      "description": "Set true to confirm this destructive operation unless the MCP server runs with --yolo.",
       "type": "boolean"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "principal_id": {
-      "description": "Revoked runtime principal ID",
+      "description": "Revoked runtime principal ID to recover.",
       "minimum": 1,
       "type": "integer"
     },
     "replacement_agent_ids": {
-      "description": "Replacement Agent Ids for this team_runtime_principal_recover request.",
+      "description": "Explicit list of unique Agent IDs to rebind to the replacement principal (pass [] to recover without rebinding Agents).",
       "items": {
-        "description": "Agent ID",
+        "description": "Agent ID.",
         "minimum": 1,
         "type": "integer"
       },
@@ -3873,7 +3873,7 @@ Generated from the MCP registry.
       "uniqueItems": true
     },
     "team_id": {
-      "description": "Explicit Team owner expectation; never grants authority",
+      "description": "Target Team ID that owns the resource (verified against the caller's authority; does not grant access).",
       "minimum": 1,
       "type": "integer"
     }
@@ -3891,7 +3891,7 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** true | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:BROWNFIELD] Advanced template change primitive: preview or apply template patches/overwrites, switch specs/playgrounds/tasks to existing template versions, and optionally roll out or trigger a fresh task run.
+[MODE:BROWNFIELD] Advanced template change tool: preview or apply template patches or full-body replacements (creating a new template version), switch Specs, Playgrounds, or Tasks to existing template versions, and optionally roll out or trigger a fresh Task run. Requires confirm: true in apply mode unless the MCP server runs with --yolo.
 
 ### Input Schema
 ```json
@@ -3899,12 +3899,12 @@ Generated from the MCP registry.
   "additionalProperties": false,
   "properties": {
     "base_version_id": {
-      "description": "Base template version ID for patch or overwrite. Defaults from target when possible.",
+      "description": "Base template version ID for patch or overwrite. Inferred from the target when possible.",
       "minimum": 1,
       "type": "integer"
     },
     "change_type": {
-      "description": "Advanced template change workflow. patch creates a new version of the existing template; overwrite replaces the body of an existing version; switch_existing repoints the spec/playground/task at a different template version.",
+      "description": "Template change workflow: patch creates a new template version by applying patches to a base version; overwrite creates a new template version from a full replacement template body; switch_existing repoints the Spec, Playground, or Task at an existing template version.",
       "enum": [
         "patch",
         "overwrite",
@@ -3917,7 +3917,7 @@ Generated from the MCP registry.
       "type": "string"
     },
     "confirm": {
-      "description": "Required for mode=apply unless the MCP server runs with --yolo. Not required for previews.",
+      "description": "Required true for mode=apply unless the MCP server runs with --yolo. Not required for previews.",
       "type": "boolean"
     },
     "confirm_warnings": {
@@ -3925,7 +3925,7 @@ Generated from the MCP registry.
       "type": "boolean"
     },
     "diagnose_on_failure": {
-      "description": "Attach playground diagnostics when a wait fails.",
+      "description": "Attach Playground diagnostics when a wait fails (default: true).",
       "type": "boolean"
     },
     "edits": {
@@ -3936,7 +3936,7 @@ Generated from the MCP registry.
       "type": "array"
     },
     "mode": {
-      "description": "Preview validates and diffs without writes; apply creates/switches resources.",
+      "description": "preview validates and diffs without writes; apply creates or switches resources.",
       "enum": [
         "preview",
         "apply"
@@ -3944,14 +3944,14 @@ Generated from the MCP registry.
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "patches": {
@@ -3962,7 +3962,7 @@ Generated from the MCP registry.
       "type": "array"
     },
     "post_apply": {
-      "description": "Optional action after apply. Tasks should use trigger_task; normal playgrounds can use rollout_target or rollout_all.",
+      "description": "Optional action after apply (default: none). Tasks can use trigger_task; normal Playgrounds can use rollout_target or rollout_all.",
       "enum": [
         "none",
         "rollout_target",
@@ -3972,28 +3972,28 @@ Generated from the MCP registry.
       "type": "string"
     },
     "provision_inputs": {
-      "description": "Per-URL overrides for provisioning. Each item: {source_repo_url, name_override?, default_branch?, description?, auto_init?}. source_repo_url must match a URL declared by the new template's services.",
+      "description": "Per-URL overrides for repository provisioning. Each source_repo_url must match a URL declared by the target template's services.",
       "items": {
         "additionalProperties": false,
         "properties": {
           "auto_init": {
-            "description": "Initialize the repository with default files.",
+            "description": "Initialize the provisioned Git repository with default files.",
             "type": "boolean"
           },
           "default_branch": {
-            "description": "Default Branch for this templates_change request.",
+            "description": "Optional default branch name for the provisioned Git repository.",
             "type": "string"
           },
           "description": {
-            "description": "Optional description.",
+            "description": "Optional description for the provisioned Git repository.",
             "type": "string"
           },
           "name_override": {
-            "description": "Name Override for this templates_change request.",
+            "description": "Optional custom name for the provisioned Git repository.",
             "type": "string"
           },
           "source_repo_url": {
-            "description": "Source Repo URL URL.",
+            "description": "Source repository URL declared by the target template.",
             "type": "string"
           }
         },
@@ -4005,7 +4005,7 @@ Generated from the MCP registry.
       "type": "array"
     },
     "provision_missing_repositories": {
-      "description": "When the new template references repos the player does not yet own a Repository for, automatically provision a fresh git repo (in the player's connected Gitea or GitHub account) and create a Repository for each. \"gitea\" provisions Gitea-backed private repos seeded from the template's source URLs. \"off\" (default) keeps today's behaviour: public repos auto-create Repositories, private/missing repos fail with a manual-creation hint.",
+      "description": "When the target template references Git repositories without an existing Fibe Repository, automatically provision a new Git repository (in the connected Gitea or GitHub account) and create a matching Repository. \"gitea\" provisions private Gitea repositories seeded from the template's source URLs. \"off\" (default) keeps the default behavior: public repositories auto-create Repositories, while private or missing repositories fail with a manual-creation hint.",
       "enum": [
         "off",
         "gitea",
@@ -4014,7 +4014,7 @@ Generated from the MCP registry.
       "type": "string"
     },
     "provision_private": {
-      "description": "Whether the freshly provisioned repos should be private. Defaults to true.",
+      "description": "Whether newly provisioned Git repositories should be private. Defaults to true.",
       "type": "boolean"
     },
     "public": {
@@ -4029,7 +4029,7 @@ Generated from the MCP registry.
       "type": "array"
     },
     "response_mode": {
-      "description": "Response detail mode.",
+      "description": "Response detail mode: summary (default) or full.",
       "enum": [
         "summary",
         "full"
@@ -4037,15 +4037,15 @@ Generated from the MCP registry.
       "type": "string"
     },
     "reuse_existing_repositories": {
-      "description": "Reuse the target spec/playground's current dynamic service Repositories before provisioning new ones. Same-name services keep their Repository first; remaining services reuse existing Repositories in current service order; extras are retired after apply when no longer referenced.",
+      "description": "Reuse the target Spec or Playground's existing dynamic service Repositories before provisioning new ones. Same-name services keep their Repository first; remaining services reuse existing Repositories in current service order; unused Repositories are retired after apply.",
       "type": "boolean"
     },
     "switch_variables": {
-      "description": "Template variables to use when switching a spec.",
+      "description": "Template variables to use when switching a Spec.",
       "type": "object"
     },
     "target_id_or_name": {
-      "description": "ID or name of the target object.",
+      "description": "ID or name of the target resource.",
       "oneOf": [
         {
           "minimum": 1,
@@ -4058,12 +4058,12 @@ Generated from the MCP registry.
       ]
     },
     "target_template_version_id": {
-      "description": "Existing template version ID to switch the target's spec to. Required for change_type=switch_existing. Can belong to a completely different template: the server reconciles the repository set and regenerates services.",
+      "description": "Existing template version ID to switch the target Spec to. Required for change_type=switch_existing. May belong to another template; the server reconciles Repositories and regenerates services.",
       "minimum": 1,
       "type": "integer"
     },
     "target_type": {
-      "description": "Object to start from. With target_type=playground and change_type=switch_existing, this performs an advanced template-version switch for a deployed playground.",
+      "description": "Resource to start from. With target_type=playground and change_type=switch_existing, switches a deployed Playground to an existing template version.",
       "enum": [
         "template",
         "spec",
@@ -4073,19 +4073,19 @@ Generated from the MCP registry.
       "type": "string"
     },
     "template_body": {
-      "description": "Full replacement template YAML for overwrite.",
+      "description": "Full replacement template YAML body for change_type=overwrite.",
       "type": "string"
     },
     "template_body_path": {
-      "description": "Absolute local path to full replacement template YAML.",
+      "description": "Absolute local path to a full replacement template YAML file (local MCP only).",
       "type": "string"
     },
     "wait": {
-      "description": "Wait for rollout targets or triggered task completion.",
+      "description": "Wait for rollout targets or triggered Task completion (default: false).",
       "type": "boolean"
     },
     "wait_timeout_seconds": {
-      "description": "Maximum seconds to wait.",
+      "description": "Maximum seconds to wait (default: 180).",
       "minimum": 1,
       "type": "integer"
     }
@@ -4104,33 +4104,33 @@ Generated from the MCP registry.
 **Tier:** greenfield | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:GREENFIELD] Search the import-template catalog by text or PostgreSQL regex. Regex mode requires a 3+ character literal token for indexed prefiltering.
+[MODE:GREENFIELD] Search the template catalog by text (substring, word-prefix, and fuzzy name matching) or case-insensitive regular expression. Regex mode supports up to 160 characters and requires a 3+ character literal token to prefilter candidates.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "query": {
-      "description": "Search query. In regex mode, this is a PostgreSQL regex pattern.",
+      "description": "Search query. In regex mode, a case-insensitive regular expression (max 160 characters) containing at least one 3+ character literal token.",
       "type": "string"
     },
     "regex": {
-      "description": "Treat query as PostgreSQL regex. Requires a 3+ character literal token so the server can prefilter with indexed text search.",
+      "description": "Treat query as a case-insensitive regular expression instead of text search. Requires a 3+ character literal token to prefilter candidates.",
       "type": "boolean"
     },
     "template_id_or_name": {
-      "description": "Optional template ID or name filter",
+      "description": "Optional template ID or name filter.",
       "type": "string"
     }
   },
@@ -4143,33 +4143,33 @@ Generated from the MCP registry.
 **Tier:** meta | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] List every registered Fibe MCP tool, including hidden tools that cannot all be advertised directly.
+[MODE:DIALOG] List every registered Fibe MCP tool, including hidden tools and tools not advertised in the current tier.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "include_schema": {
-      "description": "Include input schemas (larger response)",
+      "description": "Include each tool's input JSON Schema (larger response; default: false).",
       "type": "boolean"
     },
     "name_pattern": {
-      "description": "Substring to match in tool name or description",
+      "description": "Case-insensitive substring to match in tool name or description.",
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "tier": {
-      "description": "Filter by named tool tier or shortcut. core means meta, base, greenfield, and brownfield; full/all means every tier.",
+      "description": "Filter by named tool tier or shortcut. core means meta, base, greenfield, and brownfield; full and all mean every tier.",
       "enum": [
         "meta",
         "base",
@@ -4194,25 +4194,25 @@ Generated from the MCP registry.
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:DIALOG] Update your own agent name.
+[MODE:DIALOG] Rename the current Agent (identified by FIBE_AGENT_ID), for example when the conversation topic changes.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "name": {
-      "description": "Your new name",
+      "description": "New Agent name.",
       "type": "string"
     },
     "only": {
-      "description": "Fields to keep in each result item. Example: [\"uuid\",\"title\",\"project\"]. Envelope metadata remains.",
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
     "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.conversations[0].uuid\" returns the first UUID; \"$.conversations\" returns only the array.",
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     }
   },

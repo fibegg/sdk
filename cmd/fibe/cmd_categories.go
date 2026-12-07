@@ -9,7 +9,7 @@ func categoriesCmd() *cobra.Command {
 		Use:     "categories",
 		Aliases: []string{"cat"},
 		Short:   "List template categories",
-		Long: `List all template categories available for organizing import templates.
+		Long: `List all template categories available for organizing templates (Enterprise).
 
 EXAMPLES:
   fibe categories`,

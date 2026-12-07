@@ -14,44 +14,44 @@ import (
 // generic CRUD list type.
 func (s *Server) registerMonitorFollowTool() {
 	s.addTool(&toolImpl{
-		name: "fibe_monitor_list", routes: "MonitorService.List", description: "[MODE:OVERSEER] List agent-produced monitor events", tier: tierOverseer,
+		name: "fibe_monitor_list", routes: "MonitorService.List", description: "[MODE:OVERSEER] List Agent monitor events (message and activity; Enterprise also includes mutter and artefact) with pagination.", tier: tierOverseer,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			return s.runMonitorList(ctx, c, args)
 		},
 	}, mcp.NewTool("fibe_monitor_list",
-		mcp.WithDescription(`List agent events (messages, activities, mutters, artefacts) using standard page/per_page pagination.
+		mcp.WithDescription(`List Agent monitor events (message and activity; Enterprise also includes mutter and artefact) using standard page/per_page pagination.
 
-Use this for request/response mode. Use fibe_monitor_follow when you need to wait for new events to arrive.`),
-		mcp.WithString("agent", mcp.Description("Comma-separated agent IDs. Empty = all accessible.")),
-		mcp.WithString("type", mcp.Description("Comma-separated types: message, activity, mutter, artefact")),
-		mcp.WithString("since", mcp.Description("Lower bound ISO 8601")),
-		mcp.WithString("q", mcp.Description("Full-text search across content")),
-		mcp.WithNumber("page", mcp.Description("Page number (default: 1)")),
-		mcp.WithNumber("per_page", mcp.Description("Page size (default: 25, max: 100)")),
-		mcp.WithNumber("content_limit", mcp.Description("Advanced: truncate each payload to N bytes (default: 32768, max: 131072)")),
+Use this for a one-shot paginated snapshot. Use fibe_monitor_follow when you need to wait for new events to arrive.`),
+		mcp.WithString("agent", mcp.Description("Comma-separated Agent IDs or names. Omit for all accessible Agents.")),
+		mcp.WithString("type", mcp.Description("Comma-separated event types: message, activity (Enterprise also supports mutter, artefact).")),
+		mcp.WithString("since", mcp.Description("Lower bound ISO 8601 timestamp.")),
+		mcp.WithString("q", mcp.Description("Case-insensitive text search across event payloads.")),
+		mcp.WithNumber("page", mcp.Description("Page number (default: 1).")),
+		mcp.WithNumber("per_page", mcp.Description("Page size (default: 25, max: 100).")),
+		mcp.WithNumber("content_limit", mcp.Description("Truncate each event payload to this many bytes (default: 32768, max: 131072).")),
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_monitor_follow", routes: "MonitorService.List", description: "[MODE:OVERSEER] Stream agent-produced events as live MCP progress notifications", tier: tierOverseer,
+		name: "fibe_monitor_follow", routes: "MonitorService.List", description: "[MODE:OVERSEER] Stream Agent monitor events (message and activity; Enterprise also includes mutter and artefact) as live MCP progress notifications.", tier: tierOverseer,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			return s.runMonitorFollow(ctx, c, args)
 		},
 	}, mcp.NewTool("fibe_monitor_follow",
-		mcp.WithDescription(`Follow agent events (messages, activities, mutters, artefacts) by polling the list endpoint.
+		mcp.WithDescription(`Stream Agent monitor events (message and activity; Enterprise also includes mutter and artefact) by polling the monitor endpoint.
 
 Each new event becomes an MCP progress notification. Returns when duration elapses or max_events is reached.
 
-Use fibe_monitor_list for a one-shot paginated snapshot; use follow mode when you need to wait for something to happen (e.g., "tell me when the agent emits an artefact").`),
-		mcp.WithString("agent", mcp.Description("Comma-separated agent IDs. Empty = all accessible.")),
-		mcp.WithString("type", mcp.Description("Comma-separated types: message, activity, mutter, artefact")),
-		mcp.WithString("since", mcp.Description("Lower bound ISO 8601 (default: now)")),
-		mcp.WithString("q", mcp.Description("Full-text search across content")),
-		mcp.WithNumber("content_limit", mcp.Description("Advanced: truncate each payload to N bytes (default: 32768, max: 131072)")),
-		mcp.WithNumber("max_events", mcp.Description("Stop after N events (default: 100)")),
-		mcp.WithString("duration", mcp.Description("Max follow duration as Go duration (default: 30s, max: 30m)")),
-		mcp.WithString("poll_interval", mcp.Description("Polling interval as Go duration (default: 2s)")),
+Use fibe_monitor_list for a one-shot paginated snapshot; use follow mode when you need to wait for new Agent events to arrive.`),
+		mcp.WithString("agent", mcp.Description("Comma-separated Agent IDs or names. Omit for all accessible Agents.")),
+		mcp.WithString("type", mcp.Description("Comma-separated event types: message, activity (Enterprise also supports mutter, artefact).")),
+		mcp.WithString("since", mcp.Description("Lower bound ISO 8601 timestamp (default: now).")),
+		mcp.WithString("q", mcp.Description("Case-insensitive text search across event payloads.")),
+		mcp.WithNumber("content_limit", mcp.Description("Truncate each event payload to this many bytes (default: 32768, max: 131072).")),
+		mcp.WithNumber("max_events", mcp.Description("Stop after this many events (default: 100).")),
+		mcp.WithString("duration", mcp.Description("Maximum follow duration such as 30s or 5m (default: 30s, max: 30m).")),
+		mcp.WithString("poll_interval", mcp.Description("Polling interval such as 2s or 5s (default: 2s).")),
 	))
 }
 

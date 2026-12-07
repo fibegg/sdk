@@ -10,12 +10,15 @@ func statusCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "status",
 		Short: "Show account status dashboard",
-		Long: `Show a summary of all your resources in a single request.
+		Long: `Show a summary of workspace resources in a single request.
 
-Returns counts for playgrounds (total/active/stopped), agents,
-repositories, specs, hosts, secrets, and API keys.
+Personal accounts return counts for Playgrounds (total, active, stopped),
+Agents (total, authenticated), Repositories, Specs, Hosts, API keys, and
+(on Enterprise) Secrets, along with rate limits and Enterprise quotas in
+JSON/YAML output. Team workspaces return Playgrounds and Hosts counts.
 
-Designed for LLM agents to gather full context efficiently:
+EXAMPLES:
+  fibe status
   fibe status -o yaml --only playgrounds,agents`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()

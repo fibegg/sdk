@@ -15,23 +15,23 @@ func monitorCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "monitor",
 		Aliases: []string{"mon"},
-		Short:   "List/follow agent events and stream playground or task logs",
-		Long: `Monitor Fibe activity and runtime logs.
+		Short:   "List or follow Agent events and stream Playground or Task logs",
+		Long: `Monitor Agent activity and stream live Playground or Task logs.
 
 Modes:
-  list    One-shot paginated query for agent-produced events.
-  follow  Poll for newly produced agent events.
-  logs    Stream playground or task logs over Fibe's live log stream.
+  list    One-shot paginated query for Agent events
+  follow  Poll for newly produced Agent events
+  logs    Stream live Playground or Task logs
 
 Monitorable types (see --type):
-  message       Chat messages
-  activity      Activity story entries
-  mutter        Agent mutters
-  artefact      Generated artefacts
+  message   Chat messages
+  activity  Activity entries
+  mutter    Agent mutters (Enterprise)
+  artefact  Generated Artefacts (Enterprise)
 
-Tokens need scope "monitor:read". Per-agent granular allowlist is supported
-via granular_scopes on the API key. Use monitor list -q ... as the canonical
-agent-content search surface.`,
+API keys require the "monitor:read" scope (per-Agent restrictions are supported
+via granular scopes). Use "fibe monitor list -q ..." to search across Agent
+content.`,
 	}
 	cmd.AddCommand(monitorListCmd(), monitorFollowCmd(), monitorLogsCmd())
 	return cmd
@@ -46,19 +46,19 @@ func monitorListCmd() *cobra.Command {
 		Long: `List monitor events matching the given filters, newest first.
 
 FILTERS:
-  --agent           Comma-separated agent IDs. Empty = all accessible.
-  --type            Comma-separated types (message, activity, mutter,
-                    artefact). Default: all.
-  --since           ISO 8601 lower bound on occurred_at.
-  -q, --query       Full-text search across content.
-  --content-limit   Advanced: truncate each payload to N bytes.
+  --agent           Comma-separated Agent IDs or names (empty = all accessible)
+  --type            Comma-separated event types: message, activity,
+                    mutter (Enterprise), artefact (Enterprise). Default: all available.
+  --since           ISO 8601 lower bound on occurred_at
+  -q, --query       Full-text search across content
+  --content-limit   Advanced: truncate each payload to N bytes
 
 PAGINATION:
   Use the global --page and --per-page flags (default 1 / 25).
 
 EXAMPLES:
   fibe monitor list --agent 42
-  fibe mon list --type message,artefact -q error
+  fibe mon list --type message,activity -q error
   fibe mon list --since 2026-04-16T00:00:00Z --page 2 --per-page 50 -o json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
@@ -92,10 +92,10 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&agentIDs, "agent", "", "Comma-separated agent IDs")
-	cmd.Flags().StringVar(&types, "type", "", "Comma-separated types")
-	cmd.Flags().StringVar(&since, "since", "", "Lower bound ISO 8601")
-	cmd.Flags().StringVarP(&query, "query", "q", "", "Full-text search")
+	cmd.Flags().StringVar(&agentIDs, "agent", "", "Comma-separated Agent IDs or names")
+	cmd.Flags().StringVar(&types, "type", "", "Comma-separated types (message, activity, mutter, artefact)")
+	cmd.Flags().StringVar(&since, "since", "", "Lower bound timestamp (ISO 8601)")
+	cmd.Flags().StringVarP(&query, "query", "q", "", "Full-text search across content")
 	cmd.Flags().IntVar(&contentLimit, "content-limit", 0, "Advanced: truncate each payload to N bytes")
 	return cmd
 }
@@ -159,10 +159,10 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&agentIDs, "agent", "", "Comma-separated agent IDs")
-	cmd.Flags().StringVar(&types, "type", "", "Comma-separated types")
-	cmd.Flags().StringVar(&since, "since", "", "Start ISO 8601 (default: now)")
-	cmd.Flags().StringVarP(&query, "query", "q", "", "Full-text search")
+	cmd.Flags().StringVar(&agentIDs, "agent", "", "Comma-separated Agent IDs or names")
+	cmd.Flags().StringVar(&types, "type", "", "Comma-separated types (message, activity, mutter, artefact)")
+	cmd.Flags().StringVar(&since, "since", "", "Start timestamp in ISO 8601 (default: now)")
+	cmd.Flags().StringVarP(&query, "query", "q", "", "Full-text search across content")
 	cmd.Flags().IntVar(&contentLimit, "content-limit", 0, "Advanced: truncate each payload to N bytes")
 	cmd.Flags().IntVar(&maxEvents, "max-events", 0, "Stop after N events (0 = unbounded)")
 	cmd.Flags().DurationVar(&pollInterval, "poll-interval", 2*time.Second, "Polling interval")
@@ -176,11 +176,11 @@ func monitorLogsCmd() *cobra.Command {
 	var duration time.Duration
 	cmd := &cobra.Command{
 		Use:   "logs <id-or-name>",
-		Short: "Stream playground or task logs",
-		Long: `Stream live runtime logs for a playground or task.
+		Short: "Stream Playground or Task logs",
+		Long: `Stream live runtime logs for a Playground or Task.
 
-By default this subscribes to all services for a playground. Pass --service
-to stream one Compose service. Use --target task for job-mode playgrounds.
+By default this subscribes to all services in a Playground. Pass --service
+to stream one Compose service. Use --target task for Enterprise job-mode Tasks.
 
 EXAMPLES:
   fibe monitor logs 42
@@ -191,7 +191,7 @@ EXAMPLES:
 			return runLogMonitor(cmd, target, args[0], service, tail, maxLines, duration)
 		},
 	}
-	cmd.Flags().StringVar(&target, "target", "playground", "Target type: playground or task")
+	cmd.Flags().StringVar(&target, "target", "playground", "Target type: playground or task (task is Enterprise-only)")
 	cmd.Flags().StringVar(&service, "service", "", "Optional Compose service name")
 	cmd.Flags().IntVar(&tail, "tail", 0, "Initial lines from history (0 = server default)")
 	cmd.Flags().IntVar(&maxLines, "max-lines", 0, "Stop after N log lines (0 = unbounded)")

@@ -41,54 +41,56 @@ var (
 func RootCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "fibe",
-		Short: "Fibe CLI: manage playgrounds, agents, and infrastructure",
-		Long: `Fibe CLI is the official command-line interface for the Fibe platform API.
+		Short: "Fibe CLI: manage Playgrounds, Agents, and Hosts",
+		Long: `Fibe CLI is the official command-line interface for the Fibe API.
 
 It provides complete access to all Fibe resources: playgrounds, tasks, agents,
 specs, repositories, hosts (servers), secrets, templates,
 webhooks, and more.
 
-CORE ARCHITECTURE:
-  - Blueprints (Specs) combine services & Source Code (Repositories).
-  - Servers (Hosts) host live environments.
-  - Playgrounds are long-running environments from Specs on a Host.
-  - Tasks are ad-hoc job workloads (job-mode Specs) that run to completion.
+CORE CONCEPTS:
+  - Specs combine Docker Compose services with Repositories.
+  - Hosts are SSH-connected Docker servers that run your environments.
+  - Playgrounds are long-running environments deployed from a Spec on a Host.
+  - Tasks are one-shot job workloads (job-mode Specs) that run to completion.
 
 AUTHENTICATION:
-  Run 'fibe login --api-key <key>' or 'fibe auth login' to configure the
-  default production profile. Use --profile for one-off environment switches.
-  FIBE_API_KEY/FIBE_DOMAIN are CI fallbacks when no profile is configured.
+  Run 'fibe login --domain <host> --api-key <key>' or 'fibe auth login --domain <host>'
+  to save a named profile (default profile name: default). Use --profile to target
+  a different saved profile. FIBE_API_KEY and FIBE_DOMAIN are environment fallbacks
+  used only when no profile is configured.
 
 EXAMPLES:
-  fibe playgrounds list                      List all playgrounds
-  fibe tasks list                           List all tasks (jobs)
-  fibe tasks trigger --spec 12          Run a task
-  fibe agents list                           List all agents
-  fibe playgrounds logs 42 --service web     Stream logs for a service
-  fibe doctor                                  Check auth and show user info
+  fibe playgrounds list                          List all Playgrounds
+  fibe tasks list                                List all Tasks
+  fibe tasks trigger --spec 12                   Run a Task from a job-mode Spec
+  fibe agents list                               List all Agents
+  fibe playgrounds logs 42 --service web         Fetch recent logs for a service (add --follow to stream)
+  fibe doctor                                    Check auth and show account info
 
 OUTPUT:
-  Default is a human-readable table. Set FIBE_OUTPUT env to change globally.
+  Default is a human-readable table. Set FIBE_OUTPUT to change globally.
   --output table   Human-readable table (default)
   --output json    Machine-readable JSON
-  --output yaml    YAML (more token-efficient for LLM contexts)
-  --only id,name   Filter response to specific fields (json/yaml only)
+  --output yaml    YAML output
+  --only id,name   Filter output to specific fields (structured output, plus select table views)
 
-LLM AGENT USAGE:
+STRUCTURED OUTPUT EXAMPLES:
   export FIBE_OUTPUT=yaml
   fibe pg list --only id,name,status --page 1 --per-page 50
   fibe agents get 5 --only id,name,authenticated
 
-ADVANCED PARAMETERS (JSON/YAML):
-  Complex creation operations support loading payloads from files with --from-file (-f).
-  Local config:     fibe pg create -f payload.json
+INPUT FILES (JSON/YAML):
+  Complex create and update commands accept payloads with --from-file (-f).
+  From a file:      fibe pg create -f payload.json
   File redirection: fibe pg create < payload.json
   Explicit stdin:   cat payload.yml | fibe pg create -f -
-  Overrides:        fibe pg create -f payload.json --name "override-name"
+  Flag overrides:   fibe pg create -f payload.json --name "override-name"
 
 PAGINATION:
-  List commands return 25 items by default.
-  Use --page and --per-page to navigate through results.
+  Most list commands return 25 items per page by default (some endpoints, such as
+  installation repository listings, default to 30).
+  Use --page and --per-page to navigate results.
   Example: fibe playgrounds list --page 2 --per-page 10
 
 DOCUMENTATION:
@@ -106,15 +108,15 @@ DOCUMENTATION:
 	}
 
 	cmd.PersistentFlags().StringVar(&flagAPIKey, "api-key", "", "API key override")
-	cmd.PersistentFlags().StringVar(&flagDomain, "domain", "", "API domain override (default profile domain or fibe.gg)")
-	cmd.PersistentFlags().StringVar(&flagProfile, "profile", "", "Auth profile to use (default: active profile or default)")
-	cmd.PersistentFlags().BoolVar(&flagDebug, "debug", false, "Enable debug logging")
-	cmd.PersistentFlags().StringVarP(&flagOutput, "output", "o", "", "Output format: table, json, yaml (default: $FIBE_OUTPUT or table)")
+	cmd.PersistentFlags().StringVar(&flagDomain, "domain", "", "API domain override (defaults to active profile domain or fibe.gg)")
+	cmd.PersistentFlags().StringVar(&flagProfile, "profile", "", "Auth profile to use (defaults to active profile or default)")
+	cmd.PersistentFlags().BoolVar(&flagDebug, "debug", false, "Enable HTTP debug logging")
+	cmd.PersistentFlags().StringVarP(&flagOutput, "output", "o", "", "Output format: table, json, yaml (defaults to $FIBE_OUTPUT or table)")
 	cmd.PersistentFlags().StringSliceVar(&flagOnly, "only", nil, "Filter response to specific fields (e.g. --only id,name,status)")
 	cmd.PersistentFlags().IntVar(&flagPage, "page", 0, "Page number for list endpoints (default: 1)")
-	cmd.PersistentFlags().IntVar(&flagPerPage, "per-page", 0, "Items per page for list endpoints (default: 25)")
-	cmd.PersistentFlags().StringVarP(&flagFromFile, "from-file", "f", "", "Load parameters from a JSON or YAML file (or - for STDIN)")
-	cmd.PersistentFlags().BoolVar(&flagExplainErrors, "explain-errors", false, "Output errors in structured format instead of plain text string")
+	cmd.PersistentFlags().IntVar(&flagPerPage, "per-page", 0, "Items per page for list endpoints (server default: 25, or 30 for installation repositories)")
+	cmd.PersistentFlags().StringVarP(&flagFromFile, "from-file", "f", "", "Load request payload from a JSON or YAML file, or - for stdin")
+	cmd.PersistentFlags().BoolVar(&flagExplainErrors, "explain-errors", false, "Output errors as structured JSON (stderr) or YAML (stdout) instead of plain text")
 
 	cmd.AddCommand(
 		teamCmd(),

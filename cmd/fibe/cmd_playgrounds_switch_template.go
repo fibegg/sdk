@@ -25,15 +25,18 @@ func pgSwitchTemplateCmd() *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "switch-template <id-or-name>",
-		Short: "Switch a playground to another template version",
-		Long: `Preview or apply a template switch for a deployed playground.
+		Short: "Switch a Playground to another template version",
+		Long: `Preview or apply a template switch for a deployed Playground.
 
-The playground must currently come from a template-backed spec.
+The Playground must belong to a template-backed Spec. Select a target using
+--template, --template-version, --template-body, or combine --template with
+--template-body to create a new version on that existing template. Parameters
+may also be supplied via --from-file (-f).
 
 EXAMPLES:
-  fibe playgrounds switch-template staging --template billing-app --preview
+  fibe playgrounds switch-template staging --template my-app --preview
   fibe pg switch-template staging --template-version 912 --yes --wait
-  fibe pg switch-template staging --template-body @template.yml --template-name billing-branch --yes`,
+  fibe pg switch-template staging --template-body @template.yml --template-name my-app-branch --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			params := &fibe.PlaygroundTemplateSwitchParams{PlaygroundIdentifier: args[0]}
@@ -106,17 +109,17 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&template, "template", "", "Template ID or name; omitted with --template-version or --template-body")
+	cmd.Flags().StringVar(&template, "template", "", "Target template ID or name (combine with --template-body to create a new version; omit with --template-version)")
 	cmd.Flags().Int64Var(&templateVersion, "template-version", 0, "Exact target template version ID")
 	cmd.Flags().StringVar(&templateBody, "template-body", "", "Template YAML body or @path")
 	cmd.Flags().StringVar(&templateName, "template-name", "", "Name for a newly created template when --template-body creates one")
 	cmd.Flags().StringArrayVar(&vars, "var", nil, "Template variable override as key=value (repeatable)")
 	cmd.Flags().StringArrayVar(&regenerate, "regenerate", nil, "Random variable to regenerate (repeatable)")
 	cmd.Flags().BoolVar(&confirmWarnings, "confirm-warnings", false, "Confirm risky switch warnings")
-	cmd.Flags().BoolVar(&preview, "preview", false, "Preview without applying")
-	cmd.Flags().BoolVar(&wait, "wait", true, "Wait for rollout in apply mode")
-	cmd.Flags().DurationVar(&waitTimeout, "wait-timeout", 3*time.Minute, "Maximum rollout wait")
-	cmd.Flags().StringVar(&responseMode, "response-mode", "", "Response mode passed to the server")
+	cmd.Flags().BoolVar(&preview, "preview", false, "Preview the switch without applying changes")
+	cmd.Flags().BoolVar(&wait, "wait", true, "Wait for Playground rollout in apply mode")
+	cmd.Flags().DurationVar(&waitTimeout, "wait-timeout", 3*time.Minute, "Maximum rollout wait duration")
+	cmd.Flags().StringVar(&responseMode, "response-mode", "", "Server response detail level: summary (compact) or full")
 	cmd.Flags().BoolVarP(&yes, "yes", "y", false, "Skip interactive confirmation")
 	return cmd
 }

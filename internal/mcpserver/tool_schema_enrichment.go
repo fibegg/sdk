@@ -39,7 +39,7 @@ func injectGlobalResponseShapeProperties(toolName string, schema map[string]any)
 	if _, exists := props[responseOnlyArg]; !exists {
 		props[responseOnlyArg] = map[string]any{
 			"type":        "array",
-			"description": `Fields to keep in each result item. Example: ["uuid","title","project"]. Envelope metadata remains.`,
+			"description": `Fields to keep in each result item. Example: ["id","name","status"]. Envelope metadata remains.`,
 			"items": map[string]any{
 				"type": "string",
 			},
@@ -51,7 +51,7 @@ func injectGlobalResponseShapeProperties(toolName string, schema map[string]any)
 	if _, exists := props[responseOutputPathArg]; !exists {
 		props[responseOutputPathArg] = map[string]any{
 			"type":        "string",
-			"description": `JSONPath into the tool result, not a filesystem path. Example: "$.conversations[0].uuid" returns the first UUID; "$.conversations" returns only the array.`,
+			"description": `JSONPath into the tool result, not a filesystem path. Example: "$.data[0].id" returns the first ID; "$.data" returns only the array.`,
 		}
 	}
 }
@@ -199,19 +199,19 @@ func descriptionForToolProperty(toolName, name string, schema map[string]any) st
 	if strings.HasPrefix(toolName, "fibe_agents_") {
 		switch name {
 		case "mode":
-			return "Agent provider auth mode. Creating an Agent does not inherit auth from another Agent; use fibe_agents_duplicate when inherited auth is required. Use fibe-mana only when the environment reports it configured."
+			return "Agent provider authentication mode (oauth or provider-api-key; fibe-mana is rejected by current servers). Creating an Agent does not inherit auth from another Agent; use fibe_agents_duplicate when inherited auth is required."
 		case "provider_api_key_mode":
-			return "Provider key source for a new Agent. Use Secrets/provider-key configuration for brand-new Agents; use fibe_agents_duplicate to inherit existing auth material."
+			return "Boolean toggle for provider authentication mode: true selects provider-api-key and false selects oauth, overriding mode when set. Use fibe_agents_duplicate to inherit existing auth from another Agent."
 		}
 	}
 	if desc, ok := knownPropertyDescriptions[name]; ok {
 		return desc
 	}
 	if strings.HasSuffix(name, "_path") {
-		return fmt.Sprintf("%s path.", humanizeFieldName(name))
+		return fmt.Sprintf("%s.", humanizeFieldName(name))
 	}
 	if strings.HasSuffix(name, "_url") {
-		return fmt.Sprintf("%s URL.", humanizeFieldName(name))
+		return fmt.Sprintf("%s.", humanizeFieldName(name))
 	}
 	return fmt.Sprintf("%s for this %s request.", humanizeFieldName(name), strings.TrimPrefix(toolName, "fibe_"))
 }
@@ -221,7 +221,7 @@ func idDescription(name string) string {
 	case "id":
 		return "ID of the selected resource"
 	case "api_key_id":
-		return "Provider API key ID"
+		return "Agent-accessible Fibe API key ID"
 	case "agent_id":
 		return "Agent ID"
 	case "artefact_id":
@@ -229,11 +229,11 @@ func idDescription(name string) string {
 	case "base_version_id":
 		return "Base template version ID"
 	case "build_in_public_playground_id":
-		return "Build-in-public playground ID"
+		return "Build-in-public Playground ID"
 	case "category_id":
 		return "Template category ID"
 	case "ci_host_id":
-		return "CI host ID"
+		return "CI Host ID"
 	case "feedback_id":
 		return "Feedback ID"
 	case "host_id", "target_host_id":
@@ -265,20 +265,20 @@ func idDescription(name string) string {
 var knownPropertyDescriptions = map[string]string{
 	"args":                   "Argument object or command tokens for the target operation.",
 	"action_type":            "Lifecycle action to perform.",
-	"auto_init":              "Initialize the repository with default files.",
-	"auto_switch":            "Switch the target spec to the created version after patch creation.",
-	"base_compose_yaml":      "Docker Compose YAML used as the spec base.",
+	"auto_init":              "Initialize the Git repository with default files.",
+	"auto_switch":            "Switch the target Spec to the created version after patch creation.",
+	"base_compose_yaml":      "Docker Compose YAML used as the Spec base.",
 	"body":                   "Text body to store.",
-	"build_in_public":        "Allow the agent to build in a public playground.",
+	"build_in_public":        "Allow the Agent to build in a public Playground.",
 	"build_overrides_yaml":   "Per-service build override YAML values.",
 	"build_platform":         "Target Docker build platform.",
 	"changelog":              "Human-readable changelog for the created template version.",
-	"confirm":                "Set true to confirm a destructive operation unless the server runs with --yolo.",
+	"confirm":                "Set true to confirm a destructive operation unless the MCP server runs with --yolo.",
 	"confirm_warnings":       "Set true to continue when preview warnings are present.",
 	"content_base64":         "Base64-encoded file content.",
-	"content_path":           "Absolute local path to read content from.",
+	"content_path":           "Absolute local path to read content from (local MCP only).",
 	"content_type":           "MIME content type.",
-	"cpu_limit":              "CPU limit for the agent runtime.",
+	"cpu_limit":              "CPU limit for the Agent runtime.",
 	"credentials":            "Provider-specific credential payload.",
 	"description":            "Optional description.",
 	"dns_credentials":        "DNS provider credentials.",
@@ -289,18 +289,18 @@ var knownPropertyDescriptions = map[string]string{
 	"domain":                 "Domain name.",
 	"domains_input":          "Domain list or domain configuration input.",
 	"edits":                  "Patch edits to apply.",
-	"enabled":                "Whether the resource is enabled.",
+	"enabled":                "Whether this setting or resource is enabled.",
 	"https_enabled":          "Enable HTTPS routing for the Host.",
-	"env_overrides":          "Environment variable overrides for a playground launch.",
+	"env_overrides":          "Environment variable overrides for a Playground launch.",
 	"event_filters":          "Webhook event filter object.",
 	"events":                 "Webhook event names.",
-	"expires_at":             "Expiration time. For playgrounds, this is when the playground is automatically deleted; for API keys, this is when the key stops working.",
+	"expires_at":             "Expiration time. For Playgrounds, this is when the Playground is automatically deleted; for API keys, this is when the key stops working.",
 	"filename":               "File name.",
 	"tls_certificate_pem":    "Write-only TLS certificate PEM for provided Host certificates.",
 	"tls_certificate_source": "Host TLS certificate source: automatic or provided.",
 	"tls_private_key_pem":    "Write-only TLS private key PEM for provided Host certificates.",
 	"force":                  "Force the operation when the server permits it.",
-	"git_provider":           "Destination git provider.",
+	"git_provider":           "Destination Git provider.",
 	"granular_scopes":        "Fine-grained API key scopes keyed by resource.",
 	"host":                   "Host name or IP address.",
 	"image_data":             "Base64-encoded image data.",
@@ -311,16 +311,16 @@ var knownPropertyDescriptions = map[string]string{
 	"max_iterations":         "Maximum number of pipeline for_each iterations.",
 	"max_steps":              "Maximum number of pipeline steps.",
 	"mcp_json":               "MCP configuration JSON.",
-	"memory_limit":           "Memory limit for the agent runtime.",
+	"memory_limit":           "Memory limit for the Agent runtime.",
 	"mode":                   "Operation mode.",
 	"model_options":          "Provider-specific model options.",
 	"mount_path":             "Container mount path.",
 	"mounts":                 "Mounted file specifications.",
-	"name":                   "Name.",
+	"name":                   "Resource name.",
 	"name_pattern":           "Case-insensitive substring to match in tool names or descriptions.",
-	"only_services":          "Limit a job-mode run to these service names.",
-	"except_services":        "Exclude these service names from a job-mode run.",
-	"never_expire":           "Prevent the playground from expiring automatically.",
+	"only_services":          "Limit a job-mode run to these Compose service names.",
+	"except_services":        "Exclude these Compose service names from a job-mode run.",
+	"never_expire":           "Prevent the Playground from expiring automatically.",
 	"on_error":               "Error handling mode for this pipeline step.",
 	"operation":              "Schema operation name.",
 	"page":                   "Page number.",
@@ -328,36 +328,36 @@ var knownPropertyDescriptions = map[string]string{
 	"params":                 "Resource-specific parameter object.",
 	"patches":                "Patch operations to preview or apply.",
 	"per_page":               "Number of results per page.",
-	"persist_volumes":        "Persist Docker volumes for the spec.",
+	"persist_volumes":        "Persist Docker volumes for the Spec.",
 	"port":                   "Network port.",
-	"post_init_script":       "Shell script run after agent initialization.",
-	"private":                "Whether the repository is private.",
+	"post_init_script":       "Shell script run after Agent initialization.",
+	"private":                "Whether the Git repository is private.",
 	"provider":               "Provider name.",
-	"provider_api_key_mode":  "Use provider API key mode for the agent.",
-	"prompt":                 "Initial prompt or instructions for the agent.",
+	"provider_api_key_mode":  "Boolean toggle that selects provider-api-key mode when true or oauth when false.",
+	"prompt":                 "Initial prompt or instructions for the Agent.",
 	"public":                 "Whether the template version is public.",
 	"q":                      "Search query.",
 	"query":                  "Search query.",
 	"readonly":               "Mount the file as read-only.",
 	"regenerate_variables":   "Template variable names to regenerate.",
 	"resource":               "Resource name or alias.",
-	"response_mode":          "Response detail mode.",
+	"response_mode":          "Response detail mode: summary or full.",
 	"secret":                 "Whether the value is secret, or a webhook signing secret.",
-	"service":                "Compose service name where applicable; log tools use all services when omitted.",
+	"service":                "Compose service name where applicable; log tools include all services when omitted.",
 	"service_subdomains":     "Per-service subdomain overrides.",
 	"services":               "Per-service configuration.",
 	"sort":                   "Sort expression.",
 	"source_auto_refresh":    "Refresh from source automatically.",
-	"source_auto_upgrade":    "Upgrade linked specs automatically.",
+	"source_auto_upgrade":    "Upgrade linked Specs automatically.",
 	"source_base64":          "Base64-encoded source content.",
 	"source_path":            "Source file path.",
-	"source_ref":             "Source branch, tag, or ref.",
+	"source_ref":             "Source branch, tag, or Git ref.",
 	"source_type":            "Source object type.",
 	"ssh_private_key":        "SSH private key.",
 	"ssl_mode":               "SSL mode.",
-	"status":                 "Resource status filter or target playground status.",
-	"sync_enabled":           "Enable repository sync for the agent.",
-	"syscheck_enabled":       "Enable system checks for the agent.",
+	"status":                 "Filter results by resource status.",
+	"sync_enabled":           "Enable Repository sync for the Agent.",
+	"syscheck_enabled":       "Enable system checks for the Agent.",
 	"system_prompt_mode":     "System prompt mode: default, append, or override.",
 	"main_md":                "Agent-specific main.md content.",
 	"main_md_mode":           "main.md mode: default, append, or override.",
@@ -365,19 +365,19 @@ var knownPropertyDescriptions = map[string]string{
 	"skill_enabled":          "Enable the artefact skill by default.",
 	"skill_path":             "Generated skill filesystem path.",
 	"target_services":        "Compose service names affected by this file or operation.",
-	"template_body":          "Import template YAML body.",
-	"template_body_path":     "Absolute local path to a template YAML file.",
+	"template_body":          "Template YAML body.",
+	"template_body_path":     "Absolute local path to a template YAML file (local MCP only).",
 	"text":                   "Message text.",
 	"timeout":                "Timeout duration.",
 	"timeout_ms":             "Timeout in milliseconds.",
 	"tool":                   "Registered Fibe tool name.",
 	"tool_filters":           "Webhook tool filter object.",
 	"type":                   "Type value.",
-	"url":                    "HTTP URL.",
+	"url":                    "HTTP or HTTPS URL.",
 	"user":                   "SSH username.",
 	"value":                  "Secret or job environment value to store.",
 	"variables":              "Template variables used while rendering a template.",
-	"wait":                   "Wait for affected playground rollout status.",
+	"wait":                   "Wait for affected Playground rollout status.",
 	"wait_timeout":           "Maximum wait duration.",
 }
 

@@ -13,19 +13,19 @@ func localPlaygroundsCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "playgrounds",
 		Aliases: []string{"lp"},
-		Short:   "Explore local playgrounds on this machine",
-		Long: `A CLI utility to explore local Playgrounds.
+		Short:   "Explore local Playgrounds on this machine",
+		Long: `Explore local Playgrounds on this machine without calling the Fibe API.
 
-Reads compose.yml files from the playgrounds directory to discover
-services, URLs, mount points, and other configuration.
+Reads compose.yml files from the Playgrounds directory to discover services,
+URLs, mount points, and configuration.
 
-Environment Variables:
-  HOST_ROOT          Host root, or directory containing playgrounds (default: /opt/fibe/playgrounds)
+ENVIRONMENT VARIABLES:
+  HOST_ROOT          Host root, or directory containing Playgrounds (default: /opt/fibe/playgrounds)
   HOST_ROOT_DOMAIN   Base domain for URLs (default: phoenix.test)
   HOST_URL_SCHEME    URL scheme for exposed services (default: https)
-  PLAYGROUNDS_DIR    Link/state directory shared with the agent UI (fallback: /app/playground)
+  PLAYGROUNDS_DIR    Link/state directory shared with the Agent UI (fallback: /app/playground)
 
-Examples:
+EXAMPLES:
   fibe local playgrounds info --view names
   fibe local playgrounds info --view current
   fibe local playgrounds info --view repos
@@ -50,16 +50,16 @@ func lpInfoCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "info",
-		Short: "Show local playground information",
-		Long: `Show local playground information.
+		Short: "Show local Playground information",
+		Long: `Show local Playground information.
 
-Views:
-  names    List selector-visible mountable local playground names, specs, IDs, and paths.
-  current  Show the currently linked playground JSON state.
-  repos    List git repository roots for the currently linked playground.
-  urls     List exposed service URLs for one playground.
-  mounts   List source-code mount locations for one playground.
-  details  Show full local metadata for one playground.`,
+VIEWS:
+  names    List mountable local Playground names, Specs, and IDs (includes paths in JSON/YAML output).
+  current  Show the currently linked Playground state (formatted text by default; JSON/YAML with -o).
+  repos    List Git repository roots for the currently linked Playground.
+  urls     List exposed service URLs for one Playground (requires --playground).
+  mounts   List source-code mount locations for one Playground (requires --playground).
+  details  Show full local metadata for one Playground (requires --playground).`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			view = strings.ToLower(strings.TrimSpace(view))
@@ -151,8 +151,8 @@ Views:
 		},
 	}
 
-	cmd.Flags().StringVar(&view, "view", "", "Info view: names, current, repos, urls, mounts, or details")
-	cmd.Flags().StringVar(&playground, "playground", "", "Local playground ID, name, compose project, spec, or unique spec prefix")
+	cmd.Flags().StringVar(&view, "view", "", "Info view: names, current, repos, urls, mounts, or details (required)")
+	cmd.Flags().StringVar(&playground, "playground", "", "Local Playground ID, name, Compose project, Spec, or unique Spec prefix (required for urls, mounts, details)")
 	cmd.Flags().StringVar(&linkDir, "link-dir", "", "Current-link directory for views current and repos (default: PLAYGROUNDS_DIR, then /app/playground)")
 	return cmd
 }
@@ -253,13 +253,13 @@ func lpLinkCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "link <id-or-name>",
-		Short: "Link playground directories into a target directory",
-		Long: `Create symlinks from playground mount points into a target directory.
+		Short: "Link Playground directories into a target directory",
+		Long: `Create symlinks from Playground mount points into a target directory.
 
 Uses PLAYGROUNDS_DIR when set, otherwise /app/playground.
 Use --link-dir to override the shared directory. An existing link directory is
-updated in place, so it can be run from inside it; only links are added or
-removed, and other files there are kept.`,
+updated in place, so the command can be run from inside it; only links are
+added or removed, and other files are preserved.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			playgrounds, err := localplaygrounds.Scan(localplaygrounds.BaseDir())

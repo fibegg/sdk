@@ -11,18 +11,20 @@ func secretsCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "secrets",
 		Aliases: []string{"sec"},
-		Short:   "Manage encrypted secrets",
-		Long: `Manage Fibe secrets: encrypted key-value pairs for environment variables.
+		Short:   "Manage encrypted Vault secrets",
+		Long: `Manage encrypted Vault secrets (Enterprise).
 
-Secrets are injected into playgrounds as environment variables.
-Values are encrypted at rest and only revealed with an explicit --reveal flag.
+Vault secrets store encrypted key-value pairs at rest. They are not
+automatically injected into ordinary Playgrounds; read them explicitly with
+--reveal or reference them from job-mode Task ENV entries (fibe job-env).
+Values are omitted by default unless --reveal is passed.
 
 SUBCOMMANDS:
-  list              List all secrets (keys only)
-  get <id-or-key>   Show secret metadata; pass --reveal for plaintext value
-  create            Create a new secret
-  update <id-or-key> Update secret value
-  delete <id-or-key> Delete a secret`,
+  list                List all secrets (metadata only)
+  get <id-or-key>     Show secret metadata; pass --reveal for plaintext value
+  create              Create a new secret
+  update <id-or-key>  Update secret value or description
+  delete <id-or-key>  Delete a secret`,
 	}
 	cmd.AddCommand(secListCmd(), secGetCmd(), secCreateCmd(), secUpdateCmd(), secDeleteCmd())
 	return cmd
@@ -32,10 +34,10 @@ func secListCmd() *cobra.Command {
 	var query, key, sort, createdAfter, createdBefore string
 	cmd := &cobra.Command{
 		Use: "list", Short: "List all secrets",
-		Long: `List all secrets. Values are NOT shown: use 'get --reveal' to reveal.
+		Long: `List all Vault secrets. Values are omitted; use 'fibe secrets get <id-or-key> --reveal' to read a plaintext value.
 
 FILTERS:
-  -q, --query           Search across key, description (substring match)
+  -q, --query           Search across key and description (substring match)
   --key                 Filter by key name (substring match)
 
 DATE RANGE:
@@ -97,10 +99,10 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&query, "query", "q", "", "Search across key, description")
+	cmd.Flags().StringVarP(&query, "query", "q", "", "Search across key and description")
 	cmd.Flags().StringVar(&key, "key", "", "Filter by key (substring)")
-	cmd.Flags().StringVar(&createdAfter, "created-after", "", "Filter: created after date (ISO 8601)")
-	cmd.Flags().StringVar(&createdBefore, "created-before", "", "Filter: created before date (ISO 8601)")
+	cmd.Flags().StringVar(&createdAfter, "created-after", "", "Filter: created on or after date (ISO 8601)")
+	cmd.Flags().StringVar(&createdBefore, "created-before", "", "Filter: created on or before date (ISO 8601)")
 	cmd.Flags().StringVar(&sort, "sort", "", "Sort order (e.g. created_at_desc)")
 	return cmd
 }
@@ -135,7 +137,22 @@ func secCreateCmd() *cobra.Command {
 	var key, value, desc string
 	cmd := &cobra.Command{
 		Use: "create", Short: "Create a new secret",
-		Long: "Create a new encrypted secret.\n\nSECRET CONSTRAINTS:\n  - Keys MUST only contain alphanumeric characters, dashes, and underscores.\n  - Secrets inject into Playground environments automatically.\n  - 'fibe secrets list' and 'fibe secrets get' intentionally omit values. Use 'get --reveal' to decrypt securely.\n\nREQUIRED FLAGS:\n  --key     Secret key name\n  --value   Secret value\n\nOPTIONAL FLAGS:\n  --description   Description\n\nEXAMPLES:\n  fibe secrets create --key DATABASE_URL --value postgres://...\n  fibe secrets create --key API_TOKEN --value xxx --description \"Third-party API\"",
+		Long: `Create a new encrypted Vault secret (Enterprise).
+
+Keys may contain ASCII letters, digits, dashes, and underscores (up to 255
+characters). Values are stored encrypted and omitted from list and get output
+unless --reveal is passed. Also supports --from-file with JSON or YAML.
+
+REQUIRED FLAGS:
+  --key           Secret key name
+  --value         Secret value
+
+OPTIONAL FLAGS:
+  --description   Description
+
+EXAMPLES:
+  fibe secrets create --key DATABASE_URL --value postgres://...
+  fibe secrets create --key API_TOKEN --value xxx --description "Third-party API"`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			params := &fibe.SecretCreateParams{}
@@ -181,6 +198,11 @@ func secUpdateCmd() *cobra.Command {
 	var value, desc string
 	cmd := &cobra.Command{
 		Use: "update <id-or-key>", Short: "Update a secret", Args: cobra.ExactArgs(1),
+		Long: `Update a Vault secret's value or description. Also supports --from-file with JSON or YAML.
+
+EXAMPLES:
+  fibe secrets update DATABASE_URL --value postgres://...
+  fibe secrets update API_TOKEN --description "Rotated token"`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			params := &fibe.SecretUpdateParams{}
@@ -213,6 +235,10 @@ func secUpdateCmd() *cobra.Command {
 func secDeleteCmd() *cobra.Command {
 	return &cobra.Command{
 		Use: "delete <id-or-key>", Short: "Delete a secret", Args: cobra.ExactArgs(1),
+		Long: `Delete a Vault secret.
+
+EXAMPLES:
+  fibe secrets delete API_TOKEN`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			identifier := args[0]

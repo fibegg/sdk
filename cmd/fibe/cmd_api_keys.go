@@ -18,25 +18,33 @@ func apiKeysCmd() *cobra.Command {
 		Long: `Manage Fibe API keys for programmatic access.
 
 API keys support granular scopes and expiration dates.
-The token is only shown once at creation time.
+The full token is shown only once at creation time.
 
-AVAILABLE SCOPES:
+AVAILABLE SCOPES (Community and Enterprise):
   hosts:read, hosts:write, hosts:delete, hosts:manage
   repositories:read, repositories:write, repositories:delete
   specs:read, specs:write, specs:delete
-  playgrounds:read, playgrounds:write, playgrounds:delete
-  import_templates:read, import_templates:write
+  playgrounds:read, playgrounds:write, playgrounds:delete, playgrounds:manage
+  import_templates:read
   agents:read, agents:write, agents:delete
+  launch:write
+  keys:manage
+  git_credentials:read
+  monitor:read
+  * (full access, admin only)
+
+AVAILABLE SCOPES (Enterprise only):
+  import_templates:write
   artefacts:read, artefacts:write, artefacts:delete
   mutters:read, mutters:write
   feedbacks:read, feedbacks:write, feedbacks:delete
-  launch:write
-  keys:manage
   webhooks:read, webhooks:write, webhooks:delete
-  mcp:access
   secrets:read, secrets:write, secrets:delete, secrets:manage
+  job_env:read, job_env:write, job_env:delete, job_env:manage
+  conversations:read, conversations:write, conversations:delete, conversations:manage
+  memories:read, memories:write, memories:delete, memories:manage
   env_packs:read, env_packs:write, env_packs:delete, env_packs:manage
-  * (full access)
+  agent_presets:read, agent_presets:write
 
 SUBCOMMANDS:
   list         List all API keys
@@ -51,7 +59,7 @@ func keyListCmd() *cobra.Command {
 	var query, label, sort string
 	cmd := &cobra.Command{
 		Use: "list", Short: "List all API keys",
-		Long: `List all API keys for the authenticated user. Token values are masked.
+		Long: `List all API keys for the authenticated account. Token values are masked.
 
 FILTERS:
   -q, --query           Search across label (substring match)
@@ -64,7 +72,7 @@ SORTING:
                         Default: created_at_desc
 
 OUTPUT:
-  Columns: ID, LABEL, MASKED_TOKEN, EXPIRES, CREATED
+  Columns: ID, LABEL, SOURCE, MASKED_TOKEN, EXPIRES, CREATED
   Use --output json for full details.
 
 EXAMPLES:
@@ -118,28 +126,29 @@ func keyCreateCmd() *cobra.Command {
 	var agentAccessible bool
 	cmd := &cobra.Command{
 		Use: "create", Short: "Create a new API key",
-		Long: `Create a new API key. The full token is only shown ONCE: save it.
+		Long: `Create a new API key. The full token is shown only once; save it immediately.
 
 AUTH USAGE:
   Send as 'Authorization: Bearer fibe_...' header.
 
 REQUIRED FLAGS:
-  --label                Key label/description
+  --label                Key label or description
+  --scope                Access scopes (repeatable; at least one scope required).
+                         Format: resource:action (e.g. playgrounds:read, agents:write).
+                         The wildcard scope '*' requires an installation admin account.
 
 OPTIONAL FLAGS:
-  --scope                Access scopes (repeatable, default: *). Format: resource:action,
-                         e.g. playgrounds:read, agents:write, mcp:access
-  --granular-scope       Granular scope binding to specific IDs (repeatable).
+  --granular-scope       Restrict a scope to specific resource IDs (repeatable).
                          Format: scope_name=id1,id2,...; scope_name= allows no resources.
                          e.g. --granular-scope specs:read=12,15
   --expires-at           Expiration time (RFC3339, e.g. 2026-12-31T23:59:59Z)
-  --agent-accessible     Allow this key to be used by agents (default: false)
+  --agent-accessible     Allow this key to be used by Agents (default: false)
 
 EXAMPLES:
-  fibe api-keys create --label "CI/CD"
+  fibe api-keys create --label "CI/CD" --scope playgrounds:manage --scope specs:read
   fibe keys create --label "Read only" --scope playgrounds:read --scope agents:read
-  fibe keys create --label "Bot key" --agent-accessible --expires-at 2026-12-31T23:59:59Z
-  fibe keys create --label "Scoped" --granular-scope specs:read=12,15` + generateSchemaDoc(&fibe.APIKeyCreateParams{}),
+  fibe keys create --label "Bot key" --scope playgrounds:read --agent-accessible --expires-at 2026-12-31T23:59:59Z
+  fibe keys create --label "Scoped" --scope specs:read --granular-scope specs:read=12,15` + generateSchemaDoc(&fibe.APIKeyCreateParams{}),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			params := &fibe.APIKeyCreateParams{}
@@ -207,10 +216,10 @@ EXAMPLES:
 		},
 	}
 	cmd.Flags().StringVar(&label, "label", "", "Key label (required)")
-	cmd.Flags().StringSliceVar(&scopes, "scope", nil, "Access scope (repeatable)")
+	cmd.Flags().StringSliceVar(&scopes, "scope", nil, "Access scope (required, repeatable)")
 	cmd.Flags().StringArrayVar(&granularScopes, "granular-scope", nil, "Granular scope (repeatable: scope=id1,id2; scope= allows none)")
 	cmd.Flags().StringVar(&expiresAt, "expires-at", "", "Expiration time (RFC3339)")
-	cmd.Flags().BoolVar(&agentAccessible, "agent-accessible", false, "Allow agent access")
+	cmd.Flags().BoolVar(&agentAccessible, "agent-accessible", false, "Allow Agents to use this key")
 	return cmd
 }
 

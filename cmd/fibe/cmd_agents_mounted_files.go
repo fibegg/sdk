@@ -17,10 +17,20 @@ func agAddMountedFileCmd() *cobra.Command {
 	var readOnly bool
 	cmd := &cobra.Command{
 		Use:   "add-mounted-file <id-or-name>",
-		Short: "Attach a file or Artefact snapshot to an agent",
-		Long: `Attach a mounted file to an agent.
+		Short: "Attach a file or Artefact snapshot to an Agent",
+		Long: `Attach a mounted file to an Agent.
 
-Use --file to upload a local file, or --artefact-id to snapshot an existing Artefact.
+Use --file to upload a local file, or --artefact-id to snapshot an existing
+Library Artefact (Enterprise). Pass exactly one of --file or --artefact-id.
+
+REQUIRED FLAGS:
+  --file          Local file to upload (mutually exclusive with --artefact-id)
+  --artefact-id   Library Artefact ID to snapshot (Enterprise; mutually exclusive with --file)
+  --mount-path    Target path inside the Agent container
+
+OPTIONAL FLAGS:
+  --services      Comma-separated target service names
+  --readonly      Mount file as read-only (default: true)
 
 EXAMPLES:
   fibe agents add-mounted-file my-agent --file ./prod.env --mount-path '%{agent_data}/.env'
@@ -55,11 +65,11 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&filePath, "file", "", "Local file to upload")
-	cmd.Flags().Int64Var(&artefactID, "artefact-id", 0, "Artefact ID to snapshot")
-	cmd.Flags().StringVar(&mountPath, "mount-path", "", "Path inside the agent container")
-	cmd.Flags().StringSliceVar(&targetServices, "services", nil, "Target services")
-	cmd.Flags().BoolVar(&readOnly, "readonly", true, "Mount as read-only")
+	cmd.Flags().StringVar(&filePath, "file", "", "Local file path to upload (use either --file or --artefact-id)")
+	cmd.Flags().Int64Var(&artefactID, "artefact-id", 0, "Library Artefact ID to snapshot (Enterprise; mutually exclusive with --file)")
+	cmd.Flags().StringVar(&mountPath, "mount-path", "", "Target path inside the Agent container (e.g. %{agent_data}/.env)")
+	cmd.Flags().StringSliceVar(&targetServices, "services", nil, "Comma-separated target service names")
+	cmd.Flags().BoolVar(&readOnly, "readonly", true, "Mount file as read-only")
 	return cmd
 }
 
@@ -69,8 +79,16 @@ func agUpdateMountedFileCmd() *cobra.Command {
 	var readOnly bool
 	cmd := &cobra.Command{
 		Use:   "update-mounted-file <id-or-name>",
-		Short: "Update an agent mounted file",
-		Long: `Update metadata on an existing agent mounted file.
+		Short: "Update an Agent mounted file",
+		Long: `Update metadata on an existing Agent mounted file.
+
+REQUIRED FLAGS:
+  --filename     Existing mounted filename
+
+OPTIONAL FLAGS:
+  --mount-path   New target path inside the Agent container
+  --services     Comma-separated target service names
+  --readonly     Mount file as read-only
 
 EXAMPLES:
   fibe agents update-mounted-file my-agent --filename prod.env --mount-path '%{agent_data}/config/prod.env'`,
@@ -91,10 +109,10 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&filename, "filename", "", "Existing filename")
-	cmd.Flags().StringVar(&mountPath, "mount-path", "", "New path inside the agent container")
-	cmd.Flags().StringSliceVar(&targetServices, "services", nil, "Target services")
-	cmd.Flags().BoolVar(&readOnly, "readonly", true, "Mount as read-only")
+	cmd.Flags().StringVar(&filename, "filename", "", "Existing mounted filename (required)")
+	cmd.Flags().StringVar(&mountPath, "mount-path", "", "New target path inside the Agent container")
+	cmd.Flags().StringSliceVar(&targetServices, "services", nil, "Comma-separated target service names")
+	cmd.Flags().BoolVar(&readOnly, "readonly", true, "Mount file as read-only")
 	return cmd
 }
 
@@ -102,8 +120,11 @@ func agRemoveMountedFileCmd() *cobra.Command {
 	var filename string
 	cmd := &cobra.Command{
 		Use:   "remove-mounted-file <id-or-name>",
-		Short: "Remove an agent mounted file",
-		Long: `Remove a mounted file from an agent.
+		Short: "Remove an Agent mounted file",
+		Long: `Remove a mounted file from an Agent.
+
+REQUIRED FLAGS:
+  --filename   Mounted filename to remove
 
 EXAMPLES:
   fibe agents remove-mounted-file my-agent --filename prod.env`,
@@ -120,6 +141,6 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&filename, "filename", "", "Filename to remove")
+	cmd.Flags().StringVar(&filename, "filename", "", "Mounted filename to remove (required)")
 	return cmd
 }

@@ -11,27 +11,27 @@ func repositoriesCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "repositories",
 		Aliases: []string{"repository", "repos"},
-		Short:   "Manage repositories (linked repositories)",
-		Long: `Manage Fibe repositories: linked Git repositories.
+		Short:   "Manage linked Git Repositories",
+		Long: `Manage Fibe Repositories linked to GitHub or Gitea.
 
-Repositories connect your GitHub or Gitea repositories to Fibe for automatic
-syncing, branch tracking, and environment variable detection.
+Repositories connect GitHub or Gitea repositories to Fibe for syncing,
+branch listing, and environment variable defaults.
 
 PROVIDERS:
   github    GitHub repository
-  gitea     Gitea repository (self-hosted)
+  gitea     Gitea repository (Enterprise)
 
 SUBCOMMANDS:
-  list              List all repositories
-  get <id-or-name> Show repository details
-  create            Create a new repository
-  update <id-or-name>       Update repository settings
-  delete <id-or-name>       Delete a repository
-  attach            Attach a GitHub repo by name
-  mirror            Import a GitHub repo into the selected workspace
-  sync <id-or-name>         Trigger repository sync
-  branches <id-or-name>     List branches
-  env-defaults <id-or-name> Get env defaults for a branch`,
+  list                       List all Repositories
+  get <id-or-name>           Show Repository details
+  create                     Create a new Repository
+  update <id-or-name>        Update Repository settings
+  delete <id-or-name>        Delete a Repository
+  attach                     Attach a GitHub repository by full name
+  mirror                     Import a GitHub repository into the selected workspace (Enterprise)
+  sync <id-or-name>          Trigger Repository sync
+  branches <id-or-name>      List Repository branches
+  env-defaults <id-or-name>  Get environment variable defaults for a branch`,
 	}
 
 	cmd.AddCommand(
@@ -46,13 +46,13 @@ func repositoryListCmd() *cobra.Command {
 	var query, status, provider, name, sort, createdAfter, createdBefore, private string
 	cmd := &cobra.Command{
 		Use:   "list",
-		Short: "List all repositories",
-		Long: `List all repositories (repositories) accessible to the authenticated user.
+		Short: "List all Repositories",
+		Long: `List all Repositories accessible to the authenticated account.
 
 FILTERS:
-  -q, --query           Search across name, repository_url (substring match)
-  --status              Filter by exact status. Values: active, syncing, error
-  --provider            Filter by provider. Values: github, gitea
+  -q, --query           Search across name and repository_url (substring match)
+  --status              Filter by exact status. Values: active, disabled
+  --provider            Filter by provider. Values: github, gitea (Enterprise)
   --name                Filter by name (substring match)
   --private             Filter by visibility. Values: true, false
 
@@ -132,13 +132,13 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&query, "query", "q", "", "Search across name, repository URL")
-	cmd.Flags().StringVar(&status, "status", "", "Filter by status")
-	cmd.Flags().StringVar(&provider, "provider", "", "Filter by provider (github, gitea)")
+	cmd.Flags().StringVarP(&query, "query", "q", "", "Search across name and repository URL")
+	cmd.Flags().StringVar(&status, "status", "", "Filter by status (active, disabled)")
+	cmd.Flags().StringVar(&provider, "provider", "", "Filter by provider (github, or gitea on Enterprise)")
 	cmd.Flags().StringVar(&name, "name", "", "Filter by name (substring)")
 	cmd.Flags().StringVar(&private, "private", "", "Filter by visibility (true/false)")
-	cmd.Flags().StringVar(&createdAfter, "created-after", "", "Filter: created after date (ISO 8601)")
-	cmd.Flags().StringVar(&createdBefore, "created-before", "", "Filter: created before date (ISO 8601)")
+	cmd.Flags().StringVar(&createdAfter, "created-after", "", "Filter: created on or after date (ISO 8601)")
+	cmd.Flags().StringVar(&createdBefore, "created-before", "", "Filter: created on or before date (ISO 8601)")
 	cmd.Flags().StringVar(&sort, "sort", "", "Sort order (e.g. created_at_desc)")
 	return cmd
 }
@@ -146,7 +146,7 @@ EXAMPLES:
 func repositoryGetCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "get <id-or-name>",
-		Short: "Show repository details",
+		Short: "Show Repository details",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
@@ -177,24 +177,24 @@ func repositoryCreateCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "create",
-		Short: "Create a new repository from a repository URL",
+		Short: "Create a new Repository from a Git URL",
 		Long: `Link a Git repository to Fibe.
 
-NOTE ON PRIVATE REPOSITORIES:
-  - Private GitHub repositories must be attached natively via the GitHub App (fibe repositories attach).
-  - Private repositories hosted elsewhere CANNOT be publicly synced. They must first be mirrored via Fibe's internal Gitea (fibe repositories mirror).
-  - Branch resolution logic: If source defaults to 'master', it will sync 'master'.
+Private GitHub repositories can be attached via a GitHub App installation
+(fibe repositories attach) or configured with credentials using --from-file.
+Enterprise installations also support Gitea repositories (--provider gitea)
+and importing GitHub repositories (fibe repositories mirror).
 
 REQUIRED FLAGS:
-  --url               Repository URL (HTTPS or SSH)
+  --url               Repository URL (GitHub HTTPS/SSH URL or owner/repo; Gitea URL on Enterprise)
 
 OPTIONAL FLAGS:
-  --name              Display name (defaults to repo name)
+  --name              Display name (defaults to repository name)
   --private           Mark as private (default: false)
-  --default-branch    Default branch name
-  --provider          Provider: github or gitea
+  --default-branch    Default branch name (defaults to main)
+  --provider          Provider: github (or gitea on Enterprise)
 
-For 'credentials' (nested map) use --from-file with JSON.
+Use --from-file with JSON or YAML for credentials and additional fields.
 
 EXAMPLES:
   fibe repositories create --url https://github.com/org/repo
@@ -241,7 +241,7 @@ EXAMPLES:
 	cmd.Flags().StringVar(&name, "name", "", "Display name")
 	cmd.Flags().BoolVar(&private, "private", false, "Mark as private")
 	cmd.Flags().StringVar(&defaultBranch, "default-branch", "", "Default branch name")
-	cmd.Flags().StringVar(&provider, "provider", "", "Provider (github, gitea)")
+	cmd.Flags().StringVar(&provider, "provider", "", "Provider (github, or gitea on Enterprise)")
 	return cmd
 }
 
@@ -251,15 +251,15 @@ func repositoryUpdateCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "update <id-or-name>",
-		Short: "Update repository settings",
-		Long: `Update an existing repository's internal settings.
+		Short: "Update Repository settings",
+		Long: `Update an existing Repository's settings.
 
 OPTIONAL FLAGS:
   --name              New display name
   --url               New repository URL
   --private           Update private setting
   --default-branch    Update default branch
-  --provider          Update provider (github, gitea)
+  --provider          Update provider (github, or gitea on Enterprise)
 
 EXAMPLES:
   fibe repositories update 5 --name renamed
@@ -303,14 +303,14 @@ EXAMPLES:
 	cmd.Flags().StringVar(&repoURL, "url", "", "New repository URL")
 	cmd.Flags().BoolVar(&private, "private", false, "Update private setting")
 	cmd.Flags().StringVar(&defaultBranch, "default-branch", "", "Update default branch")
-	cmd.Flags().StringVar(&provider, "provider", "", "Update provider (github, gitea)")
+	cmd.Flags().StringVar(&provider, "provider", "", "Update provider (github, or gitea on Enterprise)")
 	return cmd
 }
 
 func repositoryDeleteCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "delete <id-or-name>",
-		Short: "Delete a repository",
+		Short: "Delete a Repository",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
@@ -329,15 +329,17 @@ func repositoryAttachCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "attach",
-		Short: "Attach a GitHub repo by full name",
+		Short: "Attach a GitHub Repository by full name",
 		Long: `Attach an existing GitHub repository by its full name (owner/repo).
 
-Requires GitHub App installation on the repository. Team access uses its verified
-organization installation and never a Personal connection.
+Requires a GitHub App installation with access to the repository. Team workspaces
+use a verified organization installation and never a Personal connection.
 
 REQUIRED FLAGS:
-  --repo   GitHub repo full name (e.g., org/repo)
-  --github-installation-id  Explicit verified Team installation
+  --repo                    GitHub repository full name (e.g., org/repo)
+
+OPTIONAL FLAGS:
+  --github-installation-id  Verified Team GitHub installation ID (required when multiple are connected)
 
 EXAMPLES:
   fibe repositories attach --repo myorg/myrepo`,
@@ -356,8 +358,8 @@ EXAMPLES:
 		},
 	}
 
-	cmd.Flags().StringVar(&repo, "repo", "", "GitHub repo full name (required)")
-	cmd.Flags().Int64Var(&installationID, "github-installation-id", 0, "Verified Team GitHub installation")
+	cmd.Flags().StringVar(&repo, "repo", "", "GitHub repository full name (owner/repo, required)")
+	cmd.Flags().Int64Var(&installationID, "github-installation-id", 0, "Verified Team GitHub installation ID (optional)")
 	mustMarkFlagRequired(cmd, "repo")
 	return cmd
 }
@@ -368,17 +370,19 @@ func repositoryMirrorCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "mirror",
-		Short: "Import a GitHub repo into the selected workspace",
-		Long: `Import a GitHub repository into the selected workspace. Personal imports use Gitea;
-Team imports use the verified GitHub organization and wait for completion.
-Team credentials need repositories:read and repositories:write.
+		Short: "Import a GitHub Repository into the selected workspace",
+		Long: `Import a GitHub repository into the selected workspace (Enterprise).
+
+Personal imports use Gitea; Team imports use the verified GitHub organization
+and wait for completion. Team credentials need repositories:read and
+repositories:write.
 
 REQUIRED FLAGS:
-  --url   GitHub repository URL
+  --url                     Source GitHub repository URL
 
 OPTIONAL FLAGS:
-  --name  Name for the imported repository
-  --github-installation-id  Explicit verified Team installation
+  --name                    Name for the imported Repository
+  --github-installation-id  Verified Team GitHub installation ID (required when multiple are connected)
 
 EXAMPLES:
   fibe repositories mirror --url https://github.com/org/repo`,
@@ -402,9 +406,9 @@ EXAMPLES:
 		},
 	}
 
-	cmd.Flags().StringVar(&sourceURL, "url", "", "Source GitHub URL (required)")
-	cmd.Flags().String("name", "", "Name for the mirrored repository (optional)")
-	cmd.Flags().Int64Var(&installationID, "github-installation-id", 0, "Verified Team GitHub installation (required when multiple are connected)")
+	cmd.Flags().StringVar(&sourceURL, "url", "", "Source GitHub repository URL (required)")
+	cmd.Flags().String("name", "", "Name for the imported Repository (optional)")
+	cmd.Flags().Int64Var(&installationID, "github-installation-id", 0, "Verified Team GitHub installation ID (required when multiple are connected)")
 	mustMarkFlagRequired(cmd, "url")
 	return cmd
 }
@@ -412,10 +416,10 @@ EXAMPLES:
 func repositorySyncCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "sync <id-or-name>",
-		Short: "Trigger repository sync",
-		Long: `Trigger an immediate sync of the repository.
+		Short: "Trigger Repository sync",
+		Long: `Trigger an immediate sync of a Repository.
 
-Fetches latest branches, commits, and file changes from the remote.
+Fetches the latest branches, commits, and file changes from the remote.
 
 EXAMPLES:
   fibe repositories sync 7`,
@@ -441,12 +445,12 @@ func repositoryBranchesCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "branches <id-or-name>",
-		Short: "List repository branches",
-		Long: `List branches of a linked repository.
+		Short: "List Repository branches",
+		Long: `List branches of a linked Repository.
 
 OPTIONAL FLAGS:
-  --query   Filter branches by name
-  --limit   Max results (default: 20, max: 50)
+  -q, --query   Filter branches by name
+  --limit       Maximum branches to return (default: 20, max: 50)
 
 EXAMPLES:
   fibe repositories branches 7
@@ -473,8 +477,8 @@ EXAMPLES:
 		},
 	}
 
-	cmd.Flags().StringVarP(&query, "query", "q", "", "Search query")
-	cmd.Flags().IntVar(&limit, "limit", 0, "Max results")
+	cmd.Flags().StringVarP(&query, "query", "q", "", "Filter branches by name")
+	cmd.Flags().IntVar(&limit, "limit", 0, "Maximum branches to return (default 20, max 50)")
 	return cmd
 }
 
@@ -484,13 +488,13 @@ func repositoryEnvDefaultsCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "env-defaults <id-or-name>",
 		Short: "Get environment variable defaults for a branch",
-		Long: `Extract default environment variables from a branch's .env file.
+		Long: `Extract default environment variables from a Repository branch's .env file.
 
 REQUIRED FLAGS:
-  --branch   Branch name to read defaults from
+  --branch     Branch name to read defaults from
 
 OPTIONAL FLAGS:
-  --env-file   Path to env file (default: .env)
+  --env-file   Path to env file inside the repository (default: .env)
 
 EXAMPLES:
   fibe repositories env-defaults 7 --branch main
@@ -514,7 +518,7 @@ EXAMPLES:
 	}
 
 	cmd.Flags().StringVar(&branch, "branch", "", "Branch name (required)")
-	cmd.Flags().StringVar(&envFile, "env-file", ".env", "Env file path")
+	cmd.Flags().StringVar(&envFile, "env-file", ".env", "Path to env file inside the repository")
 	mustMarkFlagRequired(cmd, "branch")
 	return cmd
 }

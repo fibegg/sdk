@@ -16,7 +16,7 @@ func (s *Server) registerStaticResources() {
 	s.mcp.AddResource(mcp.NewResource(
 		"fibe://me",
 		"Authenticated user",
-		mcp.WithResourceDescription("Profile of the API key currently in use. Reads /api/me once and returns the JSON."),
+		mcp.WithResourceDescription("Profile of the API key currently in use. Fetches /api/me and returns the JSON."),
 		mcp.WithMIMEType("application/json"),
 	), func(ctx context.Context, req mcp.ReadResourceRequest) ([]mcp.ResourceContents, error) {
 		c, err := s.resolveClient(ctx)
@@ -33,7 +33,7 @@ func (s *Server) registerStaticResources() {
 	s.mcp.AddResource(mcp.NewResource(
 		"fibe://status",
 		"Account status dashboard",
-		mcp.WithResourceDescription("Counts across all resources (playgrounds, agents, repositories, ...). Single request, full context."),
+		mcp.WithResourceDescription("Resource counts for the current account or Team, plus quotas and rate limits where available."),
 		mcp.WithMIMEType("application/json"),
 	), func(ctx context.Context, req mcp.ReadResourceRequest) ([]mcp.ResourceContents, error) {
 		c, err := s.resolveClient(ctx)
@@ -54,7 +54,7 @@ func (s *Server) registerStaticResources() {
 	s.mcp.AddResource(mcp.NewResource(
 		"fibe://schema",
 		"All JSON Schema hints",
-		mcp.WithResourceDescription("The full Fibe resource schema registry, including generic resource list/get/delete schemas."),
+		mcp.WithResourceDescription("The full Fibe resource schema registry, including list, get, delete, watch, and mutation schemas."),
 		mcp.WithMIMEType("application/json"),
 	), func(ctx context.Context, req mcp.ReadResourceRequest) ([]mcp.ResourceContents, error) {
 		manifest := s.sessionManifest(ctx)
@@ -65,7 +65,7 @@ func (s *Server) registerStaticResources() {
 	s.mcp.AddResource(mcp.NewResource(
 		"fibe://pipeline/schema",
 		"fibe_pipeline DSL reference",
-		mcp.WithResourceDescription("Envelope format for fibe_pipeline: steps, parallel, for_each, return projection, JSONPath bindings."),
+		mcp.WithResourceDescription("Envelope format for fibe_pipeline: steps, parallel, for_each, return projection, and JSONPath bindings."),
 		mcp.WithMIMEType("application/json"),
 	), func(ctx context.Context, req mcp.ReadResourceRequest) ([]mcp.ResourceContents, error) {
 		return jsonResource(req.Params.URI, pipelineDSLSchema), nil
@@ -126,7 +126,7 @@ func (s *Server) registerResourceTemplates() {
 	s.mcp.AddResourceTemplate(mcp.NewResourceTemplate(
 		"fibe://schema/{resource}",
 		"Fibe schema per resource",
-		mcp.WithTemplateDescription("JSON Schema for operations of a specific Fibe resource. Use fibe://schema/list for the generic resource catalog."),
+		mcp.WithTemplateDescription("JSON Schema for operations of a specific Fibe resource. Use fibe://schema/list for the resource catalog."),
 		mcp.WithTemplateMIMEType("application/json"),
 	), schemaHandler)
 	s.mcp.AddResourceTemplate(mcp.NewResourceTemplate(
@@ -139,7 +139,7 @@ func (s *Server) registerResourceTemplates() {
 	s.mcp.AddResourceTemplate(mcp.NewResourceTemplate(
 		"fibe://help/{path}",
 		"Fibe CLI extended help",
-		mcp.WithTemplateDescription("cobra Long help for any fibe subcommand. Use for flag/usage details."),
+		mcp.WithTemplateDescription("Full CLI help for a fibe command path, including usage, flags, and examples."),
 		mcp.WithTemplateMIMEType("text/plain"),
 	), func(ctx context.Context, req mcp.ReadResourceRequest) ([]mcp.ResourceContents, error) {
 		path, _ := parseURIPath(req.Params.URI, "fibe://help/")
@@ -171,7 +171,7 @@ func (s *Server) registerResourceTemplates() {
 	s.mcp.AddResourceTemplate(mcp.NewResourceTemplate(
 		"fibe://pipelines/{pipeline_id}",
 		"Cached pipeline result",
-		mcp.WithTemplateDescription("Cached fibe_pipeline result for this session (5-minute TTL). Same backing store as fibe_pipeline_result."),
+		mcp.WithTemplateDescription("Cached fibe_pipeline result for this session (5-minute TTL). Uses the same cache as fibe_pipeline_result."),
 		mcp.WithTemplateMIMEType("application/json"),
 	), func(ctx context.Context, req mcp.ReadResourceRequest) ([]mcp.ResourceContents, error) {
 		id, _ := parseURIPath(req.Params.URI, "fibe://pipelines/")
@@ -215,23 +215,23 @@ func jsonResource(uri string, v any) []mcp.ResourceContents {
 // than imposing a strict JSON Schema, since the envelope is polymorphic
 // (tool / parallel / for_each shapes).
 var pipelineDSLSchema = map[string]any{
-	"$description": "fibe_pipeline DSL. Compose multiple Fibe tool calls in one round-trip.",
+	"$description": "fibe_pipeline DSL. Compose multiple Fibe tool calls in one round trip.",
 	"properties": map[string]any{
 		"steps": map[string]any{
 			"type":        "array",
-			"description": "Ordered list of steps. Each step is one of: tool-call | parallel-block | for-each-block.",
+			"description": "Ordered list of steps. Each step is a tool call, parallel block, or for_each block.",
 			"items": map[string]any{
 				"oneOf": []any{
 					map[string]any{
 						"title":    "ToolCall",
 						"required": []string{"tool"},
 						"properties": map[string]any{
-							"id":          map[string]any{"type": "string", "description": "Step ID used as reference prefix in later JSONPath expressions ($.<id>.<field>)."},
-							"tool":        map[string]any{"type": "string", "description": "A registered tool name, e.g. fibe_resource_get. fibe_pipeline is not callable here."},
-							"args":        map[string]any{"type": "object", "description": "Tool args. String values starting with \"$.\" are JSONPath expressions."},
-							"on_error":    map[string]any{"type": "string", "enum": []string{"abort", "continue"}, "description": "Default: abort."},
-							"input_path":  map[string]any{"type": "string", "description": "Optional JSONPath to narrow args before dispatch."},
-							"output_path": map[string]any{"type": "string", "description": "Optional JSONPath to project tool output before storing."},
+							"id":          map[string]any{"type": "string", "description": "Step ID used as the reference prefix in later JSONPath expressions ($.step_id.field)."},
+							"tool":        map[string]any{"type": "string", "description": "A registered tool name, such as fibe_resource_get. fibe_pipeline cannot be nested."},
+							"args":        map[string]any{"type": "object", "description": "Tool arguments. String values starting with \"$.\" are JSONPath expressions."},
+							"on_error":    map[string]any{"type": "string", "enum": []string{"abort", "continue"}, "description": "Error handling mode: abort (default) or continue."},
+							"input_path":  map[string]any{"type": "string", "description": "Optional JSONPath expression to narrow args before dispatch."},
+							"output_path": map[string]any{"type": "string", "description": "Optional JSONPath expression to project tool output before storing."},
 						},
 					},
 					map[string]any{
@@ -245,9 +245,9 @@ var pipelineDSLSchema = map[string]any{
 						"title":    "ForEachBlock",
 						"required": []string{"for_each", "as", "steps"},
 						"properties": map[string]any{
-							"id":       map[string]any{"type": "string"},
+							"id":       map[string]any{"type": "string", "description": "Optional step ID under which the collected array is stored."},
 							"for_each": map[string]any{"type": "string", "description": "JSONPath expression producing an array."},
-							"as":       map[string]any{"type": "string", "description": "Iteration variable name (referenced as $.<as>)."},
+							"as":       map[string]any{"type": "string", "description": "Iteration variable name, referenced as $.var_name inside nested steps."},
 							"steps":    map[string]any{"type": "array", "description": "Sub-steps executed for each item."},
 							"collect":  map[string]any{"type": "string", "description": "Optional JSONPath projection applied to each iteration's final scope."},
 						},
@@ -255,14 +255,14 @@ var pipelineDSLSchema = map[string]any{
 				},
 			},
 		},
-		"return":          map[string]any{"description": "Projection applied to the final bindings map. Either a JSONPath string or an object literal with JSONPath values."},
-		"dry_run":         map[string]any{"type": "boolean", "description": "Validate refs/schemas without executing."},
+		"return":          map[string]any{"description": "Optional projection applied to the final step bindings. Accepts a JSONPath string or an object literal with JSONPath values."},
+		"dry_run":         map[string]any{"type": "boolean", "description": "Validate step structure, tool names, and edition availability without executing tools."},
 		"cache":           map[string]any{"type": "boolean", "description": "Default true. Set false to skip caching this pipeline result."},
-		"idempotency_key": map[string]any{"type": "string", "description": "Threaded through destructive steps for retry safety."},
+		"idempotency_key": map[string]any{"type": "string", "description": "Optional key threaded through destructive steps for retry safety."},
 	},
 	"examples": []any{
 		map[string]any{
-			"description": "Create, wait, fetch logs: one round-trip.",
+			"description": "Create a Playground, wait until running, and fetch logs in one round trip.",
 			"steps": []map[string]any{
 				{"id": "pg", "tool": "fibe_resource_mutate", "args": map[string]any{"resource": "playground", "operation": "create", "payload": map[string]any{"name": "ci-test", "spec_id_or_name": "starter"}}},
 				{"id": "wait", "tool": "fibe_playgrounds_wait", "args": map[string]any{"id_or_name": "$.pg.id", "status": "running"}},

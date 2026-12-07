@@ -15,7 +15,7 @@ import (
 
 func (s *Server) registerGreenfieldTools() {
 	s.addTool(&toolImpl{
-		name: "fibe_greenfield_create", routes: "GreenfieldService.Create", description: "[MODE:GREENFIELD] Create one or more repositories/Repositories, an app-owned template version, deployed playground, wait for running, and link it locally.", tier: tierGreenfield,
+		name: "fibe_greenfield_create", routes: "GreenfieldService.Create", description: "[MODE:GREENFIELD] Create one or more Git repositories and Fibe Repositories, an app-owned template version, and a deployed Playground, wait until it is running, and link it locally.", tier: tierGreenfield,
 		annotations: toolAnnotations{Idempotent: false},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			params, waitTimeout, err := greenfieldArgsWithClient(ctx, c, args)
@@ -58,24 +58,24 @@ func (s *Server) registerGreenfieldTools() {
 			return result, nil
 		},
 	}, mcp.NewTool("fibe_greenfield_create",
-		mcp.WithDescription("Create a greenfield app in one call: repos/Repositories, app template version, deployed playground, wait until running, and local link in PLAYGROUNDS_DIR (fallback: /app/playground)."),
-		mcp.WithString("name", mcp.Description("Repository/app name; must be unique. Optional when repository_url is provided; inferred from repo name.")),
+		mcp.WithDescription("Create a greenfield app in one call: Git repositories and Fibe Repositories, an app-owned template version, a deployed Playground, wait until running, and link it locally in PLAYGROUNDS_DIR (fallback: /app/playground)."),
+		mcp.WithString("name", mcp.Description("Repository/app name; must be unique. Optional when repository_url is provided (inferred from the repository name).")),
 		mcp.WithString("template_id_or_name", mcp.Description("Template ID or name to use. Optional; defaults to the base template.")),
 		mcp.WithNumber("template_version_id", mcp.Description("Exact template version ID to use. Optional; cannot be combined with template_id_or_name or version.")),
-		mcp.WithString("version", mcp.Description("Template version tag or number for template_id_or_name, e.g. v1. Optional; defaults to latest available version.")),
+		mcp.WithString("version", mcp.Description("Template version tag or number for template_id_or_name, for example v1. Optional; defaults to the latest available version.")),
 		mcp.WithString("template_body", mcp.Description("Template YAML body to use directly. Optional; cannot be combined with template_id_or_name, template_version_id, or version.")),
 		mcp.WithString("template_body_path", mcp.Description("Absolute local path to a template YAML file (local MCP only). Optional; cannot be combined with template_body, template_id_or_name, template_version_id, or version.")),
 		mcp.WithString("repository_url", mcp.Description("GitHub repository as owner/repo, owner/repo@ref, or https://github.com/owner/repo. Optional alternative to template inputs.")),
-		mcp.WithString("config_path", mcp.Description("Config file path inside the GitHub repository. Optional; defaults to fibe.yml, fibe.yaml, docker-compose.yml, docker-compose.yaml.")),
+		mcp.WithString("config_path", mcp.Description("Config file path inside the GitHub repository. Optional; defaults to fibe.yml, fibe.yaml, docker-compose.yml, or docker-compose.yaml.")),
 		mcp.WithString("github_ref", mcp.Description("Git branch, tag, or commit for the config file. Optional.")),
 		mcp.WithString("github_account", mcp.Description("GitHub App installation account owner to use when multiple installations are connected.")),
 		mcp.WithNumber("github_installation_id", mcp.Description("GitHub App installation ID to use when multiple installations are connected.")),
-		mcp.WithString("git_provider", mcp.Description("Destination git provider: gitea or github. Optional; default: gitea.")),
-		mcp.WithBoolean("private", mcp.Description("Create destination repository as private. Optional; Fibe defaults Gitea greenfield repos to private.")),
-		mcp.WithString("host_id_or_name", mcp.Description("Target host ID or name. Optional; defaults to the current Host from FIBE_HOST_ID.")),
-		mcp.WithObject("variables", mcp.Description("Template variables map, e.g. {\"app_name\":\"Tower\"}. Optional.")),
-		mcp.WithObject("service_subdomains", mcp.Description("Exposed service subdomain overrides, e.g. {\"app\":\"my-app\",\"admin\":\"my-app-admin\"}. Optional.")),
-		mcp.WithString("wait_timeout", mcp.Description("Max wait duration, e.g. 10m. Optional; default: 10m.")),
+		mcp.WithString("git_provider", mcp.Description("Destination Git provider: gitea or github. Optional; defaults to gitea here (pass github on Community or Enterprise Teams).")),
+		mcp.WithBoolean("private", mcp.Description("Create the destination repository as private. Optional; Fibe defaults Gitea greenfield repositories to private.")),
+		mcp.WithString("host_id_or_name", mcp.Description("Target Host ID or name. Optional; defaults to FIBE_HOST_ID or the sole launchable Host.")),
+		mcp.WithObject("variables", mcp.Description("Template variables map, for example {\"app_name\":\"Tower\"}. Optional.")),
+		mcp.WithObject("service_subdomains", mcp.Description("Exposed service subdomain overrides, for example {\"app\":\"my-app\",\"admin\":\"my-app-admin\"}. Optional.")),
+		mcp.WithString("wait_timeout", mcp.Description("Maximum wait duration such as 10m (default: 10m). Optional.")),
 	))
 }
 

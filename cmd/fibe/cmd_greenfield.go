@@ -36,17 +36,21 @@ func greenfieldCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "greenfield [github-repo]",
-		Short: "Create a new greenfield app from the platform template flow",
-		Long: `Create a new app from a template, including one or more destination repositories and Repositories, an app-owned template version, and a deployed playground.
+		Short: "Create a new app from a template or GitHub repository",
+		Long: `Create a new app from a template or GitHub repository, provisioning destination
+Git repositories, linking them as Fibe Repositories, creating an app-owned
+template version, and deploying a Playground.
 
-The command calls the Fibe greenfield API, waits for the playground to run,
-and links the local checkout into PLAYGROUNDS_DIR (fallback: /app/playground).
+The command calls the Fibe greenfield API, waits for the Playground to reach
+running, and links the local checkout into PLAYGROUNDS_DIR (fallback: /app/playground).
+Pass --git-provider github on Community installations and Enterprise Teams.
+Use -f / --from-file to pass a JSON/YAML request payload or raw Compose/template YAML.
 
-Examples:
+EXAMPLES:
   fibe greenfield owner/repo --host 12
   fibe greenfield owner/repo@main --file fibe.yml --host 12
   fibe greenfield https://github.com/owner/repo --ref main --host 12
-  fibe greenfield --name my-app --template "Rails 8 Starter Kit"
+  fibe greenfield --name my-app --template "Rails 8 Starter Kit" --git-provider github
   fibe greenfield --name my-app --template-version 912
   fibe greenfield --name my-app --service-subdomain app=my-app --service-subdomain admin=my-app-admin
   fibe greenfield --name my-app -f my-template.yml
@@ -199,21 +203,21 @@ Examples:
 	}
 
 	cmd.Flags().SortFlags = false
-	cmd.Flags().StringVar(&name, "name", "", "Repository/app name (optional with github-repo; must be unique)")
-	cmd.Flags().StringVar(&gitProvider, "git-provider", "gitea", "Destination git provider: gitea or github (optional, default: gitea)")
+	cmd.Flags().StringVar(&name, "name", "", "Repository and app name (optional with github-repo; must be unique)")
+	cmd.Flags().StringVar(&gitProvider, "git-provider", "gitea", "Destination Git provider: gitea or github (use github on Community and Enterprise Teams)")
 	cmd.Flags().BoolVar(&private, "private", false, "Create destination repository as private")
-	cmd.Flags().StringVar(&templateID, "template", "", "Template ID or name to use (optional, default: base template)")
+	cmd.Flags().StringVar(&templateID, "template", "", "Template ID or name to use (optional; defaults to base template)")
 	cmd.Flags().Int64Var(&templateVersionID, "template-version", 0, "Exact template version ID to use (optional)")
-	cmd.Flags().StringVar(&version, "version", "", "Template version tag or number when --template is used (e.g. v1, optional, default: latest version)")
-	cmd.Flags().StringVar(&templateBody, "template-body", "", "Template YAML body to use directly (optional)")
-	cmd.Flags().StringVar(&repoFile, "file", "", "Config file path inside the GitHub repository (optional; defaults to fibe.yml, fibe.yaml, docker-compose.yml, docker-compose.yaml)")
+	cmd.Flags().StringVar(&version, "version", "", "Template version tag or number when --template is used (e.g. v1; defaults to latest version)")
+	cmd.Flags().StringVar(&templateBody, "template-body", "", "Inline template YAML body or @path to a file (expands \\n escapes)")
+	cmd.Flags().StringVar(&repoFile, "file", "", "Config file path inside the GitHub repository (defaults to fibe.yml, fibe.yaml, docker-compose.yml, docker-compose.yaml)")
 	cmd.Flags().StringVar(&repoRef, "ref", "", "Git branch, tag, or commit for the config file (optional)")
 	cmd.Flags().StringVar(&githubAccount, "github-account", "", "GitHub App installation account owner to use when multiple installations are connected")
 	cmd.Flags().Int64Var(&githubInstallationID, "github-installation-id", 0, "GitHub App installation ID to use when multiple installations are connected")
-	cmd.Flags().StringVar(&hostID, "host", "", "Target host ID or name (optional, default: current Host)")
-	cmd.Flags().StringSliceVar(&vars, "var", nil, "Set template variables (e.g., --var app_name=Tower, optional)")
-	cmd.Flags().StringSliceVar(&serviceSubdomains, "service-subdomain", nil, "Set an exposed service subdomain override (repeatable, e.g., --service-subdomain app=my-app)")
-	cmd.Flags().DurationVar(&waitTimeout, "wait-timeout", 10*time.Minute, "Maximum time to wait for the playground to reach running (optional, default 10m0s)")
+	cmd.Flags().StringVar(&hostID, "host", "", "Target Host ID or name (defaults to FIBE_HOST_ID or the sole launchable Host)")
+	cmd.Flags().StringSliceVar(&vars, "var", nil, "Set template variables (repeatable, e.g. --var app_name=Tower)")
+	cmd.Flags().StringSliceVar(&serviceSubdomains, "service-subdomain", nil, "Set an exposed service subdomain override (repeatable, e.g. --service-subdomain app=my-app)")
+	cmd.Flags().DurationVar(&waitTimeout, "wait-timeout", 10*time.Minute, "Maximum time to wait for the Playground to reach running")
 	cmd.Flags().Int64Var(&templateIDTypoTempalte, "tempalte-id", 0, "Alias for --template")
 	cmd.Flags().Int64Var(&templateIDTypoTemlate, "temlate-id", 0, "Alias for --template")
 	_ = cmd.Flags().MarkHidden("tempalte-id")

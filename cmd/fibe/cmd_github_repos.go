@@ -25,16 +25,16 @@ func githubRepoCreateCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "create",
 		Short: "Create a new GitHub repository",
-		Long: `Create a new GitHub repository.
+		Long: `Create a new GitHub repository and register it as a Fibe Repository.
 
 REQUIRED FLAGS:
-  --name    Repository name
+  --name                    Repository name
 
 OPTIONAL FLAGS:
-  --private      Create as private repository
-  --auto-init    Initialize with README
-  --description  Repository description
-  --github-installation-id  Verified Team installation
+  --private                 Create as a private repository
+  --auto-init               Initialize with a README
+  --description             Repository description
+  --github-installation-id  Verified Team GitHub installation ID (required when multiple are connected)
 
 EXAMPLES:
   fibe github-repos create --name my-repo
@@ -60,9 +60,9 @@ EXAMPLES:
 		},
 	}
 	cmd.Flags().StringVar(&name, "name", "", "Repository name (required)")
-	cmd.Flags().BoolVar(&private, "private", false, "Create as private")
-	cmd.Flags().BoolVar(&autoInit, "auto-init", false, "Initialize with README")
+	cmd.Flags().BoolVar(&private, "private", false, "Create as a private repository")
+	cmd.Flags().BoolVar(&autoInit, "auto-init", false, "Initialize with a README")
 	cmd.Flags().StringVar(&description, "description", "", "Repository description")
-	cmd.Flags().Int64Var(&installationID, "github-installation-id", 0, "Verified Team GitHub installation")
+	cmd.Flags().Int64Var(&installationID, "github-installation-id", 0, "Verified Team GitHub installation ID")
 	return cmd
 }

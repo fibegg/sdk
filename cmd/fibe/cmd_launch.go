@@ -43,35 +43,40 @@ func launchCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "launch [source]",
-		Short: "Launch a spec, template, compose file, or GitHub repository",
-		Long: `Launch a Fibe app from one explicit source.
+		Short: "Launch a Spec, template, Compose file, or GitHub Repository",
+		Long: `Launch a Fibe Playground or Spec from one explicit source.
 
 SOURCE SELECTION:
-  --template <id-or-name>          Launch latest or selected version of a template
-  --template-version <id>          Launch an exact template version ID
-  --spec <id-or-name>          Create a playground from an existing spec
-  --compose <yaml-or-@file>        Create a spec and playground from compose YAML
-  --repo <owner/repo[@ref]|url>    Create a spec and playground from repository config
+  [source]                         Positional source: GitHub repo (owner/repo[@ref] or URL)
+                                   or unambiguous template or Spec name (numeric IDs require a flag)
+  --template <id-or-name>          Launch latest or selected version of a template (Enterprise)
+  --template-version <id>          Launch an exact template version ID (Enterprise)
+  --spec <id-or-name>              Create a Playground from an existing Spec
+  --compose <yaml-or-@file>        Create a Spec and Playground from Compose YAML
+  --repo <owner/repo[@ref]|url>    Create a Spec and Playground from a GitHub Repository
+  -f, --from-file <path-or-->      Read Compose YAML from a file or stdin when no other source is set
 
 If a template is selected and neither --version nor --template-version is set,
-the latest template version is used. If --host is omitted, the SDK uses
-FIBE_HOST_ID or infers the only launchable Host.
+the latest template version is used. If --host is omitted, the CLI uses
+FIBE_HOST_ID or infers the sole launchable Host.
 
-SERVICE OVERRIDES:
-  --service SERVICE.FIELD=VALUE applies runtime Playground config only. It does
-  not edit the compose file, TemplateVersion, or Spec.
-  Existing Spec launches use --service; --var, --env, --subdomain and
+SERVICE OVERRIDES & FLAGS:
+  --service SERVICE.FIELD=VALUE applies runtime Playground overrides only; it
+  does not modify the Compose file, template version, or Spec.
+  Existing Spec launches use --service; --var, --env, --subdomain, and
   --persist-volumes are rejected for that source. --version requires --template.
-  --repository and creation/job flags require Compose or repository sources.
-  --file, --ref and GitHub installation selectors require repository sources.
-  Text supplied as @path must be readable; a failed read is never literal text.
+  --repository, --job-mode, and Playground creation toggles require Compose or
+  Repository sources. --file, --ref, and GitHub installation selectors require
+  Repository sources. --wait-timeout requires --wait.
+  Text supplied as @path must be readable; a failed read is never sent literally.
 
 EXAMPLES:
-  fibe launch --template billing-app --name billing-staging --host next --persist-volumes --subdomain web=billing-staging --service web.exposure_port=3000 --service web.exposure_visibility=external
-  fibe launch --template-version 912 --name branch-a --host next --subdomain web=branch-a --wait
-  fibe launch --spec starter --name demo --host next --service worker.env_vars.QUEUE=critical
-  fibe launch --compose @docker-compose.yml --name demo --host next --persist-volumes
-  fibe launch --repo owner/repo@main --name demo --host next`,
+  fibe launch --template starter-app --name app-staging --host my-host --persist-volumes --subdomain web=app-staging --service web.exposure_port=3000 --service web.exposure_visibility=external
+  fibe launch --template-version 912 --name branch-a --host my-host --subdomain web=branch-a --wait
+  fibe launch --spec starter --name demo --host my-host --service worker.env_vars.QUEUE=critical
+  fibe launch --compose @docker-compose.yml --name demo --host my-host --persist-volumes
+  fibe launch --repo owner/repo@main --name demo --host my-host
+  fibe launch owner/repo@main --name demo --host my-host`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
@@ -197,27 +202,27 @@ EXAMPLES:
 		},
 	}
 
-	cmd.Flags().StringVar(&envPackSelection, "env-pack-attachments", "", "Ordered recipient pack references as JSON array or @file; [] opts out, omitted/null inherits")
+	cmd.Flags().StringVar(&envPackSelection, "env-pack-attachments", "", "Ordered ENV pack attachments as a JSON array or @file (Enterprise; [] attaches none, omitted/null inherits)")
 	cmd.Flags().StringVar(&template, "template", "", "Template ID or name")
 	cmd.Flags().StringVar(&templateVersion, "template-version", "", "Exact template version ID")
 	cmd.Flags().StringVar(&spec, "spec", "", "Spec ID or name")
 	cmd.Flags().StringVar(&compose, "compose", "", "Docker Compose or Fibe YAML content, or @path")
 	cmd.Flags().StringVar(&repo, "repo", "", "GitHub repository as owner/repo, owner/repo@ref, or URL")
-	cmd.Flags().StringVar(&name, "name", "", "Playground/app name")
-	cmd.Flags().StringVar(&host, "host", "", "Target Host ID or name; inferred when exactly one launchable Host exists")
-	cmd.Flags().Int64Var(&version, "version", 0, "Template version number when --template is used; omitted means latest")
+	cmd.Flags().StringVar(&name, "name", "", "Playground or Spec name")
+	cmd.Flags().StringVar(&host, "host", "", "Target Host ID or name (inferred from FIBE_HOST_ID or sole launchable Host when omitted)")
+	cmd.Flags().Int64Var(&version, "version", 0, "Template version number when --template is used (omitted uses latest)")
 	cmd.Flags().StringVar(&repoFile, "file", "", "Config file path inside the GitHub repository")
-	cmd.Flags().StringVar(&repoRef, "ref", "", "Git branch, tag, or commit for repository config")
+	cmd.Flags().StringVar(&repoRef, "ref", "", "Git branch, tag, or commit for Repository config")
 	cmd.Flags().StringVar(&githubAccount, "github-account", "", "GitHub App installation account owner")
 	cmd.Flags().Int64Var(&githubInstallationID, "github-installation-id", 0, "GitHub App installation ID")
-	cmd.Flags().BoolVar(&jobMode, "job-mode", false, "Create as a task/job for compose or repo sources")
-	cmd.Flags().BoolVar(&createPlayground, "create-playground", false, "Force playground creation for compose or repo sources")
-	cmd.Flags().BoolVar(&noCreatePlayground, "no-create-playground", false, "Create only the spec for compose or repo sources")
-	cmd.Flags().BoolVar(&persistVolumes, "persist-volumes", false, "Persist Docker volumes across playground recreations")
-	cmd.Flags().BoolVar(&wait, "wait", false, "Wait for created playground to reach running")
-	cmd.Flags().DurationVar(&waitTimeout, "wait-timeout", 10*time.Minute, "Maximum wait duration")
+	cmd.Flags().BoolVar(&jobMode, "job-mode", false, "Create as a job-mode Task for Compose or Repository sources (Enterprise)")
+	cmd.Flags().BoolVar(&createPlayground, "create-playground", false, "Force Playground creation for Compose or Repository sources")
+	cmd.Flags().BoolVar(&noCreatePlayground, "no-create-playground", false, "Create only the Spec for Compose or Repository sources")
+	cmd.Flags().BoolVar(&persistVolumes, "persist-volumes", false, "Persist Docker volumes across Playground recreations")
+	cmd.Flags().BoolVar(&wait, "wait", false, "Wait for created Playground to reach running")
+	cmd.Flags().DurationVar(&waitTimeout, "wait-timeout", 10*time.Minute, "Maximum wait duration (requires --wait)")
 	cmd.Flags().StringArrayVar(&launchVars, "var", nil, "Template variable override as key=value (repeatable)")
-	cmd.Flags().StringArrayVar(&launchRepositories, "repository", nil, "Map private Git repository to Repository ID or name for compose/repo sources")
+	cmd.Flags().StringArrayVar(&launchRepositories, "repository", nil, "Map private Git repository to Repository ID or name for Compose or Repository sources")
 	cmd.Flags().StringArrayVar(&envFlags, "env", nil, "Runtime environment override as KEY=VALUE (repeatable)")
 	cmd.Flags().StringArrayVar(&subdomainFlags, "subdomain", nil, "Service subdomain override as SERVICE=SUBDOMAIN (repeatable)")
 	cmd.Flags().StringArrayVar(&serviceFlags, "service", nil, "Runtime service override as SERVICE.FIELD=VALUE (repeatable)")

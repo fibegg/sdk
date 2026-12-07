@@ -14,11 +14,10 @@ func webhooksCmd() *cobra.Command {
 		Use:     "webhooks",
 		Aliases: []string{"wh"},
 		Short:   "Manage webhook endpoints",
-		Long: `Manage Fibe webhook endpoints: HTTP callbacks for platform events.
+		Long: `Manage Fibe webhook endpoints (Enterprise): HTTP callbacks for platform events.
 
-Webhooks deliver real-time event notifications to your URL.
-Each endpoint can subscribe to specific event types and optionally
-filter by resource IDs.
+Webhooks deliver event notifications to your URL. Each endpoint subscribes to
+specific event types and can optionally filter deliveries by resource IDs.
 
 SUBCOMMANDS:
   list              List all webhook endpoints
@@ -38,10 +37,10 @@ func whListCmd() *cobra.Command {
 	var query, url, sort, enabled string
 	cmd := &cobra.Command{
 		Use: "list", Short: "List all webhook endpoints",
-		Long: `List all webhook endpoints for the authenticated user.
+		Long: `List all webhook endpoints for the authenticated account.
 
 FILTERS:
-  -q, --query           Search across url, description (substring match)
+  -q, --query           Search across url and description (substring match)
   --enabled             Filter by enabled state. Values: true, false
   --url                 Filter by URL (substring match)
 
@@ -102,7 +101,7 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&query, "query", "q", "", "Search across url, description")
+	cmd.Flags().StringVarP(&query, "query", "q", "", "Search across URL and description")
 	cmd.Flags().StringVar(&enabled, "enabled", "", "Filter by enabled state (true/false)")
 	cmd.Flags().StringVar(&url, "url", "", "Filter by URL (substring)")
 	cmd.Flags().StringVar(&sort, "sort", "", "Sort order (e.g. created_at_desc)")
@@ -112,6 +111,10 @@ EXAMPLES:
 func whGetCmd() *cobra.Command {
 	return &cobra.Command{
 		Use: "get <id>", Short: "Show endpoint details", Args: cobra.ExactArgs(1),
+		Long: `Show details for a webhook endpoint.
+
+EXAMPLES:
+  fibe webhooks get 5`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			id, err := positiveInputID(args[0], "id")
@@ -133,11 +136,10 @@ func whCreateCmd() *cobra.Command {
 	var events, eventFilters, toolFilters []string
 	cmd := &cobra.Command{
 		Use: "create", Short: "Create a new webhook endpoint",
-		Long: `Create a new webhook endpoint.
+		Long: `Create a new webhook endpoint (Enterprise).
 
-WEBHOOK RULES:
-  - Fibe actively prevents SSRF; internal network IPs are strictly prohibited.
-  - 10 consecutive failed deliveries to your host will auto-disable the webhook.
+HTTPS and SSRF destination policies are enforced by the server. After 10
+consecutive failed deliveries, the endpoint is automatically disabled.
 
 REQUIRED FLAGS:
   --url             Delivery URL (HTTPS)
@@ -146,23 +148,19 @@ REQUIRED FLAGS:
 OPTIONAL FLAGS:
   --secret          Signing secret (auto-generated when omitted)
   --description     Endpoint description
-  --event-filter    Restrict an event to specific resource IDs (repeatable)
-                    Format: event=id1,id2,...
-                    e.g. --event-filter playground.created=12,15
-  --tool-filter     Restrict an event to specific MCP tool names (repeatable)
-                    Format: event=tool1,tool2,...
-                    e.g. --tool-filter playground.created=deploy,status
+  --event-filter    Restrict an event to a resource ID (repeatable, format: event=id)
+  --tool-filter     Restrict an event to an MCP tool name (repeatable, format: event=tool)
 
-Filter keys must be event names from fibe webhooks event-types. Tool filters match
-payload.tool_name; built-in lifecycle publishers currently omit it, so these
-filters block their events. An explicit empty array blocks all matches for that
-event. Use --from-file with JSON for empty arrays and complex filters.
+Filter keys must match event names from 'fibe webhooks event-types'. Tool filters
+match payload.tool_name; built-in lifecycle publishers omit it, so tool filters
+block their events. Use --from-file with JSON or YAML for multiple IDs/tools per
+event, empty arrays (which block all matches for that event), and complex filters.
 
 EXAMPLES:
   fibe webhooks create --url https://example.com/hook \
     --event playground.created --event playground.status.changed
   fibe webhooks create --url https://example.com/hook --secret mysecret \
-    --event playground.created --event-filter playground.created=12,15`,
+    --event playground.created --event-filter playground.created=12`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			params := &fibe.WebhookEndpointCreateParams{}
@@ -245,8 +243,8 @@ EXAMPLES:
 	cmd.Flags().StringVar(&urlStr, "url", "", "Delivery URL (required)")
 	cmd.Flags().StringVar(&secret, "secret", "", "Signing secret (optional; auto-generated when omitted)")
 	cmd.Flags().StringSliceVar(&events, "event", nil, "Event types (required, repeatable)")
-	cmd.Flags().StringSliceVar(&eventFilters, "event-filter", nil, "Event filter (repeatable, format: event=id1,id2)")
-	cmd.Flags().StringSliceVar(&toolFilters, "tool-filter", nil, "Tool filter (repeatable, format: event=tool1,tool2)")
+	cmd.Flags().StringSliceVar(&eventFilters, "event-filter", nil, "Event filter (repeatable, format: event=id; use --from-file for multiple IDs)")
+	cmd.Flags().StringSliceVar(&toolFilters, "tool-filter", nil, "Tool filter (repeatable, format: event=tool; use --from-file for multiple tools)")
 	cmd.Flags().StringVar(&desc, "description", "", "Description")
 	return cmd
 }
@@ -262,24 +260,22 @@ func whUpdateCmd() *cobra.Command {
 OPTIONAL FLAGS:
   --url             New endpoint URL
   --secret          New HMAC signing secret
-  --enabled         Enable/disable the endpoint
+  --enabled         Enable or disable the endpoint (only sent when explicitly set)
   --description     New description
   --event           Subscribed events (repeatable, replaces existing list)
-  --event-filter    Event filter (repeatable, format: event=id1,id2,...)
-                    e.g. --event-filter playground.created=12,15
-  --tool-filter     MCP tool filter (repeatable, format: event=tool1,tool2,...)
-                    e.g. --tool-filter playground.created=deploy,status
+  --event-filter    Restrict an event to a resource ID (repeatable, format: event=id)
+  --tool-filter     Restrict an event to an MCP tool name (repeatable, format: event=tool)
 
-Filter keys must be event names from fibe webhooks event-types. Tool filters match
-payload.tool_name; built-in lifecycle publishers currently omit it, so these
-filters block their events. An explicit empty array blocks all matches for that
-event. Use --from-file with JSON for empty arrays and complex filters.
+Filter keys must match event names from 'fibe webhooks event-types'. Tool filters
+match payload.tool_name; built-in lifecycle publishers omit it, so tool filters
+block their events. Use --from-file with JSON or YAML for multiple IDs/tools per
+event, empty arrays (which block all matches for that event), and complex filters.
 
 EXAMPLES:
   fibe webhooks update 5 --enabled=false
   fibe wh update 5 --url https://hooks.example.com/new --secret newSecret
-  fibe wh update 5 --event playground.created --event host.deleted
-  fibe wh update 5 --event-filter playground.created=12,15`,
+  fibe wh update 5 --event playground.created --event host.destroyed
+  fibe wh update 5 --event-filter playground.created=12`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			id, err := positiveInputID(args[0], "id")
@@ -361,10 +357,10 @@ EXAMPLES:
 	cmd.Flags().StringVar(&urlStr, "url", "", "New URL")
 	cmd.Flags().StringVar(&secret, "secret", "", "New HMAC signing secret")
 	cmd.Flags().StringVar(&description, "description", "", "New description")
-	cmd.Flags().BoolVar(&enabled, "enabled", true, "Enable/disable")
+	cmd.Flags().BoolVar(&enabled, "enabled", true, "Enable or disable the endpoint (only sent when explicitly set)")
 	cmd.Flags().StringSliceVar(&events, "event", nil, "Subscribed event (repeatable)")
-	cmd.Flags().StringSliceVar(&eventFilters, "event-filter", nil, "Event filter (repeatable, format: event=id1,id2)")
-	cmd.Flags().StringSliceVar(&toolFilters, "tool-filter", nil, "Tool filter (repeatable, format: event=tool1,tool2)")
+	cmd.Flags().StringSliceVar(&eventFilters, "event-filter", nil, "Event filter (repeatable, format: event=id; use --from-file for multiple IDs)")
+	cmd.Flags().StringSliceVar(&toolFilters, "tool-filter", nil, "Tool filter (repeatable, format: event=tool; use --from-file for multiple tools)")
 	return cmd
 }
 

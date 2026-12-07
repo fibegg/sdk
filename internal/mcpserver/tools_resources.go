@@ -28,7 +28,7 @@ func (s *Server) registerResourceTools() {
 
 	s.addTool(&toolImpl{
 		name: "fibe_resource_list", routes: "-",
-		description: "[MODE:DIALOG] List a supported flat Fibe resource. Use fibe_schema with resource=list to discover resource names, aliases, and list params.",
+		description: "[MODE:DIALOG] List a supported Fibe resource. Use fibe_schema with resource=list to discover resource names, aliases, and list parameters.",
 		tier:        tierBase,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
@@ -46,14 +46,14 @@ func (s *Server) registerResourceTools() {
 			return rt.list(ctx, c, params)
 		},
 	}, mcp.NewTool("fibe_resource_list",
-		mcp.WithDescription("[MODE:DIALOG] List a supported flat Fibe resource. Use fibe_schema with resource=list to discover resource names, aliases, and list params."),
-		mcp.WithString("resource", mcp.Required(), mcp.Enum(listResourceSelectors...), mcp.Description("Canonical resource name or explicit alias, e.g. playground, spec, repository, api_key.")),
-		mcp.WithObject("params", mcp.Description("Resource-specific list filters. Inspect with fibe_schema(resource:<name>, operation:list).")),
+		mcp.WithDescription("[MODE:DIALOG] List a supported Fibe resource. Use fibe_schema with resource=list to discover resource names, aliases, and list parameters."),
+		mcp.WithString("resource", mcp.Required(), mcp.Enum(listResourceSelectors...), mcp.Description("Canonical resource name or explicit alias, for example playground, spec, repository, or api_key.")),
+		mcp.WithObject("params", mcp.Description("Resource-specific list filters. Inspect with fibe_schema using the target resource and operation \"list\".")),
 	))
 
 	s.addTool(&toolImpl{
 		name: "fibe_resource_watch", routes: "-",
-		description: "[MODE:DIALOG] Watch supported Fibe resource events.",
+		description: "[MODE:DIALOG] Watch supported Fibe resource events (currently supports agent resources).",
 		tier:        tierBase,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
@@ -71,15 +71,15 @@ func (s *Server) registerResourceTools() {
 			return s.runResourceWatch(ctx, c, canonical, args)
 		},
 	}, mcp.NewTool("fibe_resource_watch",
-		mcp.WithDescription("[MODE:DIALOG] Watch supported Fibe resource events. Currently supports agent resources."),
+		mcp.WithDescription("[MODE:DIALOG] Watch supported Fibe resource events (currently supports agent resources)."),
 		mcp.WithString("resource", mcp.Required(), mcp.Enum(resourceschema.ResourceSelectorsForOperation("watch")...), mcp.Description("Canonical resource name or explicit alias.")),
-		mcp.WithNumber("max_events", mcp.Description("Stop after N events (default: 25).")),
-		mcp.WithString("duration", mcp.Description("Max watch duration as Go duration (default: 30s, max: 30m).")),
+		mcp.WithNumber("max_events", mcp.Description("Stop after this many events (default: 25).")),
+		mcp.WithString("duration", mcp.Description("Maximum watch duration such as 30s or 5m (default: 30s, max: 30m).")),
 	))
 
 	s.addTool(&toolImpl{
 		name: "fibe_resource_get", routes: "-",
-		description: "[MODE:DIALOG] Get a supported Fibe resource by ID, name, or key where supported. Playground reads include service_urls and service runtime status. Use artefact_attachment or agent_attachment to download attached runtime file content.",
+		description: "[MODE:DIALOG] Get a supported Fibe resource by ID, by name for named resources, or by key for secrets. Playground reads include service_urls and service runtime status. Secret and job_env reads do not reveal plaintext values; artefact_attachment and agent_attachment return base64-encoded file content.",
 		tier:        tierBase,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
@@ -103,19 +103,19 @@ func (s *Server) registerResourceTools() {
 			return rt.get(ctx, c, identifier)
 		},
 	}, mcp.NewTool("fibe_resource_get",
-		mcp.WithDescription("[MODE:DIALOG] Get a supported Fibe resource by ID, by name for named resources, or by key for secrets. Playground reads include service_urls and service runtime status. Secret and job_env reads do not reveal plaintext values; artefact_attachment and agent_attachment return base64 file content."),
-		mcp.WithString("resource", mcp.Required(), mcp.Enum(getResourceSelectors...), mcp.Description("Canonical resource name or explicit alias, e.g. playground, artefact, artefact_attachment, spec, repository, webhook.")),
+		mcp.WithDescription("[MODE:DIALOG] Get a supported Fibe resource by ID, by name for named resources, or by key for secrets. Playground reads include service_urls and service runtime status. Secret and job_env reads do not reveal plaintext values; artefact_attachment and agent_attachment return base64-encoded file content."),
+		mcp.WithString("resource", mcp.Required(), mcp.Enum(getResourceSelectors...), mcp.Description("Canonical resource name or explicit alias, for example playground, artefact, artefact_attachment, spec, repository, or webhook.")),
 		mcp.WithNumber("id", mcp.Description("Numeric ID of the selected resource.")),
 		mcp.WithString("id_or_name", mcp.Description("Numeric ID or name for named resources.")),
 		mcp.WithString("id_or_key", mcp.Description("Numeric ID or key for secrets.")),
-		mcp.WithString("agent_id_or_name", mcp.Description("Agent ID or name for resource-specific reads such as agent_attachment.")),
-		mcp.WithString("filename", mcp.Description("Runtime filename for resource-specific reads such as agent_attachment.")),
-		mcp.WithString("conversation_id", mcp.Description("Runtime conversation/thread ID for resource-specific reads such as agent_attachment.")),
+		mcp.WithString("agent_id_or_name", mcp.Description("Agent ID or name for Agent-scoped reads such as agent_attachment and agent_poke.")),
+		mcp.WithString("filename", mcp.Description("Runtime filename for Agent-scoped reads such as agent_attachment.")),
+		mcp.WithString("conversation_id", mcp.Description("Runtime conversation or thread ID for Agent-scoped reads such as agent_attachment.")),
 	))
 
 	s.addTool(&toolImpl{
 		name: "fibe_resource_delete", routes: "-",
-		description: "[MODE:SIDEEFFECTS] Delete a supported flat Fibe resource by ID, name, or key where supported.",
+		description: "[MODE:SIDEEFFECTS] Delete a supported Fibe resource by ID, by name for named resources, or by key for secrets.",
 		tier:        tierBase,
 		annotations: toolAnnotations{Destructive: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
@@ -144,14 +144,14 @@ func (s *Server) registerResourceTools() {
 			return deletedResourceResult(name, identifier), nil
 		},
 	}, mcp.NewTool("fibe_resource_delete",
-		mcp.WithDescription("[MODE:SIDEEFFECTS] Delete a supported flat Fibe resource by ID, by name for named resources, or by key for secrets."),
-		mcp.WithString("resource", mcp.Required(), mcp.Enum(deleteResourceSelectors...), mcp.Description("Canonical resource name or explicit alias, e.g. playground, spec, repository, api_key.")),
+		mcp.WithDescription("[MODE:SIDEEFFECTS] Delete a supported Fibe resource by ID, by name for named resources, or by key for secrets."),
+		mcp.WithString("resource", mcp.Required(), mcp.Enum(deleteResourceSelectors...), mcp.Description("Canonical resource name or explicit alias, for example playground, spec, repository, or api_key.")),
 		mcp.WithNumber("id", mcp.Description("Numeric ID of the selected resource.")),
 		mcp.WithString("id_or_name", mcp.Description("Numeric ID or name for named resources.")),
 		mcp.WithString("id_or_key", mcp.Description("Numeric ID or key for secrets.")),
-		mcp.WithString("agent_id_or_name", mcp.Description("Agent ID or name for resource-specific deletes such as agent_poke.")),
-		mcp.WithString("template_id_or_name", mcp.Description("Template ID or name for resource-specific deletes such as template_version.")),
-		mcp.WithBoolean("confirm", mcp.Description("Must be true unless server is running with --yolo")),
+		mcp.WithString("agent_id_or_name", mcp.Description("Agent ID or name for Agent-scoped deletes such as agent_poke.")),
+		mcp.WithString("template_id_or_name", mcp.Description("Template ID or name for template-scoped deletes such as template_version.")),
+		mcp.WithBoolean("confirm", mcp.Description("Must be true unless the MCP server runs with --yolo.")),
 	))
 }
 

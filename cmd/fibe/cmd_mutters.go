@@ -11,15 +11,15 @@ func muttersCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "mutters",
 		Aliases: []string{"mut"},
-		Short:   "Manage agent mutters (observations)",
-		Long: `Manage mutters: agent observation and monitoring data.
+		Short:   "Manage Agent mutters",
+		Long: `Manage mutters: structured progress and observation entries for Agents (Enterprise).
 
-Mutters capture structured observations from agent runs, including
-status updates, severity markers, and playground-scoped data.
+Mutters capture short entries from Agent runs, such as proof of verified work,
+problems, or blockers, optionally associated with a Playground.
 
 SUBCOMMANDS:
-  get <agent-id-or-name>        Get agent mutters
-  create <agent-id-or-name>     Create a mutter item`,
+  get <agent-id-or-name>     Get Agent mutters
+  create <agent-id-or-name>  Create a mutter item`,
 	}
 	cmd.AddCommand(mutterGetCmd(), mutterCreateCmd())
 	return cmd
@@ -28,12 +28,12 @@ SUBCOMMANDS:
 func mutterGetCmd() *cobra.Command {
 	var playground, query, status, severity string
 	cmd := &cobra.Command{
-		Use: "get <agent-id-or-name>", Short: "Get agent mutters", Args: cobra.ExactArgs(1),
-		Long: `Get mutters for an agent with optional filters.
+		Use: "get <agent-id-or-name>", Short: "Get Agent mutters", Args: cobra.ExactArgs(1),
+		Long: `Get mutters for an Agent with optional filters (Enterprise).
 
 FILTERS:
   -q, --query           Search across mutter values (substring match)
-  --playground          Filter by playground ID or name or name
+  --playground          Filter by Playground ID or name
   --status              Filter by status
   --severity            Filter by severity
 
@@ -71,7 +71,7 @@ EXAMPLES:
 		},
 	}
 	cmd.Flags().StringVarP(&query, "query", "q", "", "Search across mutter values")
-	cmd.Flags().StringVar(&playground, "playground", "", "Filter by playground ID or name or name")
+	cmd.Flags().StringVar(&playground, "playground", "", "Filter by Playground ID or name")
 	cmd.Flags().StringVar(&status, "status", "", "Filter by status")
 	cmd.Flags().StringVar(&severity, "severity", "", "Filter by severity")
 	return cmd
@@ -82,18 +82,18 @@ func mutterCreateCmd() *cobra.Command {
 	var playground string
 	cmd := &cobra.Command{
 		Use: "create <agent-id-or-name>", Short: "Create a mutter item", Args: cobra.ExactArgs(1),
-		Long: `Create a new mutter item for an agent.
+		Long: `Append a new mutter item for an Agent (Enterprise).
 
 REQUIRED FLAGS:
-  --type    Item type
-  --body    Item body content
+  --type        Item type (up to 64 characters; common values: proof, problem, blocker)
+  --body        Item body content
 
 OPTIONAL FLAGS:
-  --playground      Associate with a playground
+  --playground  Associate with a Playground ID or name
 
 EXAMPLES:
-  fibe mutters create my-agent --type observation --body "Service restarted"
-  fibe mutters create my-agent --type alert --body "High CPU" --playground 42`,
+  fibe mutters create my-agent --type proof --body "Service restarted and health check passed"
+  fibe mutters create my-agent --type blocker --body "Missing credentials" --playground 42`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 
@@ -116,8 +116,8 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&typ, "type", "", "Item type (required)")
+	cmd.Flags().StringVar(&typ, "type", "", "Item type, e.g. proof, problem, blocker (required)")
 	cmd.Flags().StringVar(&body, "body", "", "Item body (required)")
-	cmd.Flags().StringVar(&playground, "playground", "", "Associate with a playground ID or name")
+	cmd.Flags().StringVar(&playground, "playground", "", "Associate with a Playground ID or name")
 	return cmd
 }

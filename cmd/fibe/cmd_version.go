@@ -30,7 +30,10 @@ Zsh:
   fibe completion zsh > "${fpath[1]}/_fibe"
 
 Fish:
-  fibe completion fish | source`,
+  fibe completion fish | source
+
+PowerShell:
+  fibe completion powershell | Out-String | Invoke-Expression`,
 		ValidArgs:             []string{"bash", "zsh", "fish", "powershell"},
 		DisableFlagsInUseLine: true,
 		Args:                  cobra.MatchAll(cobra.ExactArgs(1), cobra.OnlyValidArgs),

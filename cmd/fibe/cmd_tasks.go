@@ -13,28 +13,27 @@ func tasksCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "tasks",
 		Aliases: []string{"task"},
-		Short:   "Manage tasks (ad-hoc job workloads)",
-		Long: `Manage Fibe tasks: ad-hoc job workloads that run to completion.
+		Short:   "Manage Tasks (one-shot job workloads)",
+		Long: `Manage Fibe Tasks: one-shot job workloads that run to completion (Enterprise).
 
-Unlike playgrounds (long-running environments), tasks are one-shot
-executions created from job-mode specs. They start, run their
-watched services, capture results, and complete.
+Unlike Playgrounds (long-running environments), Tasks are created from job-mode
+Specs. They start, run their watched services, capture results, and complete.
 
 LIFECYCLE:
   - pending:       Queued for deployment
   - in_progress:   Building and running
   - running:       Containers active, waiting for watched services
-  - completed:     All watched services exited successfully
-  - error:         One or more services failed
+  - completed:     Watched services finished (check RESULT for success or failure)
+  - error:         One or more services or deployment steps failed
 
 SUBCOMMANDS:
-  list                List all tasks
-  get <id-or-name>    Show task details
-  trigger             Run a new task from a job-mode spec
-  rerun <id-or-name>  Re-run a completed/failed task
-  status <id-or-name> Check task status and result
-  logs <id-or-name>   Get service logs
-  delete <id-or-name> Delete a task`,
+  list                List all Tasks
+  get <id-or-name>    Show Task details
+  trigger             Run a new Task from a job-mode Spec
+  rerun <id-or-name>  Re-run a completed or failed Task
+  status <id-or-name> Check Task status and result
+  logs <id-or-name>   Get or stream service logs
+  delete <id-or-name> Delete a Task`,
 	}
 
 	cmd.AddCommand(
@@ -54,15 +53,15 @@ func trListCmd() *cobra.Command {
 	var spec string
 	cmd := &cobra.Command{
 		Use:   "list",
-		Short: "List all tasks",
-		Long: `List all tasks (job-mode playgrounds) accessible to the authenticated user.
+		Short: "List all Tasks",
+		Long: `List all Tasks (job-mode runs) accessible to the authenticated account.
 
 FILTERS:
   -q, --query           Search across name (substring match)
-  --status              Filter by exact status. Values: pending, in_progress, running, completed, error
-  --result-status       Filter job result. Values: succeeded, failed, unknown
+  --status              Filter by exact status: pending, in_progress, running, completed, error
+  --result-status       Filter job result: succeeded, failed, unknown
   --name                Filter by name (substring match)
-  --spec            Filter by spec ID or name
+  --spec                Filter by Spec ID or name
 
 DATE RANGE:
   --created-after       Show items created on or after this date (ISO 8601)
@@ -85,9 +84,9 @@ OUTPUT:
 
 EXAMPLES:
   fibe tasks list
-  fibe tr list -q "ci-run"
-  fibe tr list --status completed --sort created_at_desc
-  fibe tr list --created-after 2026-01-01 -o json`,
+  fibe tasks list -q "ci-run"
+  fibe tasks list --status completed --sort created_at_desc
+  fibe tasks list --created-after 2026-01-01 -o json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			params := &fibe.PlaygroundListParams{}
@@ -143,12 +142,12 @@ EXAMPLES:
 		},
 	}
 	cmd.Flags().StringVarP(&query, "query", "q", "", "Search across name")
-	cmd.Flags().StringVar(&status, "status", "", "Filter by status")
+	cmd.Flags().StringVar(&status, "status", "", "Filter by status (pending, in_progress, running, completed, error)")
 	cmd.Flags().StringVar(&resultStatus, "result-status", "", "Filter by job result status (succeeded, failed, unknown)")
 	cmd.Flags().StringVar(&name, "name", "", "Filter by name (substring)")
-	cmd.Flags().StringVar(&spec, "spec", "", "Filter by spec ID or name")
-	cmd.Flags().StringVar(&createdAfter, "created-after", "", "Filter: created after date (ISO 8601)")
-	cmd.Flags().StringVar(&createdBefore, "created-before", "", "Filter: created before date (ISO 8601)")
+	cmd.Flags().StringVar(&spec, "spec", "", "Filter by Spec ID or name")
+	cmd.Flags().StringVar(&createdAfter, "created-after", "", "Filter: created on or after date (ISO 8601)")
+	cmd.Flags().StringVar(&createdBefore, "created-before", "", "Filter: created on or before date (ISO 8601)")
 	cmd.Flags().StringVar(&sort, "sort", "", "Sort order (e.g. created_at_desc)")
 	return cmd
 }
@@ -156,14 +155,15 @@ EXAMPLES:
 func trGetCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "get <id-or-name>",
-		Short: "Show detailed task information",
-		Long: `Get detailed information about a specific task.
+		Short: "Show detailed Task information",
+		Long: `Get detailed information about a specific Task.
 
-Includes status, job result, error messages, and service info.
+Table output prints summary fields, status, result, and errors. Use --output json
+or yaml for full details including service info and per-service job results.
 
 EXAMPLES:
   fibe tasks get 42
-  fibe tr get 42 --output json`,
+  fibe tasks get 42 --output json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
@@ -202,27 +202,27 @@ func trTriggerCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "trigger",
-		Short: "Run a new task from a job-mode spec",
-		Long: `Trigger a new task run from a job-mode spec.
+		Short: "Run a new Task from a job-mode Spec",
+		Long: `Trigger a new Task run from a job-mode Spec.
 
-A task name is auto-generated as "{spec-name}-{random}" unless
-you provide one explicitly with --name.
+A Task name is auto-generated as "{spec-name}-{random}" unless you provide one
+explicitly with --name.
 
 REQUIRED FLAGS:
-  --spec      ID or name of the job-mode spec
+  --spec             ID or name of the job-mode Spec
 
 OPTIONAL FLAGS:
-  --host       Target server ID or name
-  --name          Custom task name (auto-generated if omitted)
-  --env-overrides JSON object of per-run environment overrides
-  --only-service  Run only these service names (repeatable)
-  --except-service Exclude these service names (repeatable)
+  --host             Target Host ID or name
+  --name             Custom Task name (auto-generated if omitted)
+  --env-overrides    JSON object of per-run environment overrides
+  --only-service     Run only these service names (repeatable or comma-separated)
+  --except-service   Exclude these service names (repeatable or comma-separated)
 
 EXAMPLES:
   fibe tasks trigger --spec nightly-build
-  fibe tr trigger --spec nightly-build --host next
-  fibe tr trigger --spec nightly-build --name "my-ci-run"
-  fibe tr trigger --spec nightly-build --only-service tests --env-overrides '{"GITHUB_PAT":"..."}'`,
+  fibe tasks trigger --spec nightly-build --host my-host
+  fibe tasks trigger --spec nightly-build --name "my-ci-run"
+  fibe tasks trigger --spec nightly-build --only-service tests --env-overrides '{"GITHUB_PAT":"..."}'`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			params := &fibe.TaskTriggerParams{
@@ -265,9 +265,9 @@ EXAMPLES:
 		},
 	}
 
-	cmd.Flags().StringVar(&spec, "spec", "", "Job-mode spec ID or name (required)")
-	cmd.Flags().StringVar(&host, "host", "", "Target host ID or name (optional)")
-	cmd.Flags().StringVar(&name, "name", "", "Custom task name (auto-generated if omitted)")
+	cmd.Flags().StringVar(&spec, "spec", "", "Job-mode Spec ID or name (required)")
+	cmd.Flags().StringVar(&host, "host", "", "Target Host ID or name (optional)")
+	cmd.Flags().StringVar(&name, "name", "", "Custom Task name (auto-generated if omitted)")
 	cmd.Flags().StringVar(&envOverridesJSON, "env-overrides", "", "JSON object of per-run environment overrides")
 	cmd.Flags().StringSliceVar(&onlyServices, "only-service", nil, "Run only this service name (repeatable or comma-separated)")
 	cmd.Flags().StringSliceVar(&exceptServices, "except-service", nil, "Exclude this service name (repeatable or comma-separated)")
@@ -277,12 +277,15 @@ EXAMPLES:
 func trRerunCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "rerun <id-or-name>",
-		Short: "Re-run a completed or failed task",
-		Long: `Create a new task run by copying the spec and host settings
-from an existing task. The new task gets a fresh auto-generated name.
+		Short: "Re-run a completed or failed Task",
+		Long: `Create a new Task run by copying the Spec and Host settings from an existing Task.
+
+The new Task gets an auto-generated name unless overridden via --from-file (-f)
+(supports JSON/YAML body with name and env_pack_attachments).
 
 EXAMPLES:
-  fibe tasks rerun 42`,
+  fibe tasks rerun 42
+  fibe tasks rerun 42 --from-file rerun.json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
@@ -307,12 +310,15 @@ EXAMPLES:
 func trStatusCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "status <id-or-name>",
-		Short: "Check task status and job result",
-		Long: `Get the current status of a task, including the job result
-with per-service outcomes when completed.
+		Short: "Check Task status and job result",
+		Long: `Get the current status of a Task.
+
+Table output prints lifecycle status and overall result outcome. Use --output json
+or yaml for the full payload including per-service outcomes when completed.
 
 EXAMPLES:
-  fibe tasks status 42`,
+  fibe tasks status 42
+  fibe tasks status 42 -o json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
@@ -343,27 +349,29 @@ func trLogsCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "logs <id-or-name>",
-		Short: "Get logs from a task",
-		Long: `Retrieve logs from a task.
+		Short: "Get logs from a Task",
+		Long: `Retrieve or stream logs from a Task.
 
-For completed tasks, logs are served from cache. For running tasks,
-logs are fetched live from containers. All services are returned by default;
-use --service to focus on one service.
-Snapshot task logs return all cached job logs by default. Use --tail to limit
-the number of cached lines.
+For completed Tasks, logs are served from cache. For running Tasks, logs are
+fetched live from containers. All services are returned by default; use
+--service to focus on one service.
+Snapshot Task logs return all cached job logs by default; use --tail to limit
+the number of lines.
 
 OPTIONAL FLAGS:
-  --service   Optional service name to filter logs
-  --tail      Number of lines to return; 0 means all cached job logs
-  --all       Return all cached job logs
-  --follow    Stream logs continuously
+  --service     Optional service name to filter logs
+  --tail        Number of lines to return (0 returns all cached job logs)
+  --all         Return all cached job logs (snapshot mode only)
+  --follow      Stream logs continuously
+  --max-lines   Follow mode: stop after N log lines (0 = unbounded)
+  --duration    Follow mode: stop after this duration, e.g. 10m (0 = until cancelled)
 
 EXAMPLES:
   fibe tasks logs 42
-  fibe tr logs 42 --service app --tail 200
-  fibe tr logs 42 --service results --all
-  fibe tr logs 42 --follow
-  fibe tr logs 42 --service app --follow --duration 10m`,
+  fibe tasks logs 42 --service app --tail 200
+  fibe tasks logs 42 --service results --all
+  fibe tasks logs 42 --follow
+  fibe tasks logs 42 --service app --follow --duration 10m`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if all && cmd.Flags().Changed("tail") && tail > 0 {
@@ -398,19 +406,19 @@ EXAMPLES:
 	}
 
 	cmd.Flags().StringVar(&service, "service", "", "Optional service name")
-	cmd.Flags().IntVar(&tail, "tail", 0, "Number of lines")
+	cmd.Flags().IntVar(&tail, "tail", 0, "Number of log lines (0 returns all cached job logs)")
 	cmd.Flags().BoolVar(&all, "all", false, "Return all cached job logs")
 	cmd.Flags().BoolVar(&follow, "follow", false, "Stream logs continuously")
 	cmd.Flags().IntVar(&maxLines, "max-lines", 0, "Follow mode: stop after N log lines (0 = unbounded)")
-	cmd.Flags().DurationVar(&duration, "duration", 0, "Follow mode: stop after this duration (0 = until cancelled)")
+	cmd.Flags().DurationVar(&duration, "duration", 0, "Follow mode: stop after this duration, e.g. 10m (0 = until cancelled)")
 	return cmd
 }
 
 func trDeleteCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "delete <id-or-name>",
-		Short: "Delete a task",
-		Long: `Delete a task and tear down its services.
+		Short: "Delete a Task",
+		Long: `Delete a Task and tear down its services.
 
 EXAMPLES:
   fibe tasks delete 42`,

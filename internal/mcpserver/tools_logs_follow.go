@@ -12,21 +12,21 @@ import (
 
 func (s *Server) registerLogsFollowTool() {
 	s.addTool(&toolImpl{
-		name: "fibe_logs_follow", routes: followLogsRoutes, description: "[MODE:BROWNFIELD] Stream live playground or task logs as progress notifications. Omitting service streams all services.", tier: tierBrownfield,
+		name: "fibe_logs_follow", routes: followLogsRoutes, description: "[MODE:BROWNFIELD] Stream live Playground or Task logs as progress notifications. Omitting service streams all services.", tier: tierBrownfield,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			return s.runLogsFollow(ctx, c, args)
 		},
 	}, mcp.NewTool("fibe_logs_follow",
-		mcp.WithDescription(`Stream playground or task logs. Omitting service streams all services. Each new log line becomes an MCP progress notification. Returns when duration elapses or max_lines is reached.
+		mcp.WithDescription(`Stream live Playground or Task logs as MCP progress notifications (target=task is Enterprise-only). Omitting service streams all services. Returns when duration elapses or max_lines is reached.
 
 Prefer fibe_playgrounds_logs for a one-shot snapshot. Use follow mode when you need to wait for a specific log pattern to appear.`),
-		mcp.WithString("id_or_name", mcp.Required(), mcp.Description("Playground or task numeric ID or slug-safe name")),
-		mcp.WithString("target", mcp.Enum("playground", "task"), mcp.Description("Target type (default: playground).")),
+		mcp.WithString("id_or_name", mcp.Required(), mcp.Description("Playground or Task numeric ID or slug-safe name.")),
+		mcp.WithString("target", mcp.Enum("playground", "task"), mcp.Description("Target type: playground (default) or task (Enterprise-only).")),
 		mcp.WithString("service", mcp.Description("Optional Compose service name, for example web or worker. Omit to stream all services.")),
-		mcp.WithNumber("tail", mcp.Description("Initial lines from history (default: 50)")),
-		mcp.WithString("duration", mcp.Description("Max follow duration (Go duration, default: 30s)")),
-		mcp.WithNumber("max_lines", mcp.Description("Stop after N new lines (default: 500)")),
+		mcp.WithNumber("tail", mcp.Description("Initial lines from history (default: 50).")),
+		mcp.WithString("duration", mcp.Description("Maximum follow duration such as 30s or 5m (default: 30s).")),
+		mcp.WithNumber("max_lines", mcp.Description("Stop after this many new lines (default: 500).")),
 	))
 }
 

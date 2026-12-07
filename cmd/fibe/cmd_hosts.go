@@ -11,21 +11,18 @@ func hostsCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "hosts",
 		Aliases: []string{"host"},
-		Short:   "Manage hosts (compute servers)",
-		Long: `Manage Fibe hosts: compute infrastructure servers.
-
-A host is a server (VPS, bare metal, etc.) that hosts your playgrounds.
-Hosts are connected via SSH and managed by Fibe.
+		Short:   "Manage Hosts (SSH Docker servers)",
+		Long: `Manage Fibe Hosts: SSH-connected Docker servers that run your Playgrounds.
 
 SUBCOMMANDS:
-  list                  List all hosts
-  get <id-or-name>      Show host details
-  create                Create a new host
-  update <id-or-name>           Update host settings
-  delete <id-or-name>           Delete a host
-  generate-ssh-key <id-or-name> Generate SSH key pair
-  test-connection <id-or-name>  Test SSH connection
-  autoconnect-token     Generate autoconnect token`,
+  list                            List all Hosts
+  get <id-or-name>                Show Host details
+  create                          Create a new Host
+  update <id-or-name>             Update Host settings
+  delete <id-or-name>             Delete a Host
+  generate-ssh-key <id-or-name>   Generate an SSH key pair
+  test-connection <id-or-name>    Test the SSH connection
+  autoconnect-token               Generate a short-lived autoconnect token`,
 	}
 
 	cmd.AddCommand(hostListCmd(), hostGetCmd(), hostCreateCmd(), hostUpdateCmd(), hostDeleteCmd(), hostSSHKeyCmd(), hostTestCmd(), hostAutoconnectCmd())
@@ -35,12 +32,12 @@ SUBCOMMANDS:
 func hostListCmd() *cobra.Command {
 	var query, status, name, sort, createdAfter, createdBefore string
 	cmd := &cobra.Command{
-		Use: "list", Short: "List all hosts",
-		Long: `List all hosts accessible to the authenticated user.
+		Use: "list", Short: "List all Hosts",
+		Long: `List all Hosts accessible to the authenticated account.
 
 FILTERS:
-  -q, --query           Search across name, host (substring match)
-  --status              Filter by exact status. Values: active, inactive
+  -q, --query           Search across name and host address (substring match)
+  --status              Filter by exact status: active, disabled, error
   --name                Filter by name (substring match)
 
 DATE RANGE:
@@ -49,7 +46,7 @@ DATE RANGE:
 
 SORTING:
   --sort                Sort results. Format: {column}_{direction}
-                        Columns: created_at, name
+                        Columns: created_at, updated_at, name
                         Direction: asc, desc
                         Default: created_at_desc
 
@@ -105,19 +102,19 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&query, "query", "q", "", "Search across name, host")
-	cmd.Flags().StringVar(&status, "status", "", "Filter by status")
+	cmd.Flags().StringVarP(&query, "query", "q", "", "Search across name and host address")
+	cmd.Flags().StringVar(&status, "status", "", "Filter by status (active, disabled, error)")
 	cmd.Flags().StringVar(&name, "name", "", "Filter by name (substring)")
-	cmd.Flags().StringVar(&createdAfter, "created-after", "", "Filter: created after date (ISO 8601)")
-	cmd.Flags().StringVar(&createdBefore, "created-before", "", "Filter: created before date (ISO 8601)")
-	cmd.Flags().StringVar(&sort, "sort", "", "Sort order (e.g. created_at_desc)")
+	cmd.Flags().StringVar(&createdAfter, "created-after", "", "Filter: created on or after date (ISO 8601)")
+	cmd.Flags().StringVar(&createdBefore, "created-before", "", "Filter: created on or before date (ISO 8601)")
+	cmd.Flags().StringVar(&sort, "sort", "", "Sort order (e.g. created_at_desc, updated_at_desc, name_asc)")
 	return cmd
 }
 
 func hostGetCmd() *cobra.Command {
 	return &cobra.Command{
-		Use: "get <id-or-name>", Short: "Show host details", Args: cobra.ExactArgs(1),
-		Long: "Get detailed information about a host.\n\nEXAMPLES:\n  fibe hosts get 2",
+		Use: "get <id-or-name>", Short: "Show Host details", Args: cobra.ExactArgs(1),
+		Long: "Get detailed information about a Host.\n\nEXAMPLES:\n  fibe hosts get 2",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			host, err := c.Hosts.GetByIdentifier(ctx(), args[0])
@@ -139,8 +136,26 @@ func hostCreateCmd() *cobra.Command {
 	var port int
 	var httpsEnabled bool
 	cmd := &cobra.Command{
-		Use: "create", Short: "Create a new host",
-		Long: "Create a new host (compute server) for hosting playgrounds.\n\nHARDWARE CONSTRAINTS:\n  - Hosts represent raw remote Docker hosts via SSH.\n  - Ensure Docker daemon is accessible and SSH Auth is configured securely.\n  - Playgrounds bind strictly to one Host.\n\nREQUIRED FLAGS:\n  --name       Host name\n  --host       SSH hostname or IP\n  --port       SSH port\n  --user       SSH username\n  --ssh-key    SSH private key content\n\nOPTIONAL FLAGS:\n  --status       Initial status\n  --dns-provider DNS provider name\n\nEXAMPLES:\n  fibe hosts create --name prod --host 10.0.1.5 --port 22 --user deploy --ssh-key \"$(cat ~/.ssh/id_rsa)\"" + generateSchemaDoc(&fibe.HostCreateParams{}),
+		Use: "create", Short: "Create a new Host",
+		Long: `Register an SSH-accessible Docker Host for running Playgrounds.
+
+REQUIRED FLAGS:
+  --name                     Host name
+  --host                     SSH hostname or IP address
+  --port                     SSH port (pass explicitly, e.g. 22)
+  --user                     SSH username
+  --ssh-key                  SSH private key content
+
+OPTIONAL FLAGS:
+  --status                   Initial status: active, disabled, or error
+  --https-enabled            Enable or disable HTTPS routing
+  --tls-certificate-source   TLS certificate source: automatic or provided
+  --tls-certificate-pem      Provided TLS certificate in PEM format
+  --tls-private-key-pem      Provided TLS private key in PEM format
+  --dns-provider             DNS provider name for wildcard TLS certificates
+
+EXAMPLES:
+  fibe hosts create --name prod --host 10.0.1.5 --port 22 --user deploy --ssh-key "$(cat ~/.ssh/id_ed25519)"` + generateSchemaDoc(&fibe.HostCreateParams{}),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			params := &fibe.HostCreateParams{}
@@ -206,13 +221,13 @@ func hostCreateCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&name, "name", "", "Name (required)")
-	cmd.Flags().StringVar(&host, "host", "", "SSH host (required)")
-	cmd.Flags().IntVar(&port, "port", 22, "SSH port")
-	cmd.Flags().StringVar(&user, "user", "", "SSH user (required)")
-	cmd.Flags().StringVar(&sshKey, "ssh-key", "", "SSH private key (required)")
-	cmd.Flags().StringVar(&status, "status", "", "Initial status")
-	cmd.Flags().BoolVar(&httpsEnabled, "https-enabled", true, "Enable HTTPS routing")
+	cmd.Flags().StringVar(&name, "name", "", "Host name (required)")
+	cmd.Flags().StringVar(&host, "host", "", "SSH hostname or IP address (required)")
+	cmd.Flags().IntVar(&port, "port", 22, "SSH port (pass explicitly, e.g. 22)")
+	cmd.Flags().StringVar(&user, "user", "", "SSH username (required)")
+	cmd.Flags().StringVar(&sshKey, "ssh-key", "", "SSH private key content (required)")
+	cmd.Flags().StringVar(&status, "status", "", "Initial status (active, disabled, error)")
+	cmd.Flags().BoolVar(&httpsEnabled, "https-enabled", true, "Enable or disable HTTPS routing (only sent when explicitly passed)")
 	cmd.Flags().StringVar(&tlsCertificateSource, "tls-certificate-source", "", "TLS certificate source: automatic or provided")
 	cmd.Flags().StringVar(&tlsCertificatePEM, "tls-certificate-pem", "", "Provided TLS certificate PEM")
 	cmd.Flags().StringVar(&tlsPrivateKeyPEM, "tls-private-key-pem", "", "Provided TLS private key PEM")
@@ -224,8 +239,21 @@ func hostUpdateCmd() *cobra.Command {
 	var name, status, dnsProvider, tlsCertificateSource, tlsCertificatePEM, tlsPrivateKeyPEM string
 	var httpsEnabled bool
 	cmd := &cobra.Command{
-		Use: "update <id-or-name>", Short: "Update host settings", Args: cobra.ExactArgs(1),
-		Long: "Update a host's configuration parameters." + generateSchemaDoc(&fibe.HostUpdateParams{}),
+		Use: "update <id-or-name>", Short: "Update Host settings", Args: cobra.ExactArgs(1),
+		Long: `Update a Host's configuration parameters.
+
+OPTIONAL FLAGS:
+  --name                     New Host name
+  --status                   New status: active, disabled, or error
+  --https-enabled            Enable or disable HTTPS routing
+  --tls-certificate-source   TLS certificate source: automatic or provided
+  --tls-certificate-pem      Provided TLS certificate in PEM format
+  --tls-private-key-pem      Provided TLS private key in PEM format
+  --dns-provider             DNS provider name
+
+EXAMPLES:
+  fibe hosts update prod --status disabled
+  fibe hosts update prod --https-enabled=true --tls-certificate-source automatic` + generateSchemaDoc(&fibe.HostUpdateParams{}),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			params := &fibe.HostUpdateParams{}
@@ -265,9 +293,9 @@ func hostUpdateCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&name, "name", "", "New name")
-	cmd.Flags().StringVar(&status, "status", "", "New status")
-	cmd.Flags().BoolVar(&httpsEnabled, "https-enabled", true, "Enable HTTPS routing")
+	cmd.Flags().StringVar(&name, "name", "", "New Host name")
+	cmd.Flags().StringVar(&status, "status", "", "New status (active, disabled, error)")
+	cmd.Flags().BoolVar(&httpsEnabled, "https-enabled", true, "Enable or disable HTTPS routing (only sent when explicitly passed)")
 	cmd.Flags().StringVar(&tlsCertificateSource, "tls-certificate-source", "", "TLS certificate source: automatic or provided")
 	cmd.Flags().StringVar(&tlsCertificatePEM, "tls-certificate-pem", "", "Provided TLS certificate PEM")
 	cmd.Flags().StringVar(&tlsPrivateKeyPEM, "tls-private-key-pem", "", "Provided TLS private key PEM")
@@ -277,8 +305,8 @@ func hostUpdateCmd() *cobra.Command {
 
 func hostDeleteCmd() *cobra.Command {
 	return &cobra.Command{
-		Use: "delete <id-or-name>", Short: "Delete a host", Args: cobra.ExactArgs(1),
-		Long: "Delete a host. Cannot delete if active playgrounds exist.\n\nEXAMPLES:\n  fibe hosts delete 2",
+		Use: "delete <id-or-name>", Short: "Delete a Host", Args: cobra.ExactArgs(1),
+		Long: "Delete a Host. Fails if active Playgrounds still exist on the Host.\n\nEXAMPLES:\n  fibe hosts delete 2",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			if err := c.Hosts.DeleteByIdentifier(ctx(), args[0]); err != nil {
@@ -292,8 +320,8 @@ func hostDeleteCmd() *cobra.Command {
 
 func hostSSHKeyCmd() *cobra.Command {
 	return &cobra.Command{
-		Use: "generate-ssh-key <id-or-name>", Short: "Generate SSH key pair for host", Args: cobra.ExactArgs(1),
-		Long: "Generate a new SSH key pair for a host.\nReturns the public key that should be added to the server's authorized_keys.\n\nEXAMPLES:\n  fibe hosts generate-ssh-key 2",
+		Use: "generate-ssh-key <id-or-name>", Short: "Generate SSH key pair for a Host", Args: cobra.ExactArgs(1),
+		Long: "Generate a new SSH key pair for a Host and print the public key to add to its authorized_keys.\n\nEXAMPLES:\n  fibe hosts generate-ssh-key 2",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			progress := newStatusLine(cmd.ErrOrStderr(), statusLineOptions{})
 			progress.Start("generating SSH key for host " + args[0] + "...")
@@ -312,8 +340,8 @@ func hostSSHKeyCmd() *cobra.Command {
 
 func hostTestCmd() *cobra.Command {
 	return &cobra.Command{
-		Use: "test-connection <id-or-name>", Short: "Test SSH connection to host", Args: cobra.ExactArgs(1),
-		Long: "Test the SSH connection to a host server.\n\nEXAMPLES:\n  fibe hosts test-connection 2",
+		Use: "test-connection <id-or-name>", Short: "Test SSH connection to a Host", Args: cobra.ExactArgs(1),
+		Long: "Test the SSH connection to a Host.\n\nEXAMPLES:\n  fibe hosts test-connection 2",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			progress := newStatusLine(cmd.ErrOrStderr(), statusLineOptions{})
 			progress.Start("testing connection to host " + args[0] + "...")
@@ -337,17 +365,23 @@ func hostTestCmd() *cobra.Command {
 func hostAutoconnectCmd() *cobra.Command {
 	var email, domain, ip, sslMode, dnsProvider string
 	cmd := &cobra.Command{
-		Use: "autoconnect-token", Short: "Generate autoconnect token",
-		Long: `Generate a short-lived autoconnect token for host setup.
+		Use: "autoconnect-token", Short: "Generate a Host autoconnect token",
+		Long: `Generate a short-lived autoconnect token for Host setup.
 
-The token is valid for 5 minutes and can be used with the connect.sh script.
+The token is valid for 5 minutes and can be used with the Host setup script.
+All flags are optional: omitted values are detected or prompted by the script,
+and an omitted --domain defaults to <address>.sslip.io.
+
+Note: --domain on this command sets the Host's root domain (shadowing the
+global --domain API override; use a saved profile or FIBE_DOMAIN to target a
+different API server).
 
 OPTIONAL FLAGS:
-  --email          Email address
-  --domain         Domain name
-  --ip             IP address
-  --ssl-mode       SSL mode
-  --dns-provider   DNS provider name
+  --email          Contact email for TLS certificates
+  --domain         Root domain for the Host (defaults to <address>.sslip.io)
+  --ip             Host SSH hostname or IPv4 address
+  --ssl-mode       SSL mode: http or https (default: https)
+  --dns-provider   DNS provider name for wildcard TLS certificates
 
 EXAMPLES:
   fibe hosts autoconnect-token --email admin@example.com --domain app.example.com --ip 10.0.1.5`,
@@ -377,10 +411,10 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&email, "email", "", "Email address")
-	cmd.Flags().StringVar(&domain, "domain", "", "Domain name")
-	cmd.Flags().StringVar(&ip, "ip", "", "IP address")
-	cmd.Flags().StringVar(&sslMode, "ssl-mode", "", "SSL mode")
-	cmd.Flags().StringVar(&dnsProvider, "dns-provider", "", "DNS provider name")
+	cmd.Flags().StringVar(&email, "email", "", "Contact email for TLS certificates")
+	cmd.Flags().StringVar(&domain, "domain", "", "Root domain for the Host (defaults to <address>.sslip.io; shadows global --domain)")
+	cmd.Flags().StringVar(&ip, "ip", "", "Host SSH hostname or IPv4 address")
+	cmd.Flags().StringVar(&sslMode, "ssl-mode", "", "SSL mode: http or https (default: https)")
+	cmd.Flags().StringVar(&dnsProvider, "dns-provider", "", "DNS provider name for wildcard TLS certificates")
 	return cmd
 }

@@ -105,20 +105,21 @@ var (
 func authCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "auth",
-		Short: "Manage CLI authentication",
+		Short: "Manage CLI authentication profiles",
 		Long: `Authenticate the Fibe CLI with named profiles.
 
-Credentials are stored in ~/.config/fibe/credentials.json. Non-secret profile
-metadata is stored in ~/.config/fibe/config.json.
+Credentials are stored in $XDG_CONFIG_HOME/fibe/credentials.json (falling back
+to ~/.config/fibe/credentials.json). Non-secret profile metadata is stored in
+config.json in the same directory.
 
-The default profile targets fibe.gg. FIBE_API_KEY/FIBE_DOMAIN are CI fallbacks
-only when no active profile is configured.
+If --domain is omitted, the default profile targets fibe.gg. FIBE_API_KEY and
+FIBE_DOMAIN are environment fallbacks used only when no auth profile is
+configured (and --profile is not set).
 
-Set STAGING_API_URL and STAGING_API_KEY before using the staging example.
-
-Examples:
-  fibe login --api-key fibe_live_...
-  fibe auth login --profile staging --domain "$STAGING_API_URL" --api-key "$STAGING_API_KEY"
+EXAMPLES:
+  fibe auth login --domain fibe.example.com
+  fibe login --domain fibe.example.com --api-key fibe_live_...
+  fibe auth login --profile staging --domain staging.fibe.example.com --api-key fibe_live_...
   fibe auth use staging
   fibe --profile staging doctor`,
 	}
@@ -138,30 +139,29 @@ func authLoginCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "login",
-		Short: "Authenticate CLI and save a named profile",
+		Short: "Authenticate the CLI and save a named profile",
 		Long: `Authenticate the CLI and save credentials to a named profile.
 
-If --api-key is provided, the key is validated with /api/me and stored.
-If --api-key is omitted, a browser device flow is started.
+If --api-key is provided, the key is validated against /api/me and saved.
+If --api-key is omitted, a browser device authorization flow starts instead.
 
-The browser flow creates a personal key. Add --team to choose workspaces
-(Personal and your Teams) on the approval page instead. With one workspace
-chosen, its key is saved to --profile. With several, the Personal key is saved
-to --profile and each Team key to <profile>-<team-name>; the first Team
-profile becomes active. For now the approval page is labelled "Fibe for
-iPhone": --team borrows that app's workspace picker. That approval grants only
-Agent and key-management scopes, so the CLI then creates a full "CLI (<host>)"
-key in each chosen workspace and revokes the approved one.
+The browser flow issues a Personal key by default. Pass --team to choose
+workspaces (Personal and your Teams) on the approval page. When one workspace
+is selected, its key is saved to --profile; when multiple are selected, the
+Personal key is saved to --profile and each Team key to <profile>-<team-name>,
+activating the first Team profile. The approval page is currently labeled
+"Fibe for iPhone" because --team uses that client's workspace picker; the CLI
+then creates a full "CLI (<hostname>)" key in each chosen workspace and revokes
+the temporary approved key.
 
-Defaults:
+DEFAULTS:
   --profile default
   --domain  fibe.gg
 
-Set STAGING_API_URL and STAGING_API_KEY before using the staging example.
-
-Examples:
-  fibe login --api-key fibe_live_...
-  fibe auth login --profile staging --domain "$STAGING_API_URL" --api-key "$STAGING_API_KEY"
+EXAMPLES:
+  fibe auth login --domain fibe.example.com
+  fibe login --domain fibe.example.com --api-key fibe_live_...
+  fibe auth login --profile staging --domain staging.fibe.example.com --api-key fibe_live_...
   fibe auth login --profile acme --domain fibe.example.com --team`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			profile := loginProfileName()
@@ -340,8 +340,8 @@ Examples:
 		},
 	}
 
-	cmd.Flags().StringVar(&flagHostname, "hostname", "", "Override hostname sent to server (defaults to os.Hostname)")
-	cmd.Flags().BoolVar(&flagTeam, "team", false, "Choose Personal or Team workspaces in the browser instead of a personal key")
+	cmd.Flags().StringVar(&flagHostname, "hostname", "", "Override machine hostname sent to the server (defaults to the local hostname)")
+	cmd.Flags().BoolVar(&flagTeam, "team", false, "Choose Personal or Team workspaces in the browser instead of issuing only a Personal key")
 
 	return cmd
 }
@@ -349,8 +349,8 @@ Examples:
 func authListCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "list",
-		Short: "List auth profiles",
-		Long:  "List configured Fibe auth profiles, their domains, and masked credential status.",
+		Short: "List saved auth profiles",
+		Long:  "List configured Fibe auth profiles, their target domains, and masked API key status.",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			rows, err := listAuthProfiles()
 			if err != nil {
@@ -385,7 +385,11 @@ func authListCmd() *cobra.Command {
 func authUseCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "use <profile>",
-		Short: "Switch active auth profile",
+		Short: "Switch the active auth profile",
+		Long: `Set the active auth profile used by subsequent CLI commands.
+
+EXAMPLES:
+  fibe auth use staging`,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			profile := args[0]
@@ -410,8 +414,8 @@ func authLogoutCmd() *cobra.Command {
 		Short: "Remove stored CLI credentials",
 		Long: `Remove stored credentials for a profile.
 
-Uses --profile when provided, otherwise the active profile. Also attempts to
-revoke the API key on the server when the stored API key ID is available.`,
+Uses --profile when provided, otherwise the active profile. Attempts to revoke
+the API key on the server when the stored API key ID is available.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			profile := selectedProfileName()
 			store := fibe.NewCredentialStore(fibe.DefaultCredentialPath())
@@ -451,7 +455,7 @@ func authStatusCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "status",
 		Short: "Show current authentication status",
-		Long: `Show which auth profile, domain, and credential source are active.
+		Long: `Show the active auth profile, target domain, and credential source.
 
 Switch between environments using profiles:
   fibe auth use staging

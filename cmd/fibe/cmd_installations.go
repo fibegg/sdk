@@ -12,18 +12,16 @@ func installationsCmd() *cobra.Command {
 		Use:     "installations",
 		Aliases: []string{"inst"},
 		Short:   "Manage GitHub App installations and tokens",
-		Long: `Manage GitHub App installations linked to the authenticated player.
+		Long: `Manage GitHub App installations linked to the authenticated account.
 
-An installation is the link between a Fibe player and a GitHub account/org
-where the Fibe GitHub App has been installed. Each installation grants
+An installation links a Fibe account or Team with a GitHub account or
+organization where the Fibe GitHub App is installed. Each installation grants
 access to a set of repositories.
-
-This is the canonical way to interact with GitHub App installations.
 
 SUBCOMMANDS:
   list                List your installations
-  find-repos          Search repos across ALL installations
-  get-token           Get the server-provided GitHub credential for a repo
+  find-repos          Search GitHub repositories for the selected workspace
+  get-token <repo>    Get a repository-scoped GitHub installation token
   repos <id>          List repositories for a specific installation
   token <id>          Get an installation access token (explicit ID)`,
 	}
@@ -35,7 +33,7 @@ func instListCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "list",
 		Short: "List GitHub App installations",
-		Long: `List all GitHub App installations linked to the authenticated player.
+		Long: `List all GitHub App installations linked to the authenticated account.
 
 OUTPUT:
   Columns: ID, PROVIDER, INSTALLATION_ID, ACCOUNT, CREATED
@@ -79,14 +77,14 @@ func instReposCmd() *cobra.Command {
 	var query string
 	cmd := &cobra.Command{
 		Use:   "repos <id>",
-		Short: "List repos accessible through an installation",
+		Short: "List repositories accessible through an installation",
 		Long: `List repositories accessible through a GitHub App installation.
 
-When --query is provided, performs a GitHub repo search scoped to the
-installation. Otherwise lists all repos that the installation has access to.
+When --query is provided, searches repositories scoped to the installation.
+Otherwise lists all repositories the installation can access.
 
 FILTERS:
-  -q, --query           Search query (repo name substring)
+  -q, --query           Search query (repository name substring)
 
 PAGINATION:
   --page                Page number (default: 1)
@@ -94,7 +92,7 @@ PAGINATION:
 
 OUTPUT:
   Columns: ID, FULL_NAME, PRIVATE, DEFAULT_BRANCH
-  Use --output json for full details (URLs, description, etc).
+  Use --output json for full details (URLs, description, etc.).
 
 EXAMPLES:
   fibe installations repos 12
@@ -139,7 +137,7 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&query, "query", "q", "", "Search query (repo name substring)")
+	cmd.Flags().StringVarP(&query, "query", "q", "", "Search query (repository name substring)")
 	return cmd
 }
 
@@ -193,18 +191,19 @@ func instFindReposCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "find-repos",
 		Short: "Search repositories for the selected workspace",
-		Long: `Search GitHub repositories across all connected installations.
+		Long: `Search GitHub repositories accessible in the selected workspace.
 
-Personal results aggregate connected installations. Team results use one
-verified organization installation; select it explicitly when multiple are connected.
+Personal workspaces search across connected installations. Team workspaces use
+one verified organization installation; pass --github-installation-id when
+multiple are connected.
 
 FILTERS:
-  -q, --query           Search query (repo name substring)
-  --github-installation-id  Verified Team installation
+  -q, --query               Search query (repository name substring)
+  --github-installation-id  Verified Team GitHub installation ID
 
 PAGINATION:
-  --page                Page number (default: 1)
-  --per-page            Items per page (default: 30, max: 100)
+  --page                    Page number (default: 1)
+  --per-page                Items per page (default: 30, max: 100)
 
 EXAMPLES:
   fibe installations find-repos
@@ -244,24 +243,23 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&query, "query", "q", "", "Search query (repo name substring)")
-	cmd.Flags().Int64Var(&installationID, "github-installation-id", 0, "Verified Team GitHub installation")
+	cmd.Flags().StringVarP(&query, "query", "q", "", "Search query (repository name substring)")
+	cmd.Flags().Int64Var(&installationID, "github-installation-id", 0, "Verified Team GitHub installation ID")
 	return cmd
 }
 
 func instGetTokenCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "get-token <repo>",
-		Short: "Get the server-provided GitHub credential for a repo",
-		Long: `Get the server-provided GitHub access credential for a repository.
+		Short: "Get a repository-scoped GitHub installation token",
+		Long: `Get a repository-scoped GitHub installation access token for a repository.
 
-Enterprise resolves the GitHub App installation that has access to the
-repository. Standalone Core returns its configured stable credential. No
-installation ID is needed in either case.
+Resolves the verified GitHub App installation covering the repository on both
+Community and Enterprise installations, so no installation ID is needed.
 
-Enterprise requires a personal key with git_credentials:read, a current GitHub
-owner/organization-admin connection, and repository administrator access. The
-installation token is restricted to the requested repository.
+Requires a Personal API key with the git_credentials:read scope, a verified
+GitHub owner or organization-admin connection, and repository administrator
+access. The returned token is restricted to the requested repository.
 
 EXAMPLES:
   fibe installations get-token myorg/myrepo

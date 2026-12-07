@@ -29,24 +29,24 @@ type specConfigFlags struct {
 }
 
 func registerSpecConfigFlags(cmd *cobra.Command, flags *specConfigFlags) {
-	cmd.Flags().BoolVar(&flags.scheduleEnabled, "schedule-enabled", false, "Enable scheduled job runs")
-	cmd.Flags().StringVar(&flags.scheduleCron, "schedule-cron", "", "Cron or Fugit schedule expression")
+	cmd.Flags().BoolVar(&flags.scheduleEnabled, "schedule-enabled", false, "Enable scheduled Task runs")
+	cmd.Flags().StringVar(&flags.scheduleCron, "schedule-cron", "", "Schedule expression: cron (e.g. '0 9 * * *') or plain language (e.g. 'every 5 minutes')")
 	cmd.Flags().StringVar(&flags.scheduleHostID, "schedule-host", "", "Target Host ID or name for scheduled runs")
 
 	cmd.Flags().BoolVar(&flags.triggerEnabled, "trigger-enabled", false, "Enable CI trigger runs")
 	cmd.Flags().StringVar(&flags.triggerEventType, "trigger-event-type", "", "CI trigger event type: push or pull_request")
 	cmd.Flags().StringVar(&flags.triggerBranch, "trigger-branch", "", "CI trigger branch filter")
-	cmd.Flags().StringVar(&flags.triggerRepositoryID, "trigger-repository", "", "Repository ID or name whose git events trigger the Spec")
+	cmd.Flags().StringVar(&flags.triggerRepositoryID, "trigger-repository", "", "Repository ID or name whose Git events trigger the Spec")
 	cmd.Flags().StringVar(&flags.triggerHostID, "trigger-host", "", "Target Host ID or name for CI trigger runs")
-	cmd.Flags().StringVar(&flags.triggerAgentID, "trigger-agent-id", "", "Agent ID or name to notify when a CI trigger job fails")
+	cmd.Flags().StringVar(&flags.triggerAgentID, "trigger-agent-id", "", "Agent ID or name to notify when a CI trigger run fails")
 	cmd.Flags().IntVar(&flags.triggerMaxRetries, "trigger-max-retries", 0, "Maximum CI trigger reruns after failure")
-	cmd.Flags().StringVar(&flags.triggerPromptTemplate, "trigger-prompt-template", "", "Failure prompt template text or @file path; supports {{logs}}")
+	cmd.Flags().StringVar(&flags.triggerPromptTemplate, "trigger-prompt-template", "", "Failure prompt template text or @file path (supports {{logs}})")
 
-	cmd.Flags().BoolVar(&flags.mutiEnabled, "muti-enabled", false, "Enable Muti mutation-cure jobs")
-	cmd.Flags().StringVar(&flags.mutiLanguage, "muti-language", "", "Muti mutation language")
-	cmd.Flags().StringVar(&flags.mutiRepositoryID, "muti-repository", "", "Repository ID or name whose surviving mutations should be cured")
-	cmd.Flags().StringVar(&flags.mutiAgentID, "muti-agent-id", "", "Agent ID or name to notify for surviving mutations")
-	cmd.Flags().StringVar(&flags.mutiPromptTemplate, "muti-prompt-template", "", "Muti prompt template text or @file path; supports {{diff}} and mutation metadata placeholders")
+	cmd.Flags().BoolVar(&flags.mutiEnabled, "muti-enabled", false, "Legacy Muti flag (ignored by current servers)")
+	cmd.Flags().StringVar(&flags.mutiLanguage, "muti-language", "", "Legacy Muti language flag (ignored by current servers)")
+	cmd.Flags().StringVar(&flags.mutiRepositoryID, "muti-repository", "", "Legacy Muti Repository ID or name (ignored by current servers)")
+	cmd.Flags().StringVar(&flags.mutiAgentID, "muti-agent-id", "", "Legacy Muti Agent ID or name (ignored by current servers)")
+	cmd.Flags().StringVar(&flags.mutiPromptTemplate, "muti-prompt-template", "", "Legacy Muti prompt template text or @file path (ignored by current servers)")
 }
 
 func applySpecCreateConfigFlags(cmd *cobra.Command, params *fibe.SpecCreateParams, flags specConfigFlags) error {

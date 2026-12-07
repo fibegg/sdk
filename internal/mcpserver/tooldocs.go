@@ -102,7 +102,7 @@ func summaryMarkdown(tools []ToolInfo) string {
 	fmt.Fprintf(&b, "- Advertised with `FIBE_MCP_TOOLS=full`: %d\n", len(tools)-hidden)
 	fmt.Fprintf(&b, "- Advertised with `FIBE_MCP_TOOLS=core`: %d\n", core)
 	fmt.Fprintf(&b, "- Hidden dispatcher-only tools: %d\n\n", hidden)
-	b.WriteString("`full` advertises every non-hidden registered tool. Hidden tools remain dispatcher-reachable through `fibe_call` and `fibe_pipeline`, and `fibe_tools_catalog` reports them with `hidden:true`.\n\n")
+	b.WriteString("`full` advertises every non-hidden registered tool. Hidden tools remain callable through `fibe_call` and `fibe_pipeline`, and `fibe_tools_catalog` reports them with `hidden: true`.\n\n")
 	return b.String()
 }
 

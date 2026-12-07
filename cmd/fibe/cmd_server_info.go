@@ -10,12 +10,12 @@ func serverInfoCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "server-info",
 		Short: "Show Fibe server UTC clock and build identity",
-		Long: `Show the Fibe server's current UTC time plus the build identity
-(build time and git commit SHA) baked into the server image.
+		Long: `Show the Fibe server's current UTC time and build identity (build time and
+Git commit SHA) baked into the server image.
 
-Hits the unauthenticated /up endpoint: works without an API key.
-Useful for clock-drift checks and identifying which server build
-you're talking to.`,
+Calls the unauthenticated /up.json endpoint, so it works without an API key.
+Useful for clock-drift checks and identifying which server build you are
+connected to.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			info, err := c.ServerInfo.Get(ctx())

@@ -11,15 +11,16 @@ func doctorCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "doctor",
 		Short: "Run self-diagnostic checks",
-		Long: `Check API key validity, server connectivity, and SDK version.
+		Long: `Check API key authentication, server connectivity, and CLI configuration.
 
-Useful for debugging authentication issues and verifying
-the CLI is configured correctly.
+Useful for debugging authentication issues and verifying that the CLI is
+configured correctly. Always exits 0 and reports any authentication or
+connectivity error in the output.
 
 Output includes:
-  - API key status (valid/expired/invalid)
-  - Server connectivity and response time
-  - SDK version and domain`,
+  - Active profile, domain, auth source, and CLI version
+  - Authentication check result and account identity (or error)
+  - Server connectivity response time and last request ID (table output)`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			resolved := resolveCLIAuth()

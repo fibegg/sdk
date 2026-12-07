@@ -17,7 +17,7 @@ func (s *Server) registerMutterActionTools() {
 
 	s.addTool(&toolImpl{
 		name: "fibe_mutter", routes: "MutterService.CreateItemByAgentIdentifier",
-		description: "[MODE:SIDEEFFECTS] Create one short mutter for an agent: a visible internal note used for progress, proof, blocker, or problem updates.",
+		description: "[MODE:SIDEEFFECTS] Create one short mutter for the current Agent (requires FIBE_AGENT_ID): a visible internal note for proof, problem, or blocker updates.",
 		tier:        tierBase,
 		annotations: toolAnnotations{},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
@@ -44,15 +44,15 @@ func (s *Server) registerMutterActionTools() {
 			return c.Mutters.CreateItemByAgentIdentifier(ctx, agentIDStr, &p)
 		},
 	}, mcp.NewTool("fibe_mutter",
-		mcp.WithDescription(`Create one short mutter for an agent.
+		mcp.WithDescription(`Create one short mutter for the current Agent (requires FIBE_AGENT_ID in the environment).
 
-Use this as the dedicated agent progress channel described in public/prompts/main.md. Prefer concise body text. Use type=proof for verified progress, type=problem for unexpected issues, and type=blocker when work cannot continue without Player input.`),
+Use this as the dedicated Agent progress channel. Keep body text concise. Use type=proof for verified progress, type=problem for unexpected issues, and type=blocker when work cannot continue without user input.`),
 		withRawInputSchema(mutterCreateInputSchema),
 	))
 
 	s.addTool(&toolImpl{
 		name: "fibe_mutters_get", routes: "GET:/api/agents/{agent}/mutter",
-		description: "[MODE:OVERSEER] Retrieve an agent's mutter stream by id_or_name, with optional query/status/severity/playground filters.",
+		description: "[MODE:OVERSEER] Retrieve an Agent's mutter stream by id_or_name, with optional Playground, query, status, and severity filters.",
 		tier:        tierOverseer,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
@@ -68,9 +68,9 @@ Use this as the dedicated agent progress channel described in public/prompts/mai
 			return c.Mutters.GetByAgentIdentifier(ctx, agentIdentifier, &p)
 		},
 	}, mcp.NewTool("fibe_mutters_get",
-		mcp.WithDescription(`Retrieve an agent's mutter stream.
+		mcp.WithDescription(`Retrieve an Agent's mutter stream by id_or_name.
 
-Pass id_or_name for the agent whose mutters you want to inspect. Optional filters narrow the stream: playground_id_or_name, query, status, severity, page, and per_page. This is a transcript-style read, not a get-by-mutter-id call.`),
+Pass id_or_name for the Agent whose mutters you want to inspect. Optional filters narrow the stream: playground_id_or_name, query, status, severity, page, and per_page. This is a transcript-style read, not a get-by-mutter-ID call.`),
 		withRawInputSchema(mutterGetInputSchema()),
 	))
 }
@@ -93,7 +93,7 @@ func mutterGetInputSchema() map[string]any {
 					map[string]any{"type": "integer", "minimum": 1},
 					map[string]any{"type": "string", "minLength": 1},
 				},
-				"description": "Optional playground ID or slug-safe name used to filter the mutter stream.",
+				"description": "Optional Playground ID or slug-safe name used to filter the mutter stream.",
 			},
 			"query": map[string]any{
 				"type":        "string",

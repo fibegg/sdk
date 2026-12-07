@@ -11,11 +11,11 @@ func feedbacksCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "feedbacks",
 		Aliases: []string{"fb"},
-		Short:   "Manage agent feedback",
-		Long: `Manage feedback attached to agent interactions.
+		Short:   "Manage Agent feedback",
+		Long: `Manage feedback attached to Agent outputs (Enterprise).
 
-Feedback captures user annotations on agent output: text selections,
-comments, and contextual information.
+Feedback captures user annotations on Agent Artefacts and Mutters, including
+text selections, comments, and surrounding context.
 
 SUBCOMMANDS:
   list <agent-id-or-name>          List feedbacks
@@ -30,14 +30,14 @@ SUBCOMMANDS:
 func fbListCmd() *cobra.Command {
 	var query, sourceType, sourceID, playground, createdAfter, createdBefore, sort string
 	cmd := &cobra.Command{
-		Use: "list <agent-id-or-name>", Short: "List agent feedbacks", Args: cobra.ExactArgs(1),
-		Long: `List feedbacks for an agent.
+		Use: "list <agent-id-or-name>", Short: "List Agent feedbacks", Args: cobra.ExactArgs(1),
+		Long: `List feedbacks for an Agent (Enterprise).
 
 FILTERS:
-  -q, --query           Search across comment, selected_text, context (substring match)
-  --source-type         Filter by source type (exact match)
+  -q, --query           Search across comment, selected_text, and context (substring match)
+  --source-type         Filter by source type (Artefact, AgentMutter)
   --source-id           Filter by source ID (exact match)
-  --playground       Filter by playground ID or name
+  --playground          Filter by Playground ID or name
 
 DATE RANGE:
   --created-after       Show items created on or after this date (ISO 8601)
@@ -51,7 +51,7 @@ SORTING:
 
 EXAMPLES:
   fibe feedbacks list my-agent
-  fibe feedbacks list my-agent -q "bug" --source-type messages
+  fibe feedbacks list my-agent -q "bug" --source-type Artefact
   fibe feedbacks list my-agent --playground 42 -o json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
@@ -91,19 +91,19 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&query, "query", "q", "", "Search across comment, selected_text, context")
-	cmd.Flags().StringVar(&sourceType, "source-type", "", "Filter by source type")
+	cmd.Flags().StringVarP(&query, "query", "q", "", "Search across comment, selected_text, and context")
+	cmd.Flags().StringVar(&sourceType, "source-type", "", "Filter by source type (Artefact, AgentMutter)")
 	cmd.Flags().StringVar(&sourceID, "source-id", "", "Filter by source ID")
-	cmd.Flags().StringVar(&playground, "playground", "", "Filter by playground ID or name")
-	cmd.Flags().StringVar(&createdAfter, "created-after", "", "Filter: created after date (ISO 8601)")
-	cmd.Flags().StringVar(&createdBefore, "created-before", "", "Filter: created before date (ISO 8601)")
+	cmd.Flags().StringVar(&playground, "playground", "", "Filter by Playground ID or name")
+	cmd.Flags().StringVar(&createdAfter, "created-after", "", "Filter: created on or after date (ISO 8601)")
+	cmd.Flags().StringVar(&createdBefore, "created-before", "", "Filter: created on or before date (ISO 8601)")
 	cmd.Flags().StringVar(&sort, "sort", "", "Sort order (e.g. created_at_desc)")
 	return cmd
 }
 
 func fbGetCmd() *cobra.Command {
 	return &cobra.Command{
-		Use: "get <agent-id-or-name> <id>", Short: "Show feedback", Args: cobra.ExactArgs(2),
+		Use: "get <agent-id-or-name> <id>", Short: "Show feedback details", Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			id, err := positiveInputID(args[1], "id")
@@ -124,7 +124,21 @@ func fbCreateCmd() *cobra.Command {
 	var sourceType, comment string
 	cmd := &cobra.Command{
 		Use: "create <agent-id-or-name>", Short: "Create feedback", Args: cobra.ExactArgs(1),
-		Long: "Create new feedback for an agent's completion capability.\n\nFEEDBACK CONSTRAINTS:\n  - The rating must be a strict integer grading the response (typically 1 to 5 points).\n  - Do not hallucinate scores. Ask the human explicitly for a numeric rating.\n\nREQUIRED FLAGS:\n  --source-type  Feedback source\n  --comment      Feedback explanation text",
+		Long: `Create feedback attached to an Agent Artefact or Mutter (Enterprise).
+
+Supports --from-file with JSON or YAML for full annotation fields
+(source_type, source_id, selection_start, selection_end, selected_text,
+comment, line_text, context, and playground_id).
+
+REQUIRED FLAGS:
+  --source-type  Feedback source type (Artefact or AgentMutter; or set in --from-file)
+
+OPTIONAL FLAGS:
+  --comment      Feedback comment text (required by the server; may also be set in --from-file)
+
+EXAMPLES:
+  fibe feedbacks create my-agent --from-file feedback.json
+  fibe feedbacks create my-agent --from-file feedback.json --comment "Clarify retry logic"`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			params := &fibe.FeedbackCreateParams{}
@@ -150,8 +164,8 @@ func fbCreateCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&sourceType, "source-type", "", "Source type (required)")
-	cmd.Flags().StringVar(&comment, "comment", "", "Comment")
+	cmd.Flags().StringVar(&sourceType, "source-type", "", "Source type: Artefact or AgentMutter (required unless set in --from-file)")
+	cmd.Flags().StringVar(&comment, "comment", "", "Feedback comment text")
 	return cmd
 }
 

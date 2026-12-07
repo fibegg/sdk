@@ -3,13 +3,14 @@
 Run representative allocation and latency benchmarks with:
 
 ```sh
-go test -run '^$' -bench . -benchmem ./fibe ./internal/mcpserver
+go test -run '^$' -bench . -benchmem ./fibe ./internal/mcpserver ./internal/localconversations
 ```
 
-Record results for the release candidate environment before performance work.
-Compare with `benchstat`; update code only when contract fixtures remain
-identical. Streaming upload/download memory must remain bounded by chunk size,
-and pipeline concurrency is independently capped at eight.
+Record baseline results on your target machine before performance work and
+compare changes with `benchstat`. Only keep optimizations that leave all
+contract fixtures identical. Streaming upload and download memory must stay
+bounded by chunk size, and pipeline concurrency is independently capped at
+eight.
 
-The initial release-candidate reference is in
+An initial reference baseline is recorded in
 [`baseline-darwin-arm64.md`](baseline-darwin-arm64.md).

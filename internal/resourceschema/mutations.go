@@ -173,11 +173,11 @@ func MutationToolInputSchema() map[string]any {
 			"operation": map[string]any{
 				"type":        "string",
 				"enum":        stringSliceToAny(MutationOperationNames()),
-				"description": "Mutation operation. Supported combinations are listed in fibe_schema(resource:list) and enforced by runtime validation.",
+				"description": "Mutation operation. Supported combinations are listed by fibe_schema with resource set to \"list\" and validated before dispatch.",
 			},
 			"payload": map[string]any{
 				"type":        "object",
-				"description": "Operation-specific payload. Validate shape with fibe_schema(resource:<name>, operation:<operation>); the server enforces that schema before any API request.",
+				"description": "Operation-specific payload. Inspect the required shape with fibe_schema for the target resource and operation; the MCP server validates this schema before sending any API request.",
 			},
 			"dry_run": map[string]any{
 				"type":        "boolean",
@@ -185,7 +185,7 @@ func MutationToolInputSchema() map[string]any {
 			},
 			"confirm": map[string]any{
 				"type":        "boolean",
-				"description": "Set true for destructive routed operations such as playground.action unless the server runs with --yolo.",
+				"description": "Set true for destructive routed operations (playground.action, playground.switch_template in apply mode, and template.change in apply mode) unless the MCP server runs with --yolo.",
 			},
 		},
 	}

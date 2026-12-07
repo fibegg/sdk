@@ -15,30 +15,30 @@ func templatesCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "templates",
 		Aliases: []string{"tpl"},
-		Short:   "Manage import templates (Pantry)",
-		Long: `Manage Fibe import templates: reusable spec configurations.
+		Short:   "Manage import templates",
+		Long: `Manage Fibe import templates: reusable Spec configurations.
 
-Templates can be published publicly or kept private. Each template
-can have multiple versions.
+Templates can be published publicly or kept private, and each template can have
+multiple versions.
 
 SUBCOMMANDS:
-  list                                       List all templates
-  get <id-or-name>                           Show template with versions
-  create                                     Create a new template
-  update <id-or-name>                        Update template metadata
-  delete <id-or-name>                        Delete a template
-  search                                     Search templates
-  versions <id-or-name>                      List template versions
-  versions list <id-or-name>                 List template versions
-  versions create <id-or-name>               Create a new version
-  versions destroy <id-or-name> <ver-id>     Delete a version
+  list                                         List all templates
+  get <id-or-name>                             Show template with versions
+  create                                       Create a new template
+  update <id-or-name>                          Update template metadata
+  delete <id-or-name>                          Delete a template
+  search                                       Search templates
+  versions <id-or-name>                        List template versions
+  versions list <id-or-name>                   List template versions
+  versions create <id-or-name>                 Create a new version
+  versions destroy <id-or-name> <ver-id>       Delete a version
   versions toggle-public <id-or-name> <ver-id> Toggle version public visibility
-  source set <id-or-name>                    Track a Repository file as template source
-  source refresh <id-or-name>                Refresh tracked source now
-  source clear <id-or-name>                  Clear tracked source
-  upgrade-specs <id-or-name>             Upgrade linked job Specs to a version
-  fork <id-or-name>                          Fork a template into your account
-  upload-image <id-or-name>                  Upload a cover image`,
+  source set <id-or-name>                      Track a Repository file as template source
+  source refresh <id-or-name>                  Refresh tracked source now
+  source clear <id-or-name>                    Clear tracked source
+  upgrade-specs <id-or-name>                   Upgrade linked job Specs to a version
+  fork <id-or-name>                            Fork a template into your workspace
+  upload-image <id-or-name>                    Upload a cover image`,
 	}
 	cmd.AddCommand(
 		tplListCmd(), tplGetCmd(), tplCreateCmd(), tplUpdateCmd(), tplDeleteCmd(),
@@ -56,13 +56,13 @@ func tplListCmd() *cobra.Command {
 	var system string
 	cmd := &cobra.Command{
 		Use: "list", Short: "List all templates",
-		Long: `List all import templates accessible to the authenticated user.
+		Long: `List all import templates accessible to the authenticated account.
 
 FILTERS:
-  -q, --query           Full-text search across name, description (PostgreSQL FTS)
+  -q, --query           Search across name and description (substring, word-prefix, and trigram similarity)
   --name                Filter by name (substring match)
   --category            Filter by category ID, name, or slug
-  --system              Filter system templates. Values: true, false
+  --system              Filter system templates: true, false
 
 SORTING:
   --sort                Sort results. Format: {column}_{direction}
@@ -130,7 +130,7 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&query, "query", "q", "", "Full-text search across name, description")
+	cmd.Flags().StringVarP(&query, "query", "q", "", "Search across name and description")
 	cmd.Flags().StringVar(&name, "name", "", "Filter by name (substring)")
 	cmd.Flags().StringVar(&category, "category", "", "Filter by category ID, name, or slug")
 	cmd.Flags().StringVar(&system, "system", "", "Filter system templates (true/false)")
@@ -141,6 +141,11 @@ EXAMPLES:
 func tplGetCmd() *cobra.Command {
 	return &cobra.Command{
 		Use: "get <id-or-name>", Short: "Show template details", Args: cobra.ExactArgs(1),
+		Long: `Show detailed metadata and version information for an import template.
+
+EXAMPLES:
+  fibe templates get starter-app
+  fibe tpl get 12 -o yaml`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			tpl, err := c.ImportTemplates.GetByIdentifier(ctx(), args[0])
@@ -158,7 +163,22 @@ func tplCreateCmd() *cobra.Command {
 	var category string
 	cmd := &cobra.Command{
 		Use: "create", Short: "Create a new template",
-		Long: "Create a new import template.\n\nTEMPLATE CONSTRAINTS:\n  - Templates are heavily opinionated YAML mappings used to generate generalized Specs.\n  - The 'body' must be a valid predefined YAML template matching Fibe's Template Schema engine.\n\nREQUIRED FLAGS:\n  --name          Template name\n  --body          Template body (YAML)\n\nOPTIONAL FLAGS:\n  --category      Category ID, name, or slug (defaults to \"Uncategorized\" on the server when omitted)\n  --description   Free-form description\n\nEXAMPLES:\n  fibe templates create --name \"Node.js\" --body @template.yml\n  fibe templates create --name \"Node.js\" --category web --body @template.yml",
+		Long: `Create a new import template from a Fibe template YAML definition.
+
+Templates are reusable YAML definitions used to launch Specs and Playgrounds.
+Pass --body @file to read the YAML from disk, or supply fields with --from-file (-f).
+
+REQUIRED FLAGS:
+  --name          Template name
+  --body          Template YAML body or @file path
+
+OPTIONAL FLAGS:
+  --category      Category ID, name, or slug (defaults to "Uncategorized" when omitted)
+  --description   Template description
+
+EXAMPLES:
+  fibe templates create --name "Node.js" --body @template.yml
+  fibe templates create --name "Node.js" --category web --body @template.yml`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			params := &fibe.ImportTemplateCreateParams{}
@@ -205,10 +225,10 @@ func tplCreateCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&name, "name", "", "Name (required)")
-	cmd.Flags().StringVar(&desc, "description", "", "Description")
-	cmd.Flags().StringVar(&category, "category", "", "Category ID, name, or slug (optional, defaults to Uncategorized)")
-	cmd.Flags().StringVar(&body, "body", "", "Template body YAML (required)")
+	cmd.Flags().StringVar(&name, "name", "", "Template name (required)")
+	cmd.Flags().StringVar(&desc, "description", "", "Template description")
+	cmd.Flags().StringVar(&category, "category", "", "Category ID, name, or slug (defaults to Uncategorized)")
+	cmd.Flags().StringVar(&body, "body", "", "Template YAML body or @path (required)")
 	return cmd
 }
 
@@ -216,6 +236,14 @@ func tplUpdateCmd() *cobra.Command {
 	var name string
 	cmd := &cobra.Command{
 		Use: "update <id-or-name>", Short: "Update template metadata", Args: cobra.ExactArgs(1),
+		Long: `Update metadata on an existing import template.
+
+Use --name for a quick rename, or pass a JSON/YAML payload with --from-file (-f)
+to update additional metadata fields.
+
+EXAMPLES:
+  fibe templates update starter-app --name starter-app-v2
+  fibe tpl update 12 -f template-update.json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			identifier := args[0]
@@ -238,7 +266,7 @@ func tplUpdateCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&name, "name", "", "New name")
+	cmd.Flags().StringVar(&name, "name", "", "New template name")
 	return cmd
 }
 
@@ -246,6 +274,13 @@ func tplDeleteCmd() *cobra.Command {
 	var yes bool
 	cmd := &cobra.Command{
 		Use: "delete <id-or-name>", Short: "Delete a template", Args: cobra.ExactArgs(1),
+		Long: `Delete an import template and its versions.
+
+Prompts for confirmation unless --yes (-y) is passed.
+
+EXAMPLES:
+  fibe templates delete starter-app
+  fibe tpl delete 12 --yes`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			identifier := args[0]
@@ -270,12 +305,15 @@ func tplSearchCmd() *cobra.Command {
 		Use: "search", Short: "Search templates",
 		Long: `Search templates by name or description.
 
-Use --regex to treat --query as a PostgreSQL regex. Regex search requires
-at least one literal token with 3+ characters so the server can prefilter
-with indexed text search before applying regex.
+Use --regex to treat --query as a case-insensitive regular expression (max 160
+characters). Regex queries must include at least one literal token of 3 or more
+characters so the server can prefilter candidates before matching.
 
 REQUIRED FLAGS:
   --query   Search query
+
+OPTIONAL FLAGS:
+  --regex   Treat --query as a case-insensitive regular expression
 
 EXAMPLES:
   fibe templates search --query node
@@ -291,7 +329,7 @@ EXAMPLES:
 		},
 	}
 	cmd.Flags().StringVarP(&query, "query", "q", "", "Search query (required)")
-	cmd.Flags().BoolVar(&regex, "regex", false, "Treat query as PostgreSQL regex; requires a 3+ character literal token")
+	cmd.Flags().BoolVar(&regex, "regex", false, "Treat query as a case-insensitive regular expression (requires a 3+ character literal token)")
 	mustMarkFlagRequired(cmd, "query")
 	return cmd
 }
@@ -344,6 +382,10 @@ func tplVersionsListCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "list <template-id-or-name>",
 		Short: "List template versions",
+		Long: `List all versions of an import template.
+
+EXAMPLES:
+  fibe templates versions list starter-app`,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
@@ -366,15 +408,20 @@ func tplVersionsCreateCmd() *cobra.Command {
 		Short: "Create a new version for an import template",
 		Long: `Create a new version of an existing template.
 
+Parameters may also be supplied via --from-file (-f).
+
 REQUIRED FLAGS:
-  --body    Template YAML body (use @path/to/file to read from disk)
+  --body        Template YAML body (use @path/to/file to read from disk)
 
 OPTIONAL FLAGS:
-  --public  Mark version as publicly visible (default: false)
+  --public      Mark version as publicly visible (default: false)
+  --changelog   Release note or changelog for this version
+  --from-file   Load parameters from a JSON or YAML file (or - for stdin)
 
 EXAMPLES:
   fibe templates versions create rails-starter --body @template.yaml
-  fibe templates versions create rails-starter --body @template.yaml --public`,
+  fibe templates versions create rails-starter --body @template.yaml --public --changelog "Add worker service"
+  fibe templates versions create rails-starter -f version.json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
@@ -413,7 +460,16 @@ EXAMPLES:
 }
 
 func tplSourceCmd() *cobra.Command {
-	cmd := &cobra.Command{Use: "source", Short: "Manage tracked template source"}
+	cmd := &cobra.Command{
+		Use:   "source",
+		Short: "Manage tracked template source",
+		Long: `Link an import template to a YAML file in a Repository for automatic refreshes and CI workflow sync.
+
+SUBCOMMANDS:
+  set <template-id-or-name>       Track a Repository YAML file as template source
+  refresh <template-id-or-name>   Refresh the tracked source immediately
+  clear <template-id-or-name>     Remove the tracked source link`,
+	}
 	cmd.AddCommand(tplSourceSetCmd(), tplSourceRefreshCmd(), tplSourceClearCmd())
 	return cmd
 }
@@ -425,6 +481,22 @@ func tplSourceSetCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "set <template-id-or-name>",
 		Short: "Track a YAML file from a Repository",
+		Long: `Bind an import template to a YAML file in a Repository.
+
+REQUIRED FLAGS:
+  --repository     Source Repository ID or name
+  --path           Path to the template YAML file inside the Repository
+
+OPTIONAL FLAGS:
+  --ref            Git branch or ref to track
+  --auto-refresh   Refresh template versions on matching pushes (default: true)
+  --auto-upgrade   Auto-upgrade linked job Specs (default: true)
+  --ci-enabled     Enable CI workflow sync for this template source (alias: --ci)
+  --ci-host        Host ID or name used by CI workflow sync (alias: --host)
+
+EXAMPLES:
+  fibe templates source set my-template --repository app-repo --path fibe-ci.yml --ref main
+  fibe templates source set my-template --repository app-repo --path fibe-ci.yml --ci-enabled --ci-host ci-host`,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			templateIdentifier := args[0]
@@ -462,8 +534,8 @@ func tplSourceSetCmd() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&repositoryID, "repository", "", "Source Repository ID or name (required)")
-	cmd.Flags().StringVar(&path, "path", "", "Source YAML path, e.g. fibe-ci.yml")
-	cmd.Flags().StringVar(&ref, "ref", "", "Source ref/branch")
+	cmd.Flags().StringVar(&path, "path", "", "Source YAML path in the Repository, e.g. fibe-ci.yml (required)")
+	cmd.Flags().StringVar(&ref, "ref", "", "Source Git ref or branch")
 	cmd.Flags().BoolVar(&autoRefresh, "auto-refresh", true, "Refresh versions from matching pushes")
 	cmd.Flags().BoolVar(&autoUpgrade, "auto-upgrade", true, "Auto-upgrade linked job Specs")
 	cmd.Flags().BoolVar(&ciEnabled, "ci-enabled", false, "Enable CI workflow sync for this template source")
@@ -477,6 +549,10 @@ func tplSourceRefreshCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "refresh <template-id-or-name>",
 		Short: "Refresh tracked template source now",
+		Long: `Pull the latest YAML from a template's tracked Repository source immediately.
+
+EXAMPLES:
+  fibe templates source refresh my-template`,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			progress := newStatusLine(cmd.ErrOrStderr(), statusLineOptions{})
@@ -497,6 +573,10 @@ func tplSourceClearCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "clear <template-id-or-name>",
 		Short: "Clear tracked template source",
+		Long: `Remove the tracked Repository source configuration from an import template.
+
+EXAMPLES:
+  fibe templates source clear my-template`,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			result, err := newClient().ImportTemplates.ClearSourceByIdentifier(ctx(), args[0])
@@ -514,6 +594,13 @@ func tplUpgradeSpecsCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "upgrade-specs <template-id-or-name>",
 		Short: "Upgrade linked job Specs to a template version",
+		Long: `Upgrade linked job-mode Specs created from a template to a target template version.
+
+REQUIRED FLAGS:
+  --target-version-id   Target template version ID
+
+EXAMPLES:
+  fibe templates upgrade-specs my-template --target-version-id 42`,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if versionID <= 0 {
@@ -531,7 +618,7 @@ func tplUpgradeSpecsCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().Int64Var(&versionID, "target-version-id", 0, "Target template version ID")
+	cmd.Flags().Int64Var(&versionID, "target-version-id", 0, "Target template version ID (required)")
 	return cmd
 }
 
@@ -613,11 +700,10 @@ func tplTogglePublicCmd() *cobra.Command {
 func tplForkCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "fork <id-or-name>",
-		Short: "Fork a template into your account",
-		Long: `Create a personal copy (fork) of an existing template.
+		Short: "Fork a template into your workspace",
+		Long: `Create an editable copy (fork) of an existing template in your current workspace.
 
-The forked template is owned by you and can be edited independently
-of the original.
+The forked template can be edited and versioned independently of the original.
 
 EXAMPLES:
   fibe templates fork rails-starter`,

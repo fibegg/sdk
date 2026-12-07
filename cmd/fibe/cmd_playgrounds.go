@@ -14,49 +14,49 @@ func playgroundsCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "playgrounds",
 		Aliases: []string{"pg"},
-		Short:   "Manage playgrounds (running environments)",
-		Long: `Manage Fibe playgrounds: running instances of your service compositions.
+		Short:   "Manage Playgrounds (running environments)",
+		Long: `Manage Fibe Playgrounds: live instances deployed from your Specs.
 
-A playground is a live environment created from a spec (service template).
-Playgrounds can be started, stopped, restarted, and monitored.
-Maintenance mode is an overlay: a playground can keep its runtime status while
-exposed service URLs route to a 503 maintenance page.
+A Playground is a running environment created from a Spec on a Host.
+Playgrounds can be started, stopped, restarted, rolled out, and monitored.
+Maintenance mode is a routing overlay: a Playground keeps its lifecycle status
+while exposed service URLs serve a static HTTP 503 maintenance page.
 
-LIFECYCLE SUMMARY:
-  - pending:       Queued for deployment (Wait for start)
-  - in_progress:   Building/Clone running (Monitor using 'fibe pg logs')
-  - running:       Happy / Active
-  - error:         Failed (Check error_message payload and logs)
-  - has_changes:   Code drifted (Trigger 'fibe pg rollout')
-  - completed:     Job watch finished
+LIFECYCLE STATES:
+  - pending:       Queued for deployment
+  - in_progress:   Building or starting services (inspect with 'fibe pg logs')
+  - running:       Running and active
+  - error:         Failed (check error_message, 'fibe pg debug', and logs)
+  - has_changes:   Spec or source changed since last deploy (apply with 'fibe pg rollout')
+  - completed:     Job run finished
   - stopping:      Stop requested and waiting for containers to stop
   - stopped:       Containers stopped; can be started again
   - destroying:    Delete requested and cleanup is in progress
 
-CORE TROUBLESHOOTING:
-  - "Stuck in Pending": Valid host?
-  - "Dirty Working Tree": Target source code repository drift (Requires commit/re-sync).
+TROUBLESHOOTING:
+  - Stuck in pending: Verify the target Host is active and reachable over SSH.
+  - has_changes: Run 'fibe pg rollout <id-or-name>' to rebuild with the latest config.
 
 SUBCOMMANDS:
-  list              List all playgrounds
-  get <id-or-name> Show playground details
-  create            Create a new playground
-  update <id-or-name>       Update playground settings
-  delete <id-or-name>       Delete a playground
-  rollout <id-or-name>      Recreate with latest config
-  rerun <id-or-name>        Create a new Playground from an existing one
-  switch-template <id-or-name> Switch playground to another template version
-  hard-restart <id-or-name> Hard restart all services
-  stop <id-or-name>         Stop playground containers
-  start <id-or-name>        Start a stopped playground
+  list                              List all Playgrounds
+  get <id-or-name>                  Show Playground details
+  create                            Create a new Playground
+  update <id-or-name>               Update Playground settings
+  delete <id-or-name>               Delete a Playground
+  rollout <id-or-name>              Recreate with latest Spec configuration
+  rerun <id-or-name>                Create a new Playground from an existing one
+  switch-template <id-or-name>      Switch Playground to another template version
+  hard-restart <id-or-name>         Hard restart all services
+  stop <id-or-name>                 Stop Playground containers
+  start <id-or-name>                Start a stopped Playground
   maintenance enable <id-or-name>   Enable maintenance routing
   maintenance disable <id-or-name>  Disable maintenance routing
-  extend <id-or-name>       Extend expiration time
-  status <id-or-name>       Check playground status
-  compose <id-or-name>      Get docker-compose configuration
-  logs <id-or-name>         Get service logs
-  env <id-or-name>          Get environment metadata
-  debug <id-or-name>        Get debug information`,
+  extend <id-or-name>               Extend expiration time
+  status <id-or-name>               Check Playground status
+  compose <id-or-name>              Get Docker Compose configuration
+  logs <id-or-name>                 Get or stream service logs
+  env <id-or-name>                  Get environment metadata
+  debug <id-or-name>                Get debug diagnostics`,
 	}
 
 	cmd.AddCommand(
@@ -87,16 +87,16 @@ func pgListCmd() *cobra.Command {
 	var spec, host string
 	cmd := &cobra.Command{
 		Use:   "list",
-		Short: "List all playgrounds (excludes tasks)",
-		Long: `List all playgrounds accessible to the authenticated user.
-Tasks (job-mode workloads) are excluded: use 'fibe tasks list' instead.
+		Short: "List all Playgrounds (excludes Tasks)",
+		Long: `List all Playgrounds accessible to the authenticated account.
+Tasks (job-mode workloads) are excluded; use 'fibe tasks list' instead.
 
 FILTERS:
   -q, --query           Search across name (substring match)
-  --status              Filter by exact status. Values: pending, in_progress, running, error, has_changes, completed, stopping, stopped, destroying
+  --status              Filter by exact status: pending, in_progress, running, error, has_changes, completed, stopping, stopped, destroying
   --name                Filter by name (substring match)
-  --spec            Filter by spec ID or name
-  --host             Filter by host ID or name
+  --spec                Filter by Spec ID or name
+  --host                Filter by Host ID or name
 
 DATE RANGE:
   --created-after       Show items created on or after this date (ISO 8601, e.g. 2026-01-15)
@@ -176,10 +176,10 @@ EXAMPLES:
 	cmd.Flags().StringVarP(&query, "query", "q", "", "Search across name")
 	cmd.Flags().StringVar(&status, "status", "", "Filter by status")
 	cmd.Flags().StringVar(&name, "name", "", "Filter by name (substring)")
-	cmd.Flags().StringVar(&spec, "spec", "", "Filter by spec ID or name")
-	cmd.Flags().StringVar(&host, "host", "", "Filter by host ID or name")
-	cmd.Flags().StringVar(&createdAfter, "created-after", "", "Filter: created after date (ISO 8601)")
-	cmd.Flags().StringVar(&createdBefore, "created-before", "", "Filter: created before date (ISO 8601)")
+	cmd.Flags().StringVar(&spec, "spec", "", "Filter by Spec ID or name")
+	cmd.Flags().StringVar(&host, "host", "", "Filter by Host ID or name")
+	cmd.Flags().StringVar(&createdAfter, "created-after", "", "Filter: created on or after date (ISO 8601)")
+	cmd.Flags().StringVar(&createdBefore, "created-before", "", "Filter: created on or before date (ISO 8601)")
 	cmd.Flags().StringVar(&sort, "sort", "", "Sort order (e.g. created_at_desc, name_asc)")
 	return cmd
 }
@@ -187,12 +187,12 @@ EXAMPLES:
 func pgGetCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "get <id-or-name>",
-		Short: "Show detailed playground information",
-		Long: `Get detailed information about a specific playground.
+		Short: "Show detailed Playground information",
+		Long: `Get detailed information about a specific Playground.
 
-Includes all fields from list plus: compose project, service URLs,
-environment overrides, error messages, service status, and job results.
-The default table output does not print the internal HTTP basic-auth password.
+Includes compose project, service URLs, service status, sources, build status,
+error messages, and job results.
+The default table output hides the internal HTTP basic-auth password.
 Use structured output with --only internal_password when you intentionally need it.
 
 EXAMPLES:
@@ -462,35 +462,37 @@ func pgCreateCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "create",
-		Short: "Deploy a spec blueprint as a running playground",
-		Long: `Deploy a spec blueprint onto a host host as a running playground.
+		Short: "Deploy a Spec as a running Playground",
+		Long: `Deploy an existing Spec onto a Host as a running Playground.
 
-Requires an existing spec.
-For an automated one-shot deployment directly from raw Docker Compose YAML 
-(without pre-creating a spec), use the 'fibe launch' command instead.
+For a one-shot deployment directly from raw Docker Compose YAML, a template, or
+a GitHub repository (without pre-creating a Spec), use 'fibe launch' instead.
 
-SUBDOMAIN BOUNDARIES:
-  - Every exposed service reserves a subdomain prefix mapping to the Host root.
-  - Subdomains MUST be strictly unique per server architecture. Fibe will reject conflicts.
-  - You can manually map specific domain names over the automatic hashing by defining 'services[X].subdomain' in your payload payload.json
+SUBDOMAINS:
+  - Exposed services receive a unique subdomain under the Host's root domain.
+  - Subdomains must be unique on the Host; Fibe rejects conflicting subdomains.
+  - To set an explicit subdomain instead of an auto-generated one, pass
+    --service <service>.subdomain=<name> or set services.<name>.subdomain in --from-file.
 
 REQUIRED FLAGS:
-  --name          Playground name
-  --spec      ID or name of the spec to use
-  --host       ID or name of the target host
+  --name   Playground name
+  --spec   ID or name of the Spec to deploy
+
+OPTIONAL FLAGS:
+  --host   Target Host ID or name (inferred from FIBE_HOST_ID or the sole launchable Host when omitted)
 
 SERVICE OVERRIDES:
-  --service SERVICE.FIELD=VALUE may be repeated and merges into the services payload.
+  --service SERVICE.FIELD=VALUE may be repeated and merges into the services map.
   Supported fields: subdomain, exposure_port, exposure_visibility, path_rule,
   start_command, image, dockerfile_path, env_file_path, healthcheck_path,
   env_vars.KEY, git_config.branch_name, git_config.base_branch_name,
   git_config.create_branch.
 
 EXAMPLES:
-  fibe playgrounds create --name my-app --spec starter --host next
-  fibe pg create --name staging --spec starter --host next
-  fibe pg create --name demo --spec starter --host next --service web.subdomain=demo
-  echo '{"name": "test", "spec_id": 5, "host_id": "next"}' | fibe pg create -f -
+  fibe playgrounds create --name my-app --spec starter --host my-host
+  fibe pg create --name staging --spec starter
+  fibe pg create --name demo --spec starter --host my-host --service web.subdomain=demo
+  echo '{"name": "test", "spec_id": 5, "host_id": 2}' | fibe pg create -f -
   fibe pg create -f payload.json` + generateSchemaDoc(&fibe.PlaygroundCreateParams{}),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
@@ -556,8 +558,8 @@ EXAMPLES:
 
 	cmd.Flags().StringVar(&name, "name", "", "Playground name (required)")
 	cmd.Flags().StringVar(&spec, "spec", "", "Spec ID or name (required)")
-	cmd.Flags().StringVar(&host, "host", "", "Host ID or name (optional when exactly one launchable Host exists)")
-	cmd.Flags().StringArrayVar(&serviceFlags, "service", nil, "Set service config as SERVICE.FIELD=VALUE (repeatable)")
+	cmd.Flags().StringVar(&host, "host", "", "Host ID or name (optional when FIBE_HOST_ID is set or exactly one launchable Host exists)")
+	cmd.Flags().StringArrayVar(&serviceFlags, "service", nil, "Set service override as SERVICE.FIELD=VALUE (repeatable)")
 	return cmd
 }
 
@@ -567,13 +569,13 @@ func pgUpdateCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "update <id-or-name>",
-		Short: "Update playground settings",
-		Long: `Update an existing playground's configuration.
+		Short: "Update Playground settings",
+		Long: `Update an existing Playground's configuration.
 
 OPTIONAL FLAGS:
-  --name           New playground name
-  --spec       Switch to a different spec by ID or name
-  --host        Move to a different host by ID or name
+  --name   New Playground name
+  --spec   Switch to a different Spec by ID or name
+  --host   Move to a different Host by ID or name
 
 For complex updates (services, build_overrides_yaml), use --from-file:
   fibe playgrounds update 42 -f update.json
@@ -611,20 +613,20 @@ EXAMPLES:
 		},
 	}
 
-	cmd.Flags().StringVar(&name, "name", "", "New playground name")
-	cmd.Flags().StringVar(&spec, "spec", "", "Switch to a different spec by ID or name")
-	cmd.Flags().StringVar(&host, "host", "", "Move to a different host by ID or name")
+	cmd.Flags().StringVar(&name, "name", "", "New Playground name")
+	cmd.Flags().StringVar(&spec, "spec", "", "Switch to a different Spec by ID or name")
+	cmd.Flags().StringVar(&host, "host", "", "Move to a different Host by ID or name")
 	return cmd
 }
 
 func pgDeleteCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "delete <id-or-name>",
-		Short: "Delete a playground",
-		Long: `Delete a playground and tear down all its services.
+		Short: "Delete a Playground",
+		Long: `Delete a Playground and tear down all its services.
 
-This is an asynchronous operation: the playground will be marked for deletion
-and its containers will be stopped and removed.
+This operation runs asynchronously: the Playground is marked for deletion and
+its containers are stopped and removed.
 
 WARNING: This action is irreversible. All data in non-persistent volumes will be lost.
 
@@ -646,13 +648,11 @@ func pgRolloutCmd() *cobra.Command {
 	var force bool
 	cmd := &cobra.Command{
 		Use:   "rollout <id-or-name>",
-		Short: "Recreate playground with latest configuration",
-		Long: `Trigger a rollout to recreate the playground with the latest spec configuration.
+		Short: "Recreate Playground with latest configuration",
+		Long: `Trigger a rollout to recreate the Playground with the latest Spec configuration.
 
-This tears down the existing containers and rebuilds them from scratch.
-Equivalent to a fresh deployment with current settings.
-
-Use this when you've updated the spec and want the changes applied.
+Tears down existing containers and rebuilds them from current settings.
+Use this after updating the Spec or source commits.
 
 EXAMPLES:
   fibe playgrounds rollout 42`,
@@ -674,7 +674,7 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&force, "force", false, "Bypass eligible state protections when the server permits it")
+	cmd.Flags().BoolVar(&force, "force", false, "Bypass server state guards when permitted")
 	return cmd
 }
 
@@ -682,20 +682,20 @@ func pgRerunCmd() *cobra.Command {
 	var name string
 	cmd := &cobra.Command{
 		Use:   "rerun <id-or-name>",
-		Short: "Create a new playground from an existing one",
+		Short: "Create a new Playground from an existing one",
 		Long: `Create a new Playground from an existing source Playground. The new
-Playground copies the source's Spec, Host and service settings, and gets a
-fresh name unless --name is given. The source is left unchanged.
+Playground copies the source's Spec, Host, and service settings, and gets a
+generated name unless --name is given. The source is left unchanged.
 
-ENV pack attachments follow the source's references unless you choose
-otherwise with --from-file (JSON or YAML):
-  env_pack_attachments omitted or null  keep the source's ordered references
-  env_pack_attachments: []              attach no packs to the new Playground
-  env_pack_attachments: [...]           attach exactly these packs, in order
+ENV pack attachments (Enterprise) follow the source Playground's attachments
+unless overridden with --from-file (JSON or YAML):
+  env_pack_attachments omitted or null  keep the source's ordered attachments
+  env_pack_attachments: []              attach no ENV packs to the new Playground
+  env_pack_attachments: [...]           attach exactly these ENV packs, in order
 
 Attachments are applied on this explicit operation only; changing a pack or
 list later does not affect an already-created Playground until you rerun,
-roll out or otherwise apply it again.
+roll out, or apply it again.
 
 Use 'fibe tasks rerun' for job-mode Tasks.
 
@@ -733,7 +733,7 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&name, "name", "", "Name for the new playground (auto-generated if omitted)")
+	cmd.Flags().StringVar(&name, "name", "", "Name for the new Playground (auto-generated if omitted)")
 	return cmd
 }
 
@@ -741,11 +741,11 @@ func pgHardRestartCmd() *cobra.Command {
 	var force bool
 	cmd := &cobra.Command{
 		Use:   "hard-restart <id-or-name>",
-		Short: "Hard restart all playground services",
-		Long: `Perform a hard restart of all services in the playground.
+		Short: "Hard restart all Playground services",
+		Long: `Perform a hard restart of all services in the Playground.
 
 Unlike rollout, this does not rebuild containers: it stops and restarts them.
-Use this when services are unresponsive but the configuration hasn't changed.
+Use this when services are unresponsive but the configuration has not changed.
 
 EXAMPLES:
   fibe playgrounds hard-restart 42`,
@@ -767,7 +767,7 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&force, "force", false, "Bypass eligible state protections when the server permits it")
+	cmd.Flags().BoolVar(&force, "force", false, "Bypass server state guards when permitted")
 	return cmd
 }
 
@@ -775,11 +775,11 @@ func pgStopCmd() *cobra.Command {
 	var force bool
 	cmd := &cobra.Command{
 		Use:   "stop <id-or-name>",
-		Short: "Stop playground containers",
-		Long: `Stop a running playground and preserve its record and persistent volumes.
+		Short: "Stop Playground containers",
+		Long: `Stop a running Playground while preserving its record and persistent volumes.
 
-The server queues the normal playground stop path and moves the playground
-through stopping to stopped when container teardown completes.
+Queues the standard Playground stop path and transitions through stopping to
+stopped once container teardown completes.
 
 EXAMPLES:
   fibe playgrounds stop 42`,
@@ -801,7 +801,7 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&force, "force", false, "Bypass eligible state protections when the server permits it")
+	cmd.Flags().BoolVar(&force, "force", false, "Bypass server state guards when permitted")
 	return cmd
 }
 
@@ -809,11 +809,11 @@ func pgStartCmd() *cobra.Command {
 	var force bool
 	cmd := &cobra.Command{
 		Use:   "start <id-or-name>",
-		Short: "Start a stopped playground",
-		Long: `Start a stopped playground using its current spec and service settings.
+		Short: "Start a stopped Playground",
+		Long: `Start a stopped Playground using its current Spec and service settings.
 
-The server queues the normal deployment path and keeps persistent volumes unless
-the spec itself is configured otherwise.
+Queues the standard deployment path and preserves persistent volumes unless the
+Spec is configured otherwise.
 
 EXAMPLES:
   fibe playgrounds start 42`,
@@ -835,19 +835,23 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&force, "force", false, "Bypass eligible state protections when the server permits it")
+	cmd.Flags().BoolVar(&force, "force", false, "Bypass server state guards when permitted")
 	return cmd
 }
 
 func pgMaintenanceCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "maintenance",
-		Short: "Manage playground maintenance routing",
-		Long: `Manage playground maintenance routing.
+		Short: "Manage Playground maintenance routing",
+		Long: `Manage Playground maintenance routing.
 
-Maintenance mode does not start, stop, retry, or redeploy the playground.
-It keeps the playground status unchanged while exposed service URLs route to
-a static 503 page that says "maintenance is ongoing".`,
+Maintenance mode does not start, stop, retry, or redeploy the Playground.
+It keeps the Playground status unchanged while exposed service URLs route to
+a static HTTP 503 maintenance page ("This playground is not ready yet.").
+
+EXAMPLES:
+  fibe playgrounds maintenance enable 42
+  fibe playgrounds maintenance disable 42`,
 	}
 	cmd.AddCommand(pgMaintenanceEnableCmd(), pgMaintenanceDisableCmd())
 	return cmd
@@ -856,7 +860,11 @@ a static 503 page that says "maintenance is ongoing".`,
 func pgMaintenanceEnableCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "enable <id-or-name>",
-		Short: "Enable playground maintenance routing",
+		Short: "Enable Playground maintenance routing",
+		Long: `Route exposed service URLs for a Playground to a static HTTP 503 maintenance page.
+
+EXAMPLES:
+  fibe playgrounds maintenance enable 42`,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			pg, err := runPlaygroundActionWithProgress(cmd, args[0], "enabling maintenance for playground "+args[0], &fibe.PlaygroundActionParams{ActionType: fibe.PlaygroundActionEnableMaintenance})
@@ -872,7 +880,11 @@ func pgMaintenanceEnableCmd() *cobra.Command {
 func pgMaintenanceDisableCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "disable <id-or-name>",
-		Short: "Disable playground maintenance routing",
+		Short: "Disable Playground maintenance routing",
+		Long: `Restore normal traffic routing for a Playground's exposed service URLs.
+
+EXAMPLES:
+  fibe playgrounds maintenance disable 42`,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			pg, err := runPlaygroundActionWithProgress(cmd, args[0], "disabling maintenance for playground "+args[0], &fibe.PlaygroundActionParams{ActionType: fibe.PlaygroundActionDisableMaintenance})
@@ -898,13 +910,13 @@ func pgExtendCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "extend <id-or-name>",
-		Short: "Extend playground expiration time",
-		Long: `Extend the expiration time of a playground.
+		Short: "Extend Playground expiration time",
+		Long: `Extend the expiration time of a Playground.
 
-Playgrounds expire after a set duration. Use this to keep them alive longer.
+Playgrounds expire after a configured duration unless extended or set to never expire.
 
 OPTIONAL FLAGS:
-  --hours   Number of hours to extend (default: platform setting)
+  --hours   Number of hours to extend (defaults to the installation setting)
 
 EXAMPLES:
   fibe playgrounds extend 42
@@ -932,14 +944,16 @@ EXAMPLES:
 func pgStatusCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "status <id-or-name>",
-		Short: "Check playground status",
-		Long: `Get the current status of a playground, including job result if available.
+		Short: "Check Playground status",
+		Long: `Get the current runtime status of a Playground.
 
-Returns the playground status and, for completed jobs, the job result with
-per-service outcomes.
+Table output prints lifecycle status, maintenance state, state reasons, and
+service build status. Use --output json or yaml for the full payload, including
+service details and job results when available.
 
 EXAMPLES:
-  fibe playgrounds status 42`,
+  fibe playgrounds status 42
+  fibe pg status 42 -o json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
@@ -1016,11 +1030,10 @@ func displayBuildSHA(build *fibe.PlaygroundBuildRecordSnapshot) string {
 func pgComposeCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "compose <id-or-name>",
-		Short: "Get playground docker-compose configuration",
-		Long: `Retrieve the generated docker-compose YAML for a playground.
+		Short: "Get Playground Docker Compose configuration",
+		Long: `Retrieve the generated Docker Compose YAML for a Playground.
 
-Returns the compose YAML and the compose project name.
-Useful for debugging or replicating the environment locally.
+Returns the Compose YAML and Compose project name.
 
 EXAMPLES:
   fibe playgrounds compose 42
@@ -1052,19 +1065,20 @@ func pgLogsCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "logs <id-or-name>",
-		Short: "Get logs from a playground",
-		Long: `Retrieve logs from a playground.
+		Short: "Get logs from a Playground",
+		Long: `Retrieve or stream logs from a Playground.
 
-Returns the most recent log lines from all services by default. Use --service
-to focus on one service container.
-By default returns the server snapshot default. Use --all or --tail 0 for all
-cached job logs when available.
+Returns recent log lines across all services by default; pass --service to focus
+on one container. Omitting --tail uses the server snapshot default; pass --all
+or --tail 0 to return all cached job logs when available.
 
 OPTIONAL FLAGS:
-  --service   Optional service name to filter logs
-  --tail      Number of lines to return; 0 means all cached job logs
-  --all       Return all cached job logs when available
-  --follow    Stream logs continuously
+  --service     Optional service name to filter logs
+  --tail        Number of lines to return (0 returns all cached job logs)
+  --all         Return all cached job logs when available (snapshot mode only)
+  --follow      Stream logs continuously
+  --max-lines   Follow mode: stop after N log lines (0 = unbounded)
+  --duration    Follow mode: stop after this duration, e.g. 10m (0 = until cancelled)
 
 EXAMPLES:
   fibe playgrounds logs 42
@@ -1109,19 +1123,19 @@ EXAMPLES:
 	}
 
 	cmd.Flags().StringVar(&service, "service", "", "Optional service name")
-	cmd.Flags().IntVar(&tail, "tail", 0, "Number of lines")
+	cmd.Flags().IntVar(&tail, "tail", 0, "Number of log lines (0 returns all cached job logs; omitted uses server default)")
 	cmd.Flags().BoolVar(&all, "all", false, "Return all cached job logs when available")
 	cmd.Flags().BoolVar(&follow, "follow", false, "Stream logs continuously")
 	cmd.Flags().IntVar(&maxLines, "max-lines", 0, "Follow mode: stop after N log lines (0 = unbounded)")
-	cmd.Flags().DurationVar(&duration, "duration", 0, "Follow mode: stop after this duration (0 = until cancelled)")
+	cmd.Flags().DurationVar(&duration, "duration", 0, "Follow mode: stop after this duration, e.g. 10m (0 = until cancelled)")
 	return cmd
 }
 
 func pgEnvCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "env <id-or-name>",
-		Short: "Get playground environment metadata",
-		Long: `Get the merged environment variables and metadata for a playground.
+		Short: "Get Playground environment metadata",
+		Long: `Get the merged environment variables and metadata for a Playground.
 
 Returns the final merged environment, per-source metadata showing where
 each variable comes from, and system-reserved keys.
@@ -1145,14 +1159,20 @@ func pgDebugCmd() *cobra.Command {
 	var includeBuildLogs bool
 	cmd := &cobra.Command{
 		Use:   "debug <id-or-name>",
-		Short: "Get detailed debug information",
-		Long: `Get detailed debug information for a playground.
+		Short: "Get Playground debug diagnostics",
+		Long: `Get read-only debug diagnostics for a Playground.
 
-Returns detailed internal state useful for troubleshooting issues.
-Output is always JSON due to the complex nested structure.
+Default table output prints a human-readable summary (Playground status,
+startup state, missing artifacts, and Compose-up log tail when present, falling
+back to JSON otherwise). Use --output json or yaml for the full diagnostic
+payload.
+
+OPTIONAL FLAGS:
+  --build-logs   Include retained build logs in debug output
 
 EXAMPLES:
-  fibe playgrounds debug 42`,
+  fibe playgrounds debug 42
+  fibe pg debug 42 --build-logs -o json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			progress := newStatusLine(cmd.ErrOrStderr(), statusLineOptions{})

@@ -16,41 +16,48 @@ func mcpCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "mcp",
 		Short: "Run Fibe as a local Model Context Protocol server",
-		Long: `Run the Fibe CLI as a local MCP server so LLM agents can drive Fibe
-without paying the fork+exec cost of invoking the CLI per operation.
+		Long: `Run the Fibe CLI as a local MCP server so MCP clients can drive Fibe
+without spawning a new CLI process per operation.
 
 TRANSPORTS:
-  stdio  (default): one client per spawned process; single-tenant
-  sse    --http :8080: multiple clients, per-session auth required
-  http   --streamable :8080: same as SSE but with streamable-HTTP transport
+  stdio            (default): one client per spawned process; single-tenant
+  sse              --http <addr>: multiple clients over SSE (non-loopback requires --require-auth)
+  streamable-http  --http <addr> --streamable: multiple clients over streamable HTTP
 
 SUBCOMMANDS:
-  serve     Run the MCP server (default: stdio)
-  install   Register the server in a client's MCP config
-            (claude-code | claude-desktop | cursor | vscode | antigravity | codex)
-  config    Print the client-specific config snippet needed to register the server manually
+  serve      Run the MCP server (default: stdio)
+  install    Register the server in a client's MCP config
+             (claude-code | claude-desktop | cursor | vscode | antigravity | codex)
+  uninstall  Remove the server from a client's MCP config
+  config     Print the client-specific config snippet for manual registration
+  docs       Print metadata for every registered MCP tool as JSON
 
 ENV VARS:
-  FIBE_API_KEY              CI fallback API key when no profile is configured
-  FIBE_DOMAIN               CI fallback API domain when no profile is configured
-  FIBE_MCP_YOLO=1           Skip confirm:true gate on destructive tools
-  FIBE_MCP_TOOLS            Tool surface: full, core, or comma tiers (e.g. other,meta)
-  FIBE_MCP_EDITION          Edition filtering: auto (default) or full
-  FIBE_MCP_REQUIRE_AUTH=1   Refuse calls with no resolved API key (multi-tenant)
-  FIBE_MCP_ALLOWED_DOMAINS  Comma-separated exact origins allowed for X-Fibe-Domain
-  FIBE_MCP_ALLOW_LOCAL_ACCESS=1  Allow local tools on loopback HTTP only
+  FIBE_API_KEY                       Fallback API key when no local profile is configured
+  FIBE_DOMAIN                        Fallback API domain when no local profile is configured
+  FIBE_MCP_YOLO=1                    Skip confirm:true gate on destructive tools
+  FIBE_MCP_TOOLS                     Tool surface: full, core, or comma tiers (e.g. other,meta)
+  FIBE_MCP_EDITION                   Edition filtering: auto (default) or full
+  FIBE_MCP_REQUIRE_AUTH=1            Refuse calls with no resolved API key (required for non-loopback HTTP)
+  FIBE_MCP_ALLOWED_DOMAINS           Comma-separated exact origins allowed for X-Fibe-Domain
+  FIBE_MCP_ALLOW_LOCAL_ACCESS=1      Allow local tools on loopback HTTP only
+  FIBE_MCP_AUDIT_LOG                 Write JSON-line tool-call audit log to path (or 'stderr')
+  FIBE_MCP_PIPELINE_CACHE_SIZE       Max cached pipeline results (default 256)
+  FIBE_MCP_PIPELINE_CACHE_ENTRY_MAX  Max bytes per cached pipeline result (default 1048576)
+  FIBE_MCP_PIPELINE_MAX_STEPS        Max steps per pipeline (default 25)
+  FIBE_MCP_PIPELINE_MAX_ITERATIONS   Max total for_each iterations per pipeline (default 50)
 
 EXAMPLES:
-  fibe mcp serve                                      # stdio, full toolset
-  fibe mcp serve --tools core                         # meta+base+greenfield+brownfield
-  fibe mcp serve --tools other,meta                   # selected named tiers
-  fibe mcp serve --yolo                               # skip destructive confirm gate
-  FIBE_MCP_TOOLS=full fibe mcp serve --http :8080     # multi-tenant SSE
+  fibe mcp serve                                                # stdio, full toolset
+  fibe mcp serve --tools core                                   # meta+base+greenfield+brownfield
+  fibe mcp serve --tools other,meta                             # selected named tiers
+  fibe mcp serve --yolo                                         # skip destructive confirm gate
+  FIBE_MCP_TOOLS=full fibe mcp serve --http :8080 --require-auth  # multi-tenant SSE
 
-  fibe mcp install --client claude-code               # wire into project .mcp.json
-  fibe mcp install --client claude-code --user        # wire into ~/.claude.json
-  fibe mcp install --client codex                     # wire into ~/.codex/config.toml
-  fibe mcp config --client claude-desktop             # print config snippet`,
+  fibe mcp install --client claude-code                         # wire into project .mcp.json
+  fibe mcp install --client claude-code --user                  # wire into ~/.claude.json
+  fibe mcp install --client codex                               # wire into ~/.codex/config.toml
+  fibe mcp config --client claude-desktop                       # print config snippet`,
 	}
 	cmd.AddCommand(
 		mcpServeCmd(),
@@ -82,33 +89,37 @@ func mcpServeCmd() *cobra.Command {
 		Use:   "serve",
 		Short: "Run the Fibe MCP server",
 		Long: `Run the Fibe MCP server. Default transport is stdio (single-tenant,
-spawned by MCP clients like Claude Code). Use --http to serve multiple
-tenants over SSE.
+spawned by MCP clients such as Claude Code). Pass --http to serve over SSE,
+or combine --http with --streamable for streamable HTTP.
 
 TOOL SURFACE:
   --tools full             Complete registered tool surface
   --tools core             meta+base+greenfield+brownfield
   --tools other,meta       Comma-separated named tiers
-  --edition auto          Follow the server route manifest (default, env: FIBE_MCP_EDITION)
-  --edition full          Offer all tools in the selected tiers
+  --edition auto           Follow the server route manifest (default, env: FIBE_MCP_EDITION)
+  --edition full           Offer all tools in the selected tiers
 
 SAFETY:
-  --yolo         Skip the confirm:true gate on destructive tools
-                 (equivalent to FIBE_MCP_YOLO=1)
+  --yolo                   Skip the confirm:true gate on destructive tools
+                           (equivalent to FIBE_MCP_YOLO=1)
 
 MULTI-TENANT (HTTP only):
-  --require-auth  Reject requests with no resolved API key
+  --require-auth           Reject requests with no resolved API key; required for
+                           non-loopback --http listeners (env: FIBE_MCP_REQUIRE_AUTH)
 
-  Per-request auth: Authorization: Bearer <fibe-api-key>
-  Per-session:      call the fibe_auth_set tool once per session
+  Per-request auth:        Authorization: Bearer <fibe-api-key> (or X-Fibe-API-Key)
+  Per-session auth:        Call the fibe_auth_set tool once per session
 
 PIPELINE:
-  --pipeline-cache-size N    Max cached pipeline results (default 256)
-  --pipeline-max-steps N     Hard cap on steps per pipeline (default 25)
+  --pipeline-cache-size N       Max cached pipeline results (default 256)
+  --pipeline-cache-entry-max N  Max bytes per cached entry (default 1048576)
+  --pipeline-max-steps N        Hard cap on steps per pipeline (default 25)
+  --pipeline-max-iterations N   Max total for_each iterations (default 50)
 
 EXAMPLES:
   fibe mcp serve
   fibe mcp serve --tools full --yolo
+  fibe mcp serve --http 127.0.0.1:8080 --streamable
   fibe mcp serve --http :8080 --require-auth`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if streamableHTTP && httpAddr == "" {
@@ -189,7 +200,7 @@ EXAMPLES:
 	cmd.Flags().StringVar(&edition, "edition", "auto", "Edition filtering: auto or full (env: FIBE_MCP_EDITION)")
 	cmd.Flags().StringVar(&toolSet, "tools", "", "Tool surface: full, core, or comma tiers such as other,meta (env: FIBE_MCP_TOOLS, default: full)")
 	cmd.Flags().BoolVar(&yolo, "yolo", false, "Skip confirm:true gate on destructive tools (env: FIBE_MCP_YOLO)")
-	cmd.Flags().BoolVar(&requireAuth, "require-auth", false, "Reject requests with no resolved API key (multi-tenant)")
+	cmd.Flags().BoolVar(&requireAuth, "require-auth", false, "Reject requests with no resolved API key; required for non-loopback --http (env: FIBE_MCP_REQUIRE_AUTH)")
 	cmd.Flags().StringSliceVar(&allowedDomains, "allowed-domain", nil, "Additional exact API origin allowed for X-Fibe-Domain (repeatable; env: FIBE_MCP_ALLOWED_DOMAINS)")
 	cmd.Flags().BoolVar(&allowLocal, "allow-local-access", false, "Allow local filesystem/profile/process tools on loopback HTTP only (env: FIBE_MCP_ALLOW_LOCAL_ACCESS)")
 	cmd.Flags().IntVar(&cacheSize, "pipeline-cache-size", 0, "Max cached pipeline results (env: FIBE_MCP_PIPELINE_CACHE_SIZE)")
@@ -211,7 +222,7 @@ func mcpInstallCmd() *cobra.Command {
 SUPPORTED CLIENTS:
   claude-code      project .mcp.json by default (use --user for ~/.claude.json)
   claude-desktop   ~/Library/Application Support/Claude/claude_desktop_config.json
-  cursor           ~/.cursor/mcp.json
+  cursor           ~/.cursor/mcp.json (or project .cursor/mcp.json with --project .)
   vscode           ~/.vscode/mcp.json (or workspace .vscode/mcp.json with --project .)
   antigravity      ~/.gemini/antigravity/mcp_config.json
   codex            ~/.codex/config.toml (or project .codex/config.toml with --project .)
@@ -236,27 +247,28 @@ Cursor and VS Code support the same transport:
     --url https://fibe.example.com/mcp
 
 URL-backed mode is useful when you already operate a managed remote MCP
-endpoint. Stdio remains the default because the SDK does not supervise a
-long-lived local HTTP daemon yet.
+endpoint. Stdio remains the default because the CLI does not supervise a
+long-lived local HTTP daemon.
 
-ENV VARS:
+AUTH AND ENV VARS:
   Stdio installs pin a local auth profile by passing --profile to
   "fibe mcp serve". API keys are not written into client config by default.
   Use --api-key/--domain only when you intentionally want explicit serve
-  overrides in the spawned MCP process. URL-backed installs still use bearer
-  auth headers.
+  overrides in the spawned MCP process. URL-backed installs configure bearer
+  authentication (Authorization headers for Antigravity, Cursor, and VS Code;
+  bearer_token_env_var = "FIBE_API_KEY" for Codex).
 
 TOOL TIERS:
-  --tools full             Expose the complete registered tool surface up front (default).
-  --tools core             Expose meta+base+greenfield+brownfield.
-  --tools other,meta       Expose only the selected named tiers.
-  --edition auto          Follow the server route manifest (default, env: FIBE_MCP_EDITION)
-  --edition full          Offer all tools in the selected tiers
+  --tools full             Expose the complete registered tool surface up front (default)
+  --tools core             Expose meta+base+greenfield+brownfield
+  --tools other,meta       Expose only the selected named tiers
+  --edition auto           Follow the server route manifest (default, env: FIBE_MCP_EDITION)
+  --edition full           Offer all tools in the selected tiers
 
 EXAMPLES:
   fibe mcp install --client claude-code
   fibe mcp install --client claude-code --user
-  fibe mcp install --client antigravity --api-key fibe_live_... --domain http://dev.local:3000
+  fibe mcp install --client antigravity --api-key fibe_live_... --domain https://fibe.example.com
   fibe mcp install --client claude-desktop --tools full --yolo
   fibe mcp install --client codex --profile staging
   fibe mcp install --client cursor --env FOO=bar --env BAZ=qux

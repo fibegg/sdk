@@ -14,7 +14,7 @@ import (
 func (s *Server) registerCustomTools() {
 	// Needs: id_or_name (identifier), service (string, optional), tail (int, optional).
 	s.addTool(&toolImpl{
-		name: "fibe_playgrounds_logs", routes: "PlaygroundService.LogsByIdentifier", description: "[MODE:DIALOG] Retrieve playground logs. Omitting service returns all services.", tier: tierBrownfield,
+		name: "fibe_playgrounds_logs", routes: "PlaygroundService.LogsByIdentifier", description: "[MODE:DIALOG] Retrieve Playground logs. Omitting service returns all services.", tier: tierBrownfield,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			identifier, err := requiredIdentifier(args, "id_or_name", "")
@@ -30,14 +30,14 @@ func (s *Server) registerCustomTools() {
 			return c.Playgrounds.LogsByIdentifier(ctx, identifier, service, tail)
 		},
 	}, mcp.NewTool("fibe_playgrounds_logs",
-		mcp.WithDescription("[MODE:DIALOG] Retrieve playground logs. Omitting service returns all services."),
-		mcp.WithString("id_or_name", mcp.Required(), mcp.Description("Playground numeric ID or slug-safe name")),
+		mcp.WithDescription("[MODE:DIALOG] Retrieve Playground logs. Omitting service returns all services."),
+		mcp.WithString("id_or_name", mcp.Required(), mcp.Description("Playground numeric ID or slug-safe name.")),
 		mcp.WithString("service", mcp.Description("Optional Compose service name, for example web or worker. Omit to return all services.")),
-		mcp.WithNumber("tail", mcp.Description("Number of log lines to return (default: 50)")),
+		mcp.WithNumber("tail", mcp.Description("Number of log lines to return (server defaults to 1000 when omitted; clamped to 1-5000).")),
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_repo_status_check", routes: "RepoStatusService.Check", description: "[MODE:DIALOG] Verify repository readiness. Results describe repository access and may include runtime writability or fork and mirror guidance.", tier: tierOther,
+		name: "fibe_repo_status_check", routes: "RepoStatusService.Check", description: "[MODE:DIALOG] Verify Repository readiness. Results describe repository access and may include runtime writability or fork and mirror guidance.", tier: tierOther,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			type input struct {
@@ -53,7 +53,7 @@ func (s *Server) registerCustomTools() {
 			return c.RepoStatus.Check(ctx, in.GithubURLs)
 		},
 	}, mcp.NewTool("fibe_repo_status_check",
-		mcp.WithDescription("[MODE:DIALOG] Verify repository readiness. Results describe repository access and may include runtime writability or fork and mirror guidance."),
+		mcp.WithDescription("[MODE:DIALOG] Verify Repository readiness. Results describe repository access and may include runtime writability or fork and mirror guidance."),
 		mcp.WithArray("github_urls", mcp.Required(),
 			mcp.Description("GitHub repository URLs to check."),
 			mcp.WithStringItems()),
@@ -71,6 +71,6 @@ func (s *Server) registerCustomTools() {
 		},
 	}, mcp.NewTool("fibe_get_github_token",
 		mcp.WithDescription("[MODE:SIDEEFFECTS] Request a GitHub credential for the named repository. The server selects the credential."),
-		mcp.WithString("repo", mcp.Required(), mcp.Description("Full repo name, e.g. owner/repo")),
+		mcp.WithString("repo", mcp.Required(), mcp.Description("Full GitHub repository name, for example owner/repo.")),
 	))
 }

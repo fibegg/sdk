@@ -10,14 +10,16 @@ import (
 func configCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "config",
-		Short: "Manage CLI configuration",
-		Long: `Show Fibe CLI local configuration.
+		Short: "Show CLI configuration",
+		Long: `Show the resolved Fibe CLI local configuration (read-only).
 
-Auth profiles are stored in ~/.config/fibe/config.json and credentials are
-stored separately in ~/.config/fibe/credentials.json.
+Auth profiles are stored in $XDG_CONFIG_HOME/fibe/config.json (default:
+~/.config/fibe/config.json) and credentials are stored separately in
+$XDG_CONFIG_HOME/fibe/credentials.json (default: ~/.config/fibe/credentials.json).
 
-FIBE_API_KEY/FIBE_DOMAIN are used only as fallbacks when no profile is
-configured.`,
+FIBE_API_KEY and FIBE_DOMAIN are used only as fallbacks when no profile is
+configured (no --profile flag, no active profile, and no saved config or
+credentials entry for the selected profile).`,
 		Run: func(cmd *cobra.Command, args []string) {
 			resolved := resolveCLIAuth()
 

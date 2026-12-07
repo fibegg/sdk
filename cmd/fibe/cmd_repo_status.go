@@ -21,12 +21,12 @@ func repoStatusCheckCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "check",
 		Short: "Check the status of GitHub repositories",
-		Long: `Check whether GitHub repositories are accessible to your installation(s).
+		Long: `Check whether GitHub repositories are accessible to your Fibe GitHub installation(s).
 
-Accepts up to 50 URLs.
+Accepts up to 50 repository URLs or owner/repo names.
 
 REQUIRED FLAGS:
-  --url    GitHub repo URL (repeatable)
+  --url    GitHub repository URL or owner/repo (repeatable)
 
 EXAMPLES:
   fibe repo-status check --url https://github.com/owner/repo1
@@ -52,6 +52,6 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().StringSliceVar(&urls, "url", nil, "GitHub repo URL (repeatable, required)")
+	cmd.Flags().StringSliceVar(&urls, "url", nil, "GitHub repository URL or owner/repo (repeatable, required)")
 	return cmd
 }

@@ -25,27 +25,27 @@ func init() {
 	}
 }
 
-// psAddMountedFileCmd: fibe specs add-mounted-file <id-or-name> --file PATH [--mount-path P] [--services a,b] [--readonly]
+// psAddMountedFileCmd: fibe specs add-mounted-file <id-or-name> --file PATH --mount-path P [--services a,b] [--readonly]
 func psAddMountedFileCmd() *cobra.Command {
 	var filePath, mountPath string
 	var targetServices []string
 	var readOnly bool
 	cmd := &cobra.Command{
 		Use:   "add-mounted-file <id-or-name>",
-		Short: "Attach a file to a spec",
-		Long: `Attach a file to a spec so deployments mount it into the target services.
+		Short: "Attach a file to a Spec",
+		Long: `Attach a file to a Spec so deployments mount it into the target services.
 
 REQUIRED FLAGS:
   --file         Local file to upload
+  --mount-path   Target path inside the container
 
 OPTIONAL FLAGS:
-  --mount-path   Path inside the target container (default: /<filename>)
-  --services     Comma-separated list of services to mount into (default: all)
-  --readonly     Mount as read-only
+  --services     Comma-separated list of target services (defaults to all services)
+  --readonly     Mount as read-only (server defaults to true when omitted; pass --readonly=false for writable)
 
 EXAMPLES:
   fibe specs add-mounted-file 42 --file ./prod.env --mount-path /app/.env
-  fibe specs add-mounted-file 42 --file ./secret.json --services api,worker --readonly`,
+  fibe specs add-mounted-file 42 --file ./secret.json --mount-path /app/secret.json --readonly=false`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if filePath == "" {
@@ -70,9 +70,9 @@ EXAMPLES:
 		},
 	}
 	cmd.Flags().StringVar(&filePath, "file", "", "Local file to upload (required)")
-	cmd.Flags().StringVar(&mountPath, "mount-path", "", "Path inside the container")
-	cmd.Flags().StringSliceVar(&targetServices, "services", nil, "Target services")
-	cmd.Flags().BoolVar(&readOnly, "readonly", false, "Mount as read-only")
+	cmd.Flags().StringVar(&mountPath, "mount-path", "", "Target path inside the container (required)")
+	cmd.Flags().StringSliceVar(&targetServices, "services", nil, "Comma-separated target service names")
+	cmd.Flags().BoolVar(&readOnly, "readonly", false, "Mount as read-only (server defaults to true when omitted; pass --readonly=false for writable)")
 	return cmd
 }
 
@@ -82,16 +82,16 @@ func psUpdateMountedFileCmd() *cobra.Command {
 	var readOnly bool
 	cmd := &cobra.Command{
 		Use:   "update-mounted-file <id-or-name>",
-		Short: "Update metadata on a spec mounted file",
-		Long: `Update metadata (mount path, target services, readonly) on an existing mounted file.
+		Short: "Update metadata on a Spec mounted file",
+		Long: `Update metadata (mount path, target services, or read-only mode) on an existing Spec mounted file.
 
 REQUIRED FLAGS:
-  --filename    Name of the existing mounted file
+  --filename     Name of the existing mounted file
 
 OPTIONAL FLAGS:
-  --mount-path   New mount path
-  --services     New target services list
-  --readonly     Mount as read-only
+  --mount-path   New mount path inside the container
+  --services     New comma-separated target service list
+  --readonly     Mount as read-only (pass --readonly=true or --readonly=false to change)
 
 EXAMPLES:
   fibe specs update-mounted-file 42 --filename prod.env --mount-path /etc/config.env`,
@@ -117,9 +117,9 @@ EXAMPLES:
 		},
 	}
 	cmd.Flags().StringVar(&filename, "filename", "", "Existing filename (required)")
-	cmd.Flags().StringVar(&mountPath, "mount-path", "", "New mount path")
-	cmd.Flags().StringSliceVar(&targetServices, "services", nil, "New target services")
-	cmd.Flags().BoolVar(&readOnly, "readonly", false, "Mount as read-only")
+	cmd.Flags().StringVar(&mountPath, "mount-path", "", "New mount path inside the container")
+	cmd.Flags().StringSliceVar(&targetServices, "services", nil, "New comma-separated target service names")
+	cmd.Flags().BoolVar(&readOnly, "readonly", false, "Mount as read-only (pass --readonly=true or --readonly=false to change)")
 	return cmd
 }
 
@@ -127,11 +127,11 @@ func psRemoveMountedFileCmd() *cobra.Command {
 	var filename string
 	cmd := &cobra.Command{
 		Use:   "remove-mounted-file <id-or-name>",
-		Short: "Remove a spec mounted file",
-		Long: `Remove a mounted file from a spec.
+		Short: "Remove a Spec mounted file",
+		Long: `Remove a mounted file from a Spec.
 
 REQUIRED FLAGS:
-  --filename    Name of the file to remove
+  --filename   Name of the file to remove
 
 EXAMPLES:
   fibe specs remove-mounted-file 42 --filename prod.env`,
@@ -156,17 +156,17 @@ func psAddRegistryCredentialCmd() *cobra.Command {
 	var registryType, registryURL, username, secret string
 	cmd := &cobra.Command{
 		Use:   "add-registry-credential <id-or-name>",
-		Short: "Attach a docker registry credential to a spec",
-		Long: `Attach a docker registry credential to a spec so image pulls can authenticate.
+		Short: "Attach a Docker registry credential to a Spec",
+		Long: `Attach a Docker registry credential to a Spec so image pulls can authenticate.
 
 REQUIRED FLAGS:
-  --registry-type   Registry type (docker, ghcr, ...)
+  --registry-type   Registry type: dockerhub, ghcr, or aws_ecr
   --registry-url    Registry URL
   --username        Registry username
-  --secret          Registry password/token
+  --secret          Registry password or token
 
 EXAMPLES:
-  fibe specs add-registry-credential 42 --registry-type docker --registry-url docker.io --username u --secret s`,
+  fibe specs add-registry-credential 42 --registry-type dockerhub --registry-url docker.io --username myuser --secret mytoken`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			p := &fibe.RegistryCredentialParams{
@@ -185,10 +185,10 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&registryType, "registry-type", "", "Registry type (required)")
+	cmd.Flags().StringVar(&registryType, "registry-type", "", "Registry type: dockerhub, ghcr, or aws_ecr (required)")
 	cmd.Flags().StringVar(&registryURL, "registry-url", "", "Registry URL (required)")
 	cmd.Flags().StringVar(&username, "username", "", "Registry username (required)")
-	cmd.Flags().StringVar(&secret, "secret", "", "Registry password/token (required)")
+	cmd.Flags().StringVar(&secret, "secret", "", "Registry password or token (required)")
 	return cmd
 }
 
@@ -196,14 +196,14 @@ func psRemoveRegistryCredentialCmd() *cobra.Command {
 	var credential string
 	cmd := &cobra.Command{
 		Use:   "remove-registry-credential <id-or-name>",
-		Short: "Detach a docker registry credential from a spec",
-		Long: `Detach a docker registry credential from a spec.
+		Short: "Detach a Docker registry credential from a Spec",
+		Long: `Detach a Docker registry credential from a Spec.
 
 REQUIRED FLAGS:
   --credential   ID, registry URL, username, or registry_type/registry_url/username selector
 
-		EXAMPLES:
-	  fibe specs remove-registry-credential 42 --credential 7`,
+EXAMPLES:
+  fibe specs remove-registry-credential 42 --credential 7`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if credential == "" {
@@ -234,21 +234,21 @@ func psSwitchTemplateCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "switch-template <id-or-name>",
-		Short: "Preview or apply a template switch for a spec",
-		Long: `Switch a template-backed spec to any readable template version in the same fork tree.
+		Short: "Preview or apply a template switch for a Spec",
+		Long: `Switch a template-backed Spec to another accessible template version in the same fork tree.
 
 REQUIRED FLAGS:
   --template-version   Target template version ID
 
 OPTIONAL FLAGS:
-  --var key=value                Override a template variable (repeatable)
-  --regenerate name              Regenerate a random template variable (repeatable)
-  --confirm-warnings             Required when the preview reports risky changes
-  --preview                      Only preview the switch
+  --var key=value      Override a template variable (repeatable)
+  --regenerate name    Regenerate a random template variable (repeatable)
+  --confirm-warnings   Required when the preview reports risky changes
+  --preview            Preview without applying changes
 
 EXAMPLES:
   fibe specs switch-template 42 --template-version 123 --preview
-  fibe ps switch-template 42 --template-version 123 --var app_name=demo --confirm-warnings`,
+  fibe specs switch-template 42 --template-version 123 --var app_name=demo --confirm-warnings`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if targetID == 0 {
@@ -286,11 +286,11 @@ EXAMPLES:
 		},
 	}
 
-	cmd.Flags().Int64Var(&targetID, "template-version", 0, "Target template version ID")
+	cmd.Flags().Int64Var(&targetID, "template-version", 0, "Target template version ID (required)")
 	cmd.Flags().StringArrayVar(&vars, "var", nil, "Template variable override as key=value (repeatable)")
 	cmd.Flags().StringArrayVar(&regenerate, "regenerate", nil, "Random variable to regenerate (repeatable)")
 	cmd.Flags().BoolVar(&confirmWarnings, "confirm-warnings", false, "Confirm risky switch warnings")
-	cmd.Flags().BoolVar(&preview, "preview", false, "Preview without applying")
+	cmd.Flags().BoolVar(&preview, "preview", false, "Preview the switch without applying changes")
 	return cmd
 }
 

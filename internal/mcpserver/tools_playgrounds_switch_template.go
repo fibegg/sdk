@@ -20,7 +20,7 @@ func (s *Server) registerPlaygroundSwitchTemplateTool(name string) {
 	schema, _, _, _ := resourceschema.SchemaFor("playground", "switch_template")
 	inputSchema, _ := schema.(map[string]any)
 
-	description := "[MODE:BROWNFIELD] Switch a deployed playground end-to-end: preserve the playground id, swap it onto a new template shape, provision missing private Gitea/GitHub-backed Repositories for new repos, roll it out, wait, and diagnose failures. Single-call brownfield analog of fibe_greenfield_create."
+	description := "[MODE:BROWNFIELD] Switch a deployed Playground end-to-end: preserve the Playground ID, move it onto a new template shape, provision missing private Gitea or GitHub Repositories for new repositories, roll it out, wait, and diagnose failures. Requires confirm: true in apply mode unless the MCP server runs with --yolo."
 
 	s.addTool(&toolImpl{
 		name:        name,

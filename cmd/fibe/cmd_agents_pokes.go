@@ -13,7 +13,19 @@ func agPokesCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "pokes",
 		Aliases: []string{"poke"},
-		Short:   "Manage scheduled agent pokes",
+		Short:   "Manage scheduled Agent pokes",
+		Long: `Manage scheduled prompts (pokes) sent automatically to an Agent on a schedule.
+
+SUBCOMMANDS:
+  list <agent>                List scheduled pokes for an Agent
+  get <agent> <poke-id>       Show scheduled poke details
+  create <agent>              Create a scheduled poke
+  update <agent> <poke-id>    Update a scheduled poke
+  delete <agent> <poke-id>    Delete a scheduled poke
+
+EXAMPLES:
+  fibe agents pokes list my-agent
+  fibe agents pokes create my-agent --schedule '*/30 * * * *' --prompt "Check open builds"`,
 	}
 	cmd.AddCommand(
 		agPokesListCmd(),
@@ -28,7 +40,16 @@ func agPokesCmd() *cobra.Command {
 func agPokesListCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "list <agent>",
-		Short: "List scheduled pokes for an agent",
+		Short: "List scheduled pokes for an Agent",
+		Long: `List scheduled pokes configured for an Agent.
+
+OUTPUT:
+  Columns: ID, ENABLED, SCHEDULE, CONVERSATION, NEXT_RUN, LAST, SENT
+  Use --output json or yaml for full details including prompts.
+
+EXAMPLES:
+  fibe agents pokes list my-agent
+  fibe agents pokes list my-agent -o json`,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			result, err := newClient().Agents.ListPokesByIdentifier(ctx(), args[0], &fibe.AgentPokeListParams{Page: flagPage, PerPage: flagPerPage})
@@ -60,7 +81,12 @@ func agPokesListCmd() *cobra.Command {
 func agPokesGetCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "get <agent> <poke-id>",
-		Short: "Show a scheduled agent poke",
+		Short: "Show a scheduled Agent poke",
+		Long: `Show details for a single scheduled poke on an Agent.
+
+EXAMPLES:
+  fibe agents pokes get my-agent 12
+  fibe agents pokes get my-agent 12 -o json`,
 		Args:  cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			pokeID, err := parsePokeID(args[1])
@@ -96,7 +122,22 @@ func agPokesCreateCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "create <agent>",
-		Short: "Create a scheduled agent poke",
+		Short: "Create a scheduled Agent poke",
+		Long: `Create a scheduled poke that sends a prompt to an Agent on a recurring schedule.
+
+Parameters may also be supplied via --from-file (-f).
+
+REQUIRED FLAGS:
+  --schedule          Cron expression (e.g. '*/5 * * * *') or plain-language schedule
+  --prompt            Prompt text to send on each run
+
+OPTIONAL FLAGS:
+  --conversation-id   Specific conversation/thread ID to target
+  --disabled          Create the poke in a disabled state
+
+EXAMPLES:
+  fibe agents pokes create my-agent --schedule '0 9 * * 1-5' --prompt "Summarize overnight failures"
+  fibe agents pokes create my-agent --schedule '*/15 * * * *' --prompt "Check queue" --conversation-id ops`,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			params := &fibe.AgentPokeCreateParams{}
@@ -128,10 +169,10 @@ func agPokesCreateCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&schedule, "schedule", "", "Cron-like schedule, for example '*/5 * * * *'")
-	cmd.Flags().StringVar(&prompt, "prompt", "", "Prompt to send on schedule")
+	cmd.Flags().StringVar(&schedule, "schedule", "", "Cron or plain-language schedule, e.g. '*/5 * * * *' (required)")
+	cmd.Flags().StringVar(&prompt, "prompt", "", "Prompt text to send on schedule (required)")
 	cmd.Flags().StringVar(&conversationID, "conversation-id", "", "Specific conversation ID to target")
-	cmd.Flags().BoolVar(&disabled, "disabled", false, "Create the poke disabled")
+	cmd.Flags().BoolVar(&disabled, "disabled", false, "Create the poke in a disabled state")
 	return cmd
 }
 
@@ -141,7 +182,22 @@ func agPokesUpdateCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "update <agent> <poke-id>",
-		Short: "Update a scheduled agent poke",
+		Short: "Update a scheduled Agent poke",
+		Long: `Update the schedule, prompt, target conversation, or enabled state of an Agent poke.
+
+Parameters may also be supplied via --from-file (-f).
+
+OPTIONAL FLAGS:
+  --schedule             Updated cron or plain-language schedule
+  --prompt               Updated prompt text
+  --conversation-id      Specific conversation/thread ID to target
+  --clear-conversation   Clear the target conversation (mutually exclusive with --conversation-id)
+  --enabled              Enable the poke (mutually exclusive with --disabled)
+  --disabled             Disable the poke (mutually exclusive with --enabled)
+
+EXAMPLES:
+  fibe agents pokes update my-agent 12 --disabled
+  fibe agents pokes update my-agent 12 --schedule '0 * * * *' --clear-conversation`,
 		Args:  cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if enabled && disabled {
@@ -187,8 +243,8 @@ func agPokesUpdateCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&schedule, "schedule", "", "Cron-like schedule")
-	cmd.Flags().StringVar(&prompt, "prompt", "", "Prompt to send on schedule")
+	cmd.Flags().StringVar(&schedule, "schedule", "", "Cron or plain-language schedule")
+	cmd.Flags().StringVar(&prompt, "prompt", "", "Prompt text to send on schedule")
 	cmd.Flags().StringVar(&conversationID, "conversation-id", "", "Specific conversation ID to target")
 	cmd.Flags().BoolVar(&clearConversation, "clear-conversation", false, "Clear the target conversation")
 	cmd.Flags().BoolVar(&enabled, "enabled", false, "Enable the poke")
@@ -199,7 +255,11 @@ func agPokesUpdateCmd() *cobra.Command {
 func agPokesDeleteCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "delete <agent> <poke-id>",
-		Short: "Delete a scheduled agent poke",
+		Short: "Delete a scheduled Agent poke",
+		Long: `Delete a scheduled poke from an Agent.
+
+EXAMPLES:
+  fibe agents pokes delete my-agent 12`,
 		Args:  cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			pokeID, err := parsePokeID(args[1])

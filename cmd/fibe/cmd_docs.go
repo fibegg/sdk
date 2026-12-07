@@ -12,11 +12,12 @@ import (
 func docsCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "docs",
-		Short: "Print full CLI help for every command",
-		Long: `Print the complete --help output for every CLI command in one shot.
+		Short: "Print full CLI help for every visible command",
+		Long: `Print the complete --help output for every visible CLI command in one pass.
 
-Useful for generating full documentation or piping into search tools.
-The output is identical to running each command with --help sequentially.`,
+Useful for generating documentation or piping into search tools. Each command
+is preceded by a section banner; hidden commands, "help", and "docs" itself
+are omitted.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return walkCommands(cmd.Root(), os.Stdout)
 		},

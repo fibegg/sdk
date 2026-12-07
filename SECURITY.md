@@ -14,6 +14,6 @@ disclosure.
 
 ## Supported versions
 
-Security fixes target the latest `0.2.x` release until a newer supported line
-is announced in `SUPPORT.md`. Older releases may receive a fix only when the
-same patch applies safely.
+Security fixes target the latest tagged release, as documented in
+[`SUPPORT.md`](SUPPORT.md). Older releases may receive a fix only when the same
+patch applies safely.

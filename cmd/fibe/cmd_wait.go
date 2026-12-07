@@ -23,16 +23,19 @@ func waitCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "wait <resource> <id-or-name>",
 		Short: "Wait for a resource to reach a target status",
-		Long: `Poll a resource until it reaches the desired status.
+		Long: `Poll a Playground, Task, or Repository until it reaches the target status,
+with configurable timeout and polling interval.
 
-Eliminates retry loops in LLM agent code: delegates
-polling to the CLI with built-in timeout and interval. The timeout bounds
-requests, final resource reads and sleeps; cancellation does not stop remote work.
+The timeout bounds API requests, the final resource read, and polling sleeps;
+cancelling the command does not stop remote work.
 
-Supported resources: playground, task, repository (mirror progress)
+Supported resources:
+  playground (alias: pg)  Wait for Playground status (default --status: running)
+  task                    Wait for Enterprise Task status (default --status: running)
+  repository              Wait for Enterprise Repository mirror status (default --status: completed)
 
-Examples:
-  fibe wait playground next --status running
+EXAMPLES:
+  fibe wait playground my-app --status running
   fibe wait task nightly-build --status completed
   fibe wait playground 42 --status running --timeout 5m --interval 5s
   fibe wait task nightly-build --status completed --full`,
@@ -183,10 +186,10 @@ Examples:
 		},
 	}
 
-	cmd.Flags().StringVar(&targetStatus, "status", "running", "Target status to wait for")
+	cmd.Flags().StringVar(&targetStatus, "status", "running", "Target status to wait for (defaults to completed for repository)")
 	cmd.Flags().DurationVar(&timeout, "timeout", 10*time.Minute, "Maximum time to wait")
 	cmd.Flags().DurationVar(&interval, "interval", 3*time.Second, "Polling interval")
-	cmd.Flags().BoolVar(&full, "full", false, "Print the full resource payload after success")
+	cmd.Flags().BoolVar(&full, "full", false, "Print the full resource payload after success (repository always prints full payload)")
 	cmd.Flags().StringVar(&readiness, "readiness", "", "Playground readiness: services (default for running) or lifecycle")
 
 	return cmd

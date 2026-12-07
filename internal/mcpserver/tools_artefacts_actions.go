@@ -14,7 +14,7 @@ import (
 func (s *Server) registerArtefactActionTools() {
 	s.addTool(&toolImpl{
 		name: "fibe_artefact_upload", routes: artefactUploadRoutes,
-		description: "[MODE:SIDEEFFECTS] Upload and save an artefact. Useful when Player asks to create something, implicitly or explicitly",
+		description: "[MODE:SIDEEFFECTS] Upload and save a Library artefact (file or inline body) for an Agent or the authenticated account.",
 		tier:        tierBase,
 		annotations: toolAnnotations{},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
@@ -80,18 +80,18 @@ func (s *Server) registerArtefactActionTools() {
 			return result, err
 		},
 	}, mcp.NewTool("fibe_artefact_upload",
-		mcp.WithDescription("[MODE:SIDEEFFECTS] Upload and save an artefact. Useful when Player asks to create something, implicitly or explicitly"),
-		mcp.WithString("name", mcp.Required(), mcp.Description("Artefact display name (alias: 'title'). Also used as filename fallback.")),
-		mcp.WithString("agent_id_or_name", mcp.Description("Optional agent id or name; defaults to FIBE_AGENT_ID when available, otherwise creates a player-owned artefact")),
-		mcp.WithString("playground_id_or_name", mcp.Description("Optional playground ID or name to associate with the artefact")),
-		mcp.WithString("filename", mcp.Description("Target filename: defaults to 'name' when omitted")),
-		mcp.WithString("description", mcp.Description("Optional human-readable description")),
-		mcp.WithString("content_base64", mcp.Description("Base64-encoded file content (alias: 'content')")),
-		mcp.WithString("content_path", mcp.Description("Absolute local file path to read (local MCP only)")),
-		mcp.WithString("body", mcp.Description("Inline body for body-only artefacts")),
-		mcp.WithString("content_text", mcp.Description("Alias for body")),
-		mcp.WithBoolean("skill", mcp.Description("Expose this artefact as a skill")),
-		mcp.WithBoolean("skill_enabled", mcp.Description("Enable this artefact skill by default")),
+		mcp.WithDescription("[MODE:SIDEEFFECTS] Upload and save a Library artefact (file or inline body) for an Agent or the authenticated account."),
+		mcp.WithString("name", mcp.Required(), mcp.Description("Artefact display name. Also used as the filename fallback.")),
+		mcp.WithString("agent_id_or_name", mcp.Description("Optional Agent ID or name; defaults to FIBE_AGENT_ID when set, otherwise creates an account-owned artefact.")),
+		mcp.WithString("playground_id_or_name", mcp.Description("Optional Playground ID or name to associate with the artefact.")),
+		mcp.WithString("filename", mcp.Description("Target filename; defaults to name when omitted (or artefact.md).")),
+		mcp.WithString("description", mcp.Description("Optional human-readable description.")),
+		mcp.WithString("content_base64", mcp.Description("Base64-encoded file content.")),
+		mcp.WithString("content_path", mcp.Description("Absolute local file path to read (local MCP only).")),
+		mcp.WithString("body", mcp.Description("Inline body for body-only artefacts.")),
+		mcp.WithString("content_text", mcp.Description("Alias for body.")),
+		mcp.WithBoolean("skill", mcp.Description("Expose this artefact as a skill.")),
+		mcp.WithBoolean("skill_enabled", mcp.Description("Enable this artefact skill by default.")),
 	))
 }
 

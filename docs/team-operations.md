@@ -1,15 +1,17 @@
 # Team recovery and durable operations
 
-These candidate interfaces require an explicit positive Team ID. SDK methods
-add `X-Fibe-Expected-Owner-Type: Team` and `X-Fibe-Expected-Owner-ID`, and reject a
-successful response whose owner headers do not match. Existing profile owner
-checks remain in force. These expectations do not grant authority or turn a
-service-principal credential into a human credential.
+Team management and recovery operations are an Enterprise feature and require
+an explicit positive Team ID. SDK methods send
+`X-Fibe-Expected-Owner-Type: Team` and `X-Fibe-Expected-Owner-ID`, and reject
+any response whose owner headers do not match. Standard profile owner checks
+remain active; expected-owner headers never grant permissions or turn a
+service-principal key into a human credential.
 
-Use a Team-owned human credential/profile for runtime recovery,
-Repository reconciliation/adoption and organization installation management.
-The server rechecks current human membership, role, credential scopes and the
-relevant installation authority. Read-only visibility also follows server policy.
+Use a Team-owned human profile or credential for runtime principal recovery,
+Repository reconciliation and adoption, and organization GitHub installation
+management. The server verifies current membership, role, API key scopes, and
+installation permissions on every request. Read-only access follows server
+policy.
 
 ## CLI
 
@@ -27,58 +29,81 @@ fibe team --team-id 9 git-installations connect --installation-id 123 --verifica
 fibe team --team-id 9 git-installations remove 42
 ```
 
-Recovery also accepts `--from-file` with `{"replacement_agent_ids":[]}`. Omission
-and `null` are invalid; an explicit empty list creates a replacement runtime
-principal without rebinding agents. Agent IDs must be distinct positive integers.
-The same completed selection replays the replacement and current adoption
-states. A changed selection returns the server's `RECOVERY_CONFLICT` (409).
-Adoption may remain pending, failed, unavailable or unknown after recovery has
-committed; `recovery_status: completed` does not assert a running replacement.
-Replay the identical selection to inspect current adoption states.
+### Runtime principal recovery
 
-Repository operation IDs identify retained requests in this exact Team. Read
-the receipt, reconcile the remote identity, then explicitly adopt the known
-destination. `outcome_unknown` remains truthful until readback resolves it. Never
-overwrite or delete a destination to resolve uncertainty. An optional current
-installation connection ID supports the server's reauthorization flow; it is not
-an override of the retained destination identity.
+`principals recover` also accepts `--from-file` with
+`{"replacement_agent_ids": []}`. Omission and `null` are invalid; an explicit
+empty list `[]` creates a replacement runtime principal without rebinding any
+Agents. Agent IDs must be distinct positive integers.
+
+Replaying the same completed selection returns the replacement principal and
+current Agent adoption states. Sending a different selection returns HTTP 409
+(`RECOVERY_CONFLICT`). `recovery_status: completed` means recovery has
+committed, not that every replacement Agent is already running; adoption may
+still be `pending`, `failed`, `unavailable`, or `unknown`. Replay the identical
+selection to check updated adoption states.
+
+### Durable Repository operations
+
+Repository operation IDs identify retained requests in the selected Team. List
+the retained records, reconcile the remote Repository state, and then
+explicitly adopt the confirmed destination. `outcome_unknown` remains until
+readback resolves the remote state—never overwrite or delete a destination to
+clear uncertainty. Passing `--connection-id` supplies a current Team
+installation connection for reauthorization without changing the recorded
+destination.
 
 ## SDK and MCP
 
-SDK entry points are additive `Client` methods: `TeamServicePrincipals`,
-`CreateTeamServicePrincipal`, `RevokeTeamServicePrincipal`,
-`RecoverRuntimePrincipal`,
+The Go SDK exposes these operations as additive `Client` methods:
+`TeamServicePrincipals`, `CreateTeamServicePrincipal`,
+`RevokeTeamServicePrincipal`, `RecoverRuntimePrincipal`,
 `TeamRepositoryOperations`, `ReconcileTeamRepositoryOperation`,
 `AdoptTeamRepositoryOperation`, `TeamGitInstallations`,
-`ConnectTeamGitInstallation` and `RemoveTeamGitInstallation`.
+`ConnectTeamGitInstallation`, and `RemoveTeamGitInstallation`.
 
-The MCP `other` tier registers matching `fibe_team_*` tools. On Enterprise,
-select `full` or `other,meta` to advertise them. See [MCP edition discovery](mcp-editions.md). Every tool requires `team_id`; runtime
-recovery requires `replacement_agent_ids`, including explicit `[]`. Revoke,
-recover, adopt and installation removal require `confirm: true` under
-the existing destructive-operation gate. This confirmation does not replace
-live server authorization. Discovery provides the exact schemas and names.
+The MCP `other` tier registers the matching `fibe_team_*` tools. On Enterprise,
+select `--tools full` or `--tools other,meta` to advertise them (see
+[MCP edition discovery](mcp-editions.md)). Every tool requires `team_id`, and
+runtime recovery requires `replacement_agent_ids` (including explicit `[]`).
+Revoke, recover, adopt, and installation removal require `confirm: true` under
+the destructive-operation gate; confirmation never replaces live server
+authorization. Use `fibe_tools_catalog` or `fibe_schema` to inspect exact tool
+names and schemas.
 
-Public typed responses preserve owner metadata, principal/replacement identity,
-Agent adoption states, exact Repository destination
-and installation authority availability. They expose no runtime key IDs, key
-bytes, original recovery authority or installation tokens. Installation token
-export is deliberately outside this management interface.
+Typed responses include owner metadata, principal and replacement identities,
+Agent adoption states, Repository destination details, and installation status.
+They never expose runtime key IDs, key bytes, recovery credentials, or
+installation tokens—token export is intentionally outside this interface.
 
-The [executable contract fixtures](../contracts/) describe SDK declarations,
-REST operations, CLI commands and MCP schemas. Synthetic transport tests exercise
-explicit empty recovery, completed replay/conflict,
-current installation status and matching owner-header proofs.
-
+See [`contracts/`](../contracts/README.md) for the executable Go, REST, CLI,
+and MCP contract fixtures covering these operations.
 
 ## Repository imports
 
-`fibe repositories mirror --url https://github.com/upstream/source --name copy --github-installation-id 501` uses the current credential's owner. Team imports create a private GitHub destination through a verified organization installation; Personal imports keep the Gitea workflow. Select an installation explicitly when multiple are connected. Team imports require `repositories:read` and `repositories:write` and may use a current Team human or durable service key.
+```sh
+fibe repositories mirror --url https://github.com/upstream/source --name copy --github-installation-id 501
+```
 
-SDK `Repositories.Mirror` and `MirrorWithState` retain their signatures and wait for Team completion. `Repositories.MirrorWithParams` additionally accepts `RepositoryMirrorParams.GitHubInstallationID`. The server returns HTTP202 and an owner-scoped status URL, and the SDK decodes the completed canonical Repository, preserves Personal mirror state and applies `WithFields` to that Repository. Reconciliation errors remain structured API errors. A timeout or lost connection does not authorize another remote create: inspect the retained Team operation first. Reconciliation/adoption still requires a live human.
+`fibe repositories mirror` runs under the current credential's owner. Team
+imports create a private GitHub repository through a verified organization
+installation, while Personal imports use the Gitea workflow. Pass
+`--github-installation-id` explicitly when multiple installations are
+connected. Team imports require `repositories:read` and `repositories:write`
+and accept a Team human key or durable service key.
 
+In the Go SDK, `Repositories.Mirror` and `MirrorWithState` retain their
+existing signatures and wait for Team completion. `Repositories.MirrorWithParams`
+adds `RepositoryMirrorParams.GitHubInstallationID`. The server returns HTTP 202
+with an owner-scoped status URL; the SDK polls for the completed canonical
+Repository, preserves Personal mirror state, and applies `WithFields` to the
+final Repository. Reconciliation errors remain structured API errors. Do not
+retry a remote create blindly after a timeout or lost connection—inspect the
+retained Team operation first. Reconciliation and adoption require a live human
+credential.
 
-Team search, creation and attachment accept an explicit installation:
+Team Repository search, creation, and attachment also accept an explicit
+installation ID:
 
 ```sh
 fibe installations find-repos --github-installation-id 501 -q project
@@ -86,6 +111,17 @@ fibe github-repos create --name project --private --github-installation-id 501
 fibe repositories attach --repo team-org/project --github-installation-id 501
 ```
 
-SDK `InstallationReposParams` and `GitHubRepoCreateParams` expose `GitHubInstallationID`; `Repositories.AttachWithParams` accepts `RepositoryAttachParams`. Existing `Attach` remains compatible. Team search uses the selected verified organization rather than Personal installations. Creation and attachment use current human or service authority, and creation replay rechecks the original installation and remote identity.
+In the Go SDK, `InstallationReposParams` and `GitHubRepoCreateParams` expose
+`GitHubInstallationID`, and `Repositories.AttachWithParams` accepts
+`RepositoryAttachParams` (while `Attach` stays compatible). Team search queries
+the selected verified organization instead of Personal installations. Creation
+and attachment accept a Team human or service key, and creation replays verify
+the original installation and remote Repository.
 
-MCP `fibe_find_github_repos` accepts `github_installation_id`. `fibe_resource_mutate` repository `attach` and `mirror` payloads accept a positive `github_installation_id`; invalid IDs fail schema validation before HTTP. GitHub creation advertises the additive field through its typed schema. Mirror waits for the completed Team Repository. These choices never grant installation-management or human recovery authority to a service key.
+In MCP, `fibe_find_github_repos` accepts `github_installation_id`, and
+`fibe_resource_mutate` accepts a positive `github_installation_id` for
+Repository `attach` and `mirror` payloads (invalid IDs fail schema validation
+before HTTP). GitHub repository creation exposes the same optional field, and
+`mirror` waits for the completed Team Repository. Passing
+`github_installation_id` never grants installation-management or human recovery
+permissions to a service key.

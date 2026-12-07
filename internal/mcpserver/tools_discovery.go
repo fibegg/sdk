@@ -13,7 +13,7 @@ import (
 // giving narrow profiles access to the full dispatcher without advertising every schema.
 func (s *Server) registerDiscoveryTools() {
 	s.addTool(&toolImpl{
-		name: "fibe_tools_catalog", routes: "-", description: "[MODE:DIALOG] List every registered Fibe MCP tool, including hidden tools that cannot all be advertised directly.", tier: tierMeta,
+		name: "fibe_tools_catalog", routes: "-", description: "[MODE:DIALOG] List every registered Fibe MCP tool, including hidden tools and tools not advertised in the current tier.", tier: tierMeta,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			tierFilter := strings.ToLower(argString(args, "tier"))
@@ -85,21 +85,21 @@ func (s *Server) registerDiscoveryTools() {
 			return result, nil
 		},
 	}, mcp.NewTool("fibe_tools_catalog",
-		mcp.WithDescription(`List every tool registered on the Fibe MCP server, including tools not advertised in the current tier.
+		mcp.WithDescription(`List every registered Fibe MCP tool, including hidden tools and tools not advertised in the current tier.
 
-Use this to discover the full capability surface when the server advertises a narrowed tool surface. Prefer calling the concrete tool directly once you know its name. Use fibe_call(tool=<name>, args=...) only when the target tool is not currently advertised.
+Use this to discover the full capability surface when the server advertises a narrowed tool set. Call the concrete tool directly when it is advertised; use fibe_call only when the target tool is hidden by the current tier.
 
 FILTERS:
   tier           "meta" | "base" | "greenfield" | "brownfield" | "overseer" | "local" | "other" | "core" | "full" | "all" (default: all)
   name_pattern   Case-insensitive substring match on tool name or description
-  include_schema Include each tool's input JSON schema (bloats output; default: false)`),
-		mcp.WithString("tier", mcp.Enum("meta", "base", "greenfield", "brownfield", "overseer", "local", "other", "core", "full", "all"), mcp.Description("Filter by named tool tier or shortcut. core means meta, base, greenfield, and brownfield; full/all means every tier.")),
-		mcp.WithString("name_pattern", mcp.Description("Substring to match in tool name or description")),
-		mcp.WithBoolean("include_schema", mcp.Description("Include input schemas (larger response)")),
+  include_schema Include each tool's input JSON Schema (larger response; default: false)`),
+		mcp.WithString("tier", mcp.Enum("meta", "base", "greenfield", "brownfield", "overseer", "local", "other", "core", "full", "all"), mcp.Description("Filter by named tool tier or shortcut. core means meta, base, greenfield, and brownfield; full and all mean every tier.")),
+		mcp.WithString("name_pattern", mcp.Description("Case-insensitive substring to match in tool name or description.")),
+		mcp.WithBoolean("include_schema", mcp.Description("Include each tool's input JSON Schema (larger response; default: false).")),
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_call", routes: "-", description: "[MODE:SIDEEFFECTS] Invoke a registered Fibe tool that is hidden by the current tool tier. Prefer direct tool calls when the concrete tool is advertised; use fibe_tools_catalog/fibe_schema only when the hidden tool name or args are unclear.", tier: tierMeta,
+		name: "fibe_call", routes: "-", description: "[MODE:SIDEEFFECTS] Invoke any registered Fibe MCP tool by name, including tools hidden by the current tool tier. Prefer direct tool calls when the concrete tool is advertised.", tier: tierMeta,
 		annotations: toolAnnotations{},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			name := argString(args, "tool")
@@ -132,16 +132,16 @@ FILTERS:
 			return s.dispatcher.dispatch(ctx, name, subArgs)
 		},
 	}, mcp.NewTool("fibe_call",
-		mcp.WithDescription(`Invoke any registered Fibe tool by name. Useful with narrowed tool surfaces to reach tools that are registered but not currently advertised.
+		mcp.WithDescription(`Invoke any registered Fibe MCP tool by name, including tools hidden by the current tool tier.
 
-Prefer calling the concrete tool directly whenever you already know it. Use fibe_call when the tool name is dynamic or when the concrete tool is hidden by the current tool tier.
+Prefer calling the concrete tool directly when it is advertised. Use fibe_call when the tool name is dynamic or hidden by the current tier.
 
-Safety, auth, and idempotency gates apply exactly as they would for a direct call to the named tool. Destructive tools still require confirm:true unless the server is running with --yolo.
+Safety, auth, and idempotency checks apply identically to a direct call. Destructive tools still require confirm:true unless the MCP server runs with --yolo.
 
-Discover available tool names and their input schemas via fibe_tools_catalog.`),
-		mcp.WithString("tool", mcp.Required(), mcp.Description("The target tool name, e.g. fibe_playgrounds_debug")),
-		mcp.WithObject("args", mcp.Description("The target tool's args object")),
-		mcp.WithBoolean("confirm", mcp.Description("Forwarded as args.confirm for destructive tools")),
+Discover available tool names and input schemas via fibe_tools_catalog.`),
+		mcp.WithString("tool", mcp.Required(), mcp.Description("Target tool name, for example fibe_playgrounds_debug.")),
+		mcp.WithObject("args", mcp.Description("Target tool's arguments object.")),
+		mcp.WithBoolean("confirm", mcp.Description("Forwarded as args.confirm for destructive tools.")),
 	))
 }
 

@@ -5,11 +5,13 @@ and focused code changes are welcome.
 
 ## Before opening a change
 
-1. Search existing issues and open a focused issue for substantial behavior.
-2. Work from a current branch and keep unrelated changes out of the patch.
-3. Preserve the compatibility policy in `COMPATIBILITY.md`.
-4. Run `mage check`. Direct live runs require `FIBE_INTEGRATION=1` and credentials
-   scoped to a disposable test environment.
+1. Search existing issues and open a focused issue for substantial behavior
+   changes.
+2. Work from a current branch off `main` and keep unrelated changes out of the
+   patch.
+3. Preserve the compatibility policy in [`COMPATIBILITY.md`](COMPATIBILITY.md).
+4. Run `mage check`. Direct live runs require `FIBE_INTEGRATION=1` and
+   credentials scoped to a disposable test environment.
 5. Add or update contract fixtures whenever a supported surface changes.
 
 Commits must include a [Developer Certificate of Origin](DCO.md) sign-off:
@@ -36,4 +38,4 @@ documented command. Do not include credentials, customer data, or live API
 responses.
 
 Maintainers may ask for a release note under the categorized `Unreleased`
-section of `CHANGELOG.md`.
+section of [`CHANGELOG.md`](CHANGELOG.md).

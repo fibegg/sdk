@@ -11,20 +11,26 @@ func specsCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "specs",
 		Aliases: []string{"spec"},
-		Short:   "Manage specs (service templates)",
-		Long: `Manage Fibe specs: service composition templates.
+		Short:   "Manage Specs (service definitions)",
+		Long: `Manage Fibe Specs: reusable Docker Compose service definitions.
 
-A spec defines the docker-compose configuration, mounted files,
-registry credentials, and deployment settings for playgrounds.
+A Spec defines the Docker Compose configuration, linked Repositories, mounted
+files, registry credentials, and deployment settings for Playgrounds and Tasks.
 
 SUBCOMMANDS:
-  list                   List all specs
-  get <id-or-name>       Show spec details
-  create                 Create a new spec
-  update <id-or-name>    Update spec settings
-  delete <id-or-name>    Delete a spec
-  services <id-or-name>  List spec services
-  validate-compose       Validate a docker-compose YAML`,
+  list                                    List all Specs
+  get <id-or-name>                        Show Spec details
+  create                                  Create a new Spec
+  update <id-or-name>                     Update Spec settings
+  delete <id-or-name>                     Delete a Spec
+  services <id-or-name>                   List Spec services
+  validate-compose                        Validate a Docker Compose YAML
+  add-mounted-file <id-or-name>           Attach a mounted file to a Spec
+  update-mounted-file <id-or-name>        Update mounted file metadata
+  remove-mounted-file <id-or-name>        Remove a mounted file from a Spec
+  add-registry-credential <id-or-name>    Attach a Docker registry credential
+  remove-registry-credential <id-or-name> Detach a Docker registry credential
+  switch-template <id-or-name>            Preview or apply a template switch`,
 	}
 
 	cmd.AddCommand(
@@ -45,13 +51,13 @@ func psListCmd() *cobra.Command {
 	var query, name, sort, createdAfter, createdBefore, jobMode, locked string
 	cmd := &cobra.Command{
 		Use:   "list",
-		Short: "List all specs",
-		Long: `List all specs accessible to the authenticated user.
+		Short: "List all Specs",
+		Long: `List all Specs accessible to the authenticated account.
 
 FILTERS:
-  -q, --query           Search across name, description (substring match)
-  --job-mode            Filter by job mode. Values: true, false
-  --locked              Filter by locked state. Values: true, false
+  -q, --query           Search across name and description (substring match)
+  --job-mode            Filter by job mode: true, false
+  --locked              Filter by locked state: true, false
   --name                Filter by name (substring match)
 
 DATE RANGE:
@@ -70,8 +76,8 @@ OUTPUT:
 
 EXAMPLES:
   fibe specs list
-  fibe ps list -q "web" --job-mode false
-  fibe ps list --locked true --sort name_asc -o json`,
+  fibe specs list -q "web" --job-mode false
+  fibe specs list --locked true --sort name_asc -o json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			params := &fibe.SpecListParams{}
@@ -130,26 +136,28 @@ EXAMPLES:
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&query, "query", "q", "", "Search across name, description")
+	cmd.Flags().StringVarP(&query, "query", "q", "", "Search across name and description")
 	cmd.Flags().StringVar(&jobMode, "job-mode", "", "Filter by job mode (true/false)")
 	cmd.Flags().StringVar(&locked, "locked", "", "Filter by locked state (true/false)")
 	cmd.Flags().StringVar(&name, "name", "", "Filter by name (substring)")
-	cmd.Flags().StringVar(&createdAfter, "created-after", "", "Filter: created after date (ISO 8601)")
-	cmd.Flags().StringVar(&createdBefore, "created-before", "", "Filter: created before date (ISO 8601)")
-	cmd.Flags().StringVar(&sort, "sort", "", "Sort order (e.g. created_at_desc)")
+	cmd.Flags().StringVar(&createdAfter, "created-after", "", "Filter: created on or after date (ISO 8601)")
+	cmd.Flags().StringVar(&createdBefore, "created-before", "", "Filter: created on or before date (ISO 8601)")
+	cmd.Flags().StringVar(&sort, "sort", "", "Sort order (e.g. created_at_desc, name_asc)")
 	return cmd
 }
 
 func psGetCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "get <id-or-name>",
-		Short: "Show spec details",
-		Long: `Get detailed information about a spec including services, mounted files,
-and registry credentials.
+		Short: "Show Spec details",
+		Long: `Get detailed information about a Spec.
+
+Table output prints summary fields. Use --output json or yaml for full details
+including services, mounted files, and registry credentials.
 
 EXAMPLES:
   fibe specs get 3
-  fibe ps get 3 --output json`,
+  fibe specs get 3 --output json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
@@ -179,38 +187,42 @@ func psCreateCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "create",
-		Short: "Create a new spec",
-		Long: `Create a new spec from a docker-compose YAML definition.
+		Short: "Create a new Spec",
+		Long: `Create a new Spec from a Docker Compose YAML definition.
 
-CORE CONCEPTS:
-  - Default services are purely static abstractions of the compose YAML.
-  - "Dynamic" services directly attach an external Source Code Repository (repository_id) to that service to hot-mount working trees.
-  - Job Mode: Set job_mode=true to run playgrounds as headless tasks without long-running domains.
-  - Automated Jobs: Use schedule and trigger flags to run job-mode Specs automatically.
-  - Agent Prompts: Use --trigger-agent-id/--trigger-prompt-template for CI failure messages, and --muti-* flags for mutation-cure jobs.
+CONCEPTS:
+  - Static services run directly from the Docker Compose YAML.
+  - Dynamic services attach a Repository (repository_id) so Fibe builds and
+    tracks source commits for that service.
+  - Job mode (--job-mode) configures the Spec for one-shot Tasks (Enterprise)
+    instead of long-running Playgrounds.
+  - Schedule and CI trigger flags automate job-mode Spec runs (Enterprise).
 
-ZERO-DOWNTIME & ROUTING CONSTRAINTS:
-  - When zerodowntime=true, static compose array 'ports:' are strictly forbidden (it prevents rolling coexist conflicts). You must define 'services[X].exposure_port' instead.
-  - Path-based routing (path_rule) bypasses strict subdomain collision limits. Only Traefik matchers like PathPrefix() or PathRegexp() are permitted natively.
-  - If a dev-server returns 403 Invalid Host via Traefik routing, you MUST ensure 'allowedHosts: true' (Webpack/Vite) is set inside the framework.
+ROUTING NOTES:
+  - When zero-downtime deployment is enabled, omit static Compose 'ports:'
+    mappings and expose the container port via 'services[X].exposure.port'.
+  - Path rules (path_rule) accept Traefik path matchers such as
+    PathPrefix('/api') or PathRegexp(...) to share a subdomain across services.
+  - Dev servers that validate the Host header (such as Vite or Webpack) need
+    allowedHosts configured for the Playground domain.
 
 REQUIRED FLAGS:
   --name              Spec name
-  --compose           Docker-compose YAML content or @file path
+  --compose           Docker Compose YAML content or @file path
 
 OPTIONAL FLAGS:
   --description       Spec description
   --persist-volumes   Persist Docker volumes across recreations
-  --job-mode          Headless job-mode spec (used by 'fibe tasks')
+  --job-mode          Job-mode Spec used by 'fibe tasks' (Enterprise)
 
-For complex 'services', use --from-file. Schedule, trigger, and Muti configs also accept JSON/YAML through --from-file.
+For complex 'services' definitions, use --from-file. Schedule and trigger
+configs also accept JSON or YAML through --from-file.
 
 EXAMPLES:
   fibe specs create --name my-spec --compose @docker-compose.yml
-  fibe ps create --name api --compose @docker-compose.yml --description "API server"
-  fibe ps create --name ci --compose @ci.yml --job-mode
-  fibe ps create --name ci --compose @ci.yml --job-mode --trigger-enabled --trigger-repository api --trigger-host ci-runner --trigger-agent-id fixer --trigger-prompt-template @ci-prompt.txt
-  fibe ps create --name muti --compose @muti.yml --job-mode --muti-enabled --muti-language ruby --muti-repository api --muti-agent-id fixer
+  fibe specs create --name api --compose @docker-compose.yml --description "API server"
+  fibe specs create --name ci --compose @ci.yml --job-mode
+  fibe specs create --name ci --compose @ci.yml --job-mode --trigger-enabled --trigger-repository api --trigger-host ci-runner --trigger-agent-id fixer --trigger-prompt-template @ci-prompt.txt
   fibe specs create -f payload.json` + generateSchemaDoc(&fibe.SpecCreateParams{}),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
@@ -267,10 +279,10 @@ EXAMPLES:
 	}
 
 	cmd.Flags().StringVar(&name, "name", "", "Spec name (required)")
-	cmd.Flags().StringVar(&compose, "compose", "", "Docker-compose YAML (required, use @file)")
+	cmd.Flags().StringVar(&compose, "compose", "", "Docker Compose YAML or @file path (required)")
 	cmd.Flags().StringVar(&description, "description", "", "Spec description")
 	cmd.Flags().BoolVar(&persistVolumes, "persist-volumes", false, "Persist Docker volumes across recreations")
-	cmd.Flags().BoolVar(&jobMode, "job-mode", false, "Headless job-mode spec")
+	cmd.Flags().BoolVar(&jobMode, "job-mode", false, "Job-mode Spec for Tasks (Enterprise)")
 	registerSpecConfigFlags(cmd, &configFlags)
 	return cmd
 }
@@ -282,25 +294,25 @@ func psUpdateCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "update <id-or-name>",
-		Short: "Update spec settings",
-		Long: `Update an existing spec's configuration.
+		Short: "Update Spec settings",
+		Long: `Update an existing Spec's configuration.
 
 OPTIONAL FLAGS:
-  --name              New spec name
+  --name              New Spec name
   --description       New description
-  --base-compose      New base compose YAML (use @file to read from disk)
+  --base-compose      New base Docker Compose YAML (use @file to read from disk)
   --persist-volumes   Update persist-volumes setting
   --job-mode          Update job-mode setting
 
-For complex 'services', use --from-file. Schedule, trigger, and Muti configs also accept JSON/YAML through --from-file.
+For complex 'services' definitions, use --from-file. Schedule and trigger
+configs also accept JSON or YAML through --from-file.
 
 EXAMPLES:
   fibe specs update 42 --name new-name
-  fibe ps update 42 --description "Updated description" --persist-volumes
-  fibe ps update 42 --base-compose @updated-compose.yml
-  fibe ps update 42 --trigger-agent-id fixer --trigger-prompt-template @ci-prompt.txt
-  fibe ps update 42 --muti-enabled --muti-language ruby --muti-repository api --muti-agent-id fixer
-  fibe ps update 42 -f updates.yml` + generateSchemaDoc(&fibe.SpecUpdateParams{}),
+  fibe specs update 42 --description "Updated description" --persist-volumes
+  fibe specs update 42 --base-compose @updated-compose.yml
+  fibe specs update 42 --trigger-agent-id fixer --trigger-prompt-template @ci-prompt.txt
+  fibe specs update 42 -f updates.yml` + generateSchemaDoc(&fibe.SpecUpdateParams{}),
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
@@ -343,9 +355,9 @@ EXAMPLES:
 		},
 	}
 
-	cmd.Flags().StringVar(&name, "name", "", "New spec name")
+	cmd.Flags().StringVar(&name, "name", "", "New Spec name")
 	cmd.Flags().StringVar(&description, "description", "", "New description")
-	cmd.Flags().StringVar(&baseCompose, "base-compose", "", "New base compose YAML (use @file)")
+	cmd.Flags().StringVar(&baseCompose, "base-compose", "", "New base Docker Compose YAML (use @file)")
 	cmd.Flags().BoolVar(&persistVolumes, "persist-volumes", false, "Update persist-volumes setting")
 	cmd.Flags().BoolVar(&jobMode, "job-mode", false, "Update job-mode setting")
 	registerSpecConfigFlags(cmd, &configFlags)
@@ -355,8 +367,8 @@ EXAMPLES:
 func psDeleteCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "delete <id-or-name>",
-		Short: "Delete a spec",
-		Long: `Delete a spec. Cannot delete if active playgrounds exist.
+		Short: "Delete a Spec",
+		Long: `Delete a Spec. Fails if active Playgrounds still use this Spec.
 
 EXAMPLES:
   fibe specs delete 3`,
@@ -375,8 +387,8 @@ EXAMPLES:
 func psServicesCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "services <id-or-name>",
-		Short: "List spec services",
-		Long: `List the services defined in a spec's docker-compose configuration.
+		Short: "List Spec services",
+		Long: `List the services defined in a Spec's Docker Compose configuration.
 
 EXAMPLES:
   fibe specs services 3`,
@@ -398,16 +410,19 @@ func psValidateCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "validate-compose",
-		Short: "Validate docker-compose YAML",
-		Long: `Validate a docker-compose YAML without creating a spec.
+		Short: "Validate Docker Compose YAML",
+		Long: `Validate a Docker Compose YAML without creating a Spec.
 
-Returns validation errors and warnings if any.
+Returns parsed services along with any validation errors and warnings.
+Provide YAML via --compose (inline or @file) or via --from-file (-f) with a
+compose_yaml field.
 
 REQUIRED FLAGS:
-  --compose   Docker-compose YAML content
+  --compose   Docker Compose YAML content or @file path (or compose_yaml in --from-file)
 
 EXAMPLES:
-  fibe specs validate-compose --compose "version: '3'..."`,
+  fibe specs validate-compose --compose @docker-compose.yml
+  fibe specs validate-compose --from-file validation.json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			params := &fibe.ComposeValidateParams{}
@@ -433,6 +448,6 @@ EXAMPLES:
 		},
 	}
 
-	cmd.Flags().StringVar(&compose, "compose", "", "Docker-compose YAML or @path (or compose_yaml in --from-file)")
+	cmd.Flags().StringVar(&compose, "compose", "", "Docker Compose YAML or @path (or compose_yaml in --from-file)")
 	return cmd
 }

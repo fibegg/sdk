@@ -9,15 +9,11 @@ func auditLogsCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "audit-logs",
 		Aliases: []string{"al"},
-		Short:   "View audit logs",
-		Long: `View Fibe audit logs: records of all API and UI actions.
+		Short:   "View Audit Logs",
+		Long: `View Fibe Audit Logs (Enterprise): records of API, UI, admin, and native actions.
 
-Filter by resource type, channel (api/ui), or action prefix.
-
-OPTIONAL FLAGS:
-  --resource-type   Filter by resource (Playground, Agent, etc.)
-  --channel         Filter by channel (api, ui)
-  --action-prefix   Filter by action prefix
+SUBCOMMANDS:
+  list    List Audit Logs with optional filters
 
 EXAMPLES:
   fibe audit-logs list
@@ -30,13 +26,13 @@ EXAMPLES:
 func alListCmd() *cobra.Command {
 	var query, resType, channel, prefix, sort, createdAfter, createdBefore string
 	cmd := &cobra.Command{
-		Use: "list", Short: "List audit logs",
-		Long: `List audit logs for the authenticated user.
+		Use: "list", Short: "List Audit Logs",
+		Long: `List Audit Logs for the authenticated account (Enterprise).
 
 FILTERS:
   -q, --query           Search across action (substring match)
   --resource-type       Filter by resource type (e.g. Playground, Agent, Repository)
-  --channel             Filter by channel. Values: api, ui
+  --channel             Filter by channel. Values: api, ui, admin, native
   --action-prefix       Filter by action prefix (substring match)
 
 DATE RANGE:
@@ -107,10 +103,10 @@ EXAMPLES:
 	}
 	cmd.Flags().StringVarP(&query, "query", "q", "", "Search across action")
 	cmd.Flags().StringVar(&resType, "resource-type", "", "Resource type filter")
-	cmd.Flags().StringVar(&channel, "channel", "", "Channel filter (api, ui)")
-	cmd.Flags().StringVar(&prefix, "action-prefix", "", "Action prefix filter")
-	cmd.Flags().StringVar(&createdAfter, "created-after", "", "Filter: created after date (ISO 8601)")
-	cmd.Flags().StringVar(&createdBefore, "created-before", "", "Filter: created before date (ISO 8601)")
+	cmd.Flags().StringVar(&channel, "channel", "", "Channel filter (api, ui, admin, native)")
+	cmd.Flags().StringVar(&prefix, "action-prefix", "", "Action prefix filter (substring match)")
+	cmd.Flags().StringVar(&createdAfter, "created-after", "", "Filter: created on or after date (ISO 8601)")
+	cmd.Flags().StringVar(&createdBefore, "created-before", "", "Filter: created on or before date (ISO 8601)")
 	cmd.Flags().StringVar(&sort, "sort", "", "Sort order (e.g. created_at_desc)")
 	return cmd
 }

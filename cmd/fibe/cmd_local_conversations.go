@@ -16,14 +16,13 @@ func localConversationsCmd() *cobra.Command {
 		Short:   "Explore local AI conversations on this machine",
 		Long: `Explore locally stored AI conversations without calling the Fibe API.
 
-The first provider strategies cover Codex, Claude Code, and Claude Desktop
-local agent-mode transcripts. Default locations are discovered from the current
-user's home directory.
+Supports Codex, Claude Code, and Claude Desktop local transcripts. Default
+locations are discovered from your home directory.
 
-Environment Variables:
+ENVIRONMENT VARIABLES:
   FIBE_LOCAL_CONVERSATION_PATHS   Additional search roots, separated by the OS path-list separator
 
-Examples:
+EXAMPLES:
   fibe local conversations list
   fibe local conversations list --provider codex
   fibe local conversations list --provider claude-code --path ~/.claude/projects -o json`,
@@ -43,6 +42,13 @@ func lcListCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "list",
 		Short: "List local Codex and Claude conversations",
+		Long: `List local Codex, Claude Code, and Claude Desktop conversations on this machine.
+
+Supports --only in table, JSON, and YAML output modes.
+
+EXAMPLES:
+  fibe local conversations list
+  fibe local conversations list --provider codex --limit 10`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			conversations, err := localconversations.List(cmd.Context(), localconversations.ListOptions{
 				Providers:           providers,
@@ -93,7 +99,13 @@ func lcGetCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "get <uuid>",
 		Short: "Show full local conversation data",
-		Args:  cobra.ExactArgs(1),
+		Long: `Show full local conversation data by UUID, or pass --chat for compact
+user/provider chat turns only.
+
+EXAMPLES:
+  fibe local conversations get <uuid>
+  fibe local conversations get <uuid> --chat`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			conversation, err := localconversations.Get(cmd.Context(), args[0], localconversations.ListOptions{
 				Providers:           providers,

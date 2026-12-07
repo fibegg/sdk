@@ -14,12 +14,13 @@ func schemaCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "schema <resource> [operation]",
 		Short: "Show JSON Schema for a resource",
-		Long: `Print JSON Schema hints for Fibe resources.
+		Long: `Print JSON Schema definitions from the CLI's built-in resource registry.
 
-This is the machine-parsable companion to --help. Use --list to discover
-the canonical resource names, aliases, and generic resource operations.
+This is the machine-parsable companion to --help and works without calling the
+Fibe server. Omit <resource> or pass --list to list canonical resource names,
+aliases, and available operations.
 
-Examples:
+EXAMPLES:
   fibe schema --list
   fibe schema --resource playground --operation create
   fibe schema playground list
@@ -70,9 +71,9 @@ Examples:
 			return printJSON(schemas)
 		},
 	}
-	cmd.Flags().Bool("list", false, "List canonical resources, aliases, and generic resource operations")
-	cmd.Flags().StringVar(&resourceFlag, "resource", "", "Resource name (compatibility alias for positional resource)")
-	cmd.Flags().StringVar(&operationFlag, "operation", "", "Operation name (compatibility alias for positional operation)")
+	cmd.Flags().Bool("list", false, "List canonical resources, aliases, and available operations")
+	cmd.Flags().StringVar(&resourceFlag, "resource", "", "Resource name (alias for positional resource)")
+	cmd.Flags().StringVar(&operationFlag, "operation", "", "Operation name (alias for positional operation)")
 	return cmd
 }
 

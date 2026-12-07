@@ -12,12 +12,12 @@ func agentDefaultsCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "defaults",
 		Aliases: []string{"agent-defaults"},
-		Short:   "Manage player-level agent defaults",
-		Long: `Manage player-level agent defaults used as overrides for newly created and running agents.
+		Short:   "Manage personal Agent defaults (Enterprise)",
+		Long: `Manage personal Agent defaults used as overrides for newly created and running Agents (Enterprise).
 
-These are the same defaults exposed in the profile UI: prompts, model options,
+These are the same defaults exposed in account settings: prompts, model options,
 runtime limits, custom environment, MCP JSON, post-init scripts, provider args,
-skill toggles, default runtime files, and per-provider overrides.`,
+skill toggles, default mounted files (default_mounted_files), and per-provider overrides.`,
 	}
 	cmd.AddCommand(agentDefaultsGetCmd(), agentDefaultsUpdateCmd(), agentDefaultsResetCmd())
 	return cmd
@@ -26,7 +26,12 @@ skill toggles, default runtime files, and per-provider overrides.`,
 func agentDefaultsGetCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "get",
-		Short: "Show player-level agent defaults",
+		Short: "Show personal Agent defaults",
+		Long: `Show the current account's personal Agent defaults.
+
+EXAMPLES:
+  fibe agents defaults get
+  fibe agents defaults get -o json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			defaults, err := newClient().AgentDefaults.Get(ctx())
 			if err != nil {
@@ -41,8 +46,14 @@ func agentDefaultsGetCmd() *cobra.Command {
 func agentDefaultsResetCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "reset",
-		Short: "Clear player overrides and use admin agent defaults",
-		Long:  "Clear all player-level agent default overrides. After reset, agents inherit admin global and provider defaults unless they have per-agent overrides.",
+		Short: "Clear personal overrides and inherit installation Agent defaults",
+		Long: `Clear all personal Agent default overrides.
+
+After reset, Agents inherit installation global and provider defaults unless
+they define per-Agent overrides.
+
+EXAMPLES:
+  fibe agents defaults reset`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			defaults, err := newClient().AgentDefaults.Reset(ctx())
 			if err != nil {
@@ -63,14 +74,14 @@ func agentDefaultsUpdateCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "update",
-		Short: "Replace player-level agent defaults",
-		Long: `Replace player-level agent defaults.
+		Short: "Replace personal Agent defaults",
+		Long: `Replace personal Agent defaults.
 
-Pass a JSON/YAML object with -f/--from-file. The file may either be the defaults
-object itself or an envelope like {"agent_defaults": {...}}.
+Pass a JSON or YAML object with -f/--from-file. The file may be either the
+defaults object itself or an envelope like {"agent_defaults": {...}}.
 
 Flags build a defaults object directly. Pass --provider to write the flags under
-provider_overrides.<provider>; otherwise they write global defaults.
+provider_overrides.<provider>; otherwise they write global personal defaults.
 
 EXAMPLES:
   fibe agents defaults get -o json
@@ -127,14 +138,14 @@ EXAMPLES:
 	cmd.Flags().StringVar(&provider, "provider", "", "Provider override key, for example gemini or claude-code")
 	cmd.Flags().StringVar(&systemPrompt, "system-prompt", "", "Default system prompt")
 	cmd.Flags().StringVar(&modelOptions, "model-options", "", "Default provider model option")
-	cmd.Flags().StringVar(&memoryLimit, "memory-limit", "", "Default memory limit, for example 2G")
+	cmd.Flags().StringVar(&memoryLimit, "memory-limit", "", "Default memory limit, for example 4G")
 	cmd.Flags().StringVar(&cpuLimit, "cpu-limit", "", "Default CPU limit, for example 1.5")
 	cmd.Flags().StringVar(&cliVersion, "cli-version", "", "Default Fibe CLI version pin")
-	cmd.Flags().StringVar(&customEnv, "custom-env", "", "Default KEY=VALUE lines injected into the agent runtime")
+	cmd.Flags().StringVar(&customEnv, "custom-env", "", "Default KEY=VALUE lines injected into the Agent runtime")
 	cmd.Flags().StringVar(&mcpJSON, "mcp-json", "", "Default MCP configuration JSON")
 	cmd.Flags().StringVar(&postInitScript, "post-init-script", "", "Default post-init shell script")
 	cmd.Flags().StringVar(&providerArgs, "provider-args", "", "Default provider CLI flags, for example \"--bare --max-tokens 4096\"")
-	cmd.Flags().BoolVar(&syscheckEnabled, "syscheck", false, "Default system-check setting")
+	cmd.Flags().BoolVar(&syscheckEnabled, "syscheck", false, "Enable or disable default system checks")
 	cmd.Flags().StringArrayVar(&skillToggleFlags, "skill-toggle", nil, "Default skill toggle as filename=true|false (repeatable)")
 	return cmd
 }
