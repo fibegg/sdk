@@ -386,7 +386,7 @@ func tplVersionsListCmd() *cobra.Command {
 
 EXAMPLES:
   fibe templates versions list starter-app`,
-		Args:  cobra.ExactArgs(1),
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			versions, err := c.ImportTemplates.ListVersionsByIdentifier(ctx(), args[0], nil)
@@ -497,7 +497,7 @@ OPTIONAL FLAGS:
 EXAMPLES:
   fibe templates source set my-template --repository app-repo --path fibe-ci.yml --ref main
   fibe templates source set my-template --repository app-repo --path fibe-ci.yml --ci-enabled --ci-host ci-host`,
-		Args:  cobra.ExactArgs(1),
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			templateIdentifier := args[0]
 			if repositoryID == "" {
@@ -553,7 +553,7 @@ func tplSourceRefreshCmd() *cobra.Command {
 
 EXAMPLES:
   fibe templates source refresh my-template`,
-		Args:  cobra.ExactArgs(1),
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			progress := newStatusLine(cmd.ErrOrStderr(), statusLineOptions{})
 			progress.Start("refreshing template source " + args[0] + "...")
@@ -577,7 +577,7 @@ func tplSourceClearCmd() *cobra.Command {
 
 EXAMPLES:
   fibe templates source clear my-template`,
-		Args:  cobra.ExactArgs(1),
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			result, err := newClient().ImportTemplates.ClearSourceByIdentifier(ctx(), args[0])
 			if err != nil {
@@ -601,7 +601,7 @@ REQUIRED FLAGS:
 
 EXAMPLES:
   fibe templates upgrade-specs my-template --target-version-id 42`,
-		Args:  cobra.ExactArgs(1),
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if versionID <= 0 {
 				return fmt.Errorf("required field 'target-version-id' not set")

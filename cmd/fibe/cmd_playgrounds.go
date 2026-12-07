@@ -865,7 +865,7 @@ func pgMaintenanceEnableCmd() *cobra.Command {
 
 EXAMPLES:
   fibe playgrounds maintenance enable 42`,
-		Args:  cobra.ExactArgs(1),
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			pg, err := runPlaygroundActionWithProgress(cmd, args[0], "enabling maintenance for playground "+args[0], &fibe.PlaygroundActionParams{ActionType: fibe.PlaygroundActionEnableMaintenance})
 			if err != nil {
@@ -885,7 +885,7 @@ func pgMaintenanceDisableCmd() *cobra.Command {
 
 EXAMPLES:
   fibe playgrounds maintenance disable 42`,
-		Args:  cobra.ExactArgs(1),
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			pg, err := runPlaygroundActionWithProgress(cmd, args[0], "disabling maintenance for playground "+args[0], &fibe.PlaygroundActionParams{ActionType: fibe.PlaygroundActionDisableMaintenance})
 			if err != nil {

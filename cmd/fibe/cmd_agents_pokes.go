@@ -50,7 +50,7 @@ OUTPUT:
 EXAMPLES:
   fibe agents pokes list my-agent
   fibe agents pokes list my-agent -o json`,
-		Args:  cobra.ExactArgs(1),
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			result, err := newClient().Agents.ListPokesByIdentifier(ctx(), args[0], &fibe.AgentPokeListParams{Page: flagPage, PerPage: flagPerPage})
 			if err != nil {
@@ -87,7 +87,7 @@ func agPokesGetCmd() *cobra.Command {
 EXAMPLES:
   fibe agents pokes get my-agent 12
   fibe agents pokes get my-agent 12 -o json`,
-		Args:  cobra.ExactArgs(2),
+		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			pokeID, err := parsePokeID(args[1])
 			if err != nil {
@@ -138,7 +138,7 @@ OPTIONAL FLAGS:
 EXAMPLES:
   fibe agents pokes create my-agent --schedule '0 9 * * 1-5' --prompt "Summarize overnight failures"
   fibe agents pokes create my-agent --schedule '*/15 * * * *' --prompt "Check queue" --conversation-id ops`,
-		Args:  cobra.ExactArgs(1),
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			params := &fibe.AgentPokeCreateParams{}
 			if err := applyFromFile(params); err != nil {
@@ -198,7 +198,7 @@ OPTIONAL FLAGS:
 EXAMPLES:
   fibe agents pokes update my-agent 12 --disabled
   fibe agents pokes update my-agent 12 --schedule '0 * * * *' --clear-conversation`,
-		Args:  cobra.ExactArgs(2),
+		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if enabled && disabled {
 				return fmt.Errorf("--enabled and --disabled are mutually exclusive")
@@ -260,7 +260,7 @@ func agPokesDeleteCmd() *cobra.Command {
 
 EXAMPLES:
   fibe agents pokes delete my-agent 12`,
-		Args:  cobra.ExactArgs(2),
+		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			pokeID, err := parsePokeID(args[1])
 			if err != nil {

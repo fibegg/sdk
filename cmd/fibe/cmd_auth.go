@@ -390,7 +390,7 @@ func authUseCmd() *cobra.Command {
 
 EXAMPLES:
   fibe auth use staging`,
-		Args:  cobra.ExactArgs(1),
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			profile := args[0]
 			if err := validateProfileName(profile); err != nil {

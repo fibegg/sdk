@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.26] - 2026-12-07
+
+### Changed
+
+- Rewrote CLI help text, MCP tool descriptions, contract catalogs, and user
+  documentation for clearer human readability, aligned them with current
+  Community and Enterprise server behavior, and removed pinned release versions
+  from prose and install guides.
+
 ## [0.3.25] - 2026-12-07
 
 ### Fixed
