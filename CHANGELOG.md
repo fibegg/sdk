@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.25] - 2026-12-07
+
+### Fixed
+
+- `fibe playgrounds switch-template --preview` (and the MCP tool) now previews
+  the rollout the apply performs. It used to request no rollout, so it showed
+  the Playground as unchanged even when the apply redeploys it.
+
 ## [0.3.24] - 2026-12-06
 
 ### Fixed

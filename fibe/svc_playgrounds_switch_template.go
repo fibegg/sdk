@@ -92,12 +92,14 @@ func (c *Client) SwitchPlaygroundTemplate(ctx context.Context, params *Playgroun
 		out.TemplateVersion = version
 	}
 
+	// Preview and apply select the same Playground, so the preview's rollout
+	// plan is the rollout the apply performs.
 	switchParams := &SpecTemplateVersionSwitchParams{
 		TargetTemplateVersionID:      versionID,
 		Variables:                    params.Variables,
 		RegenerateVariables:          params.RegenerateVariables,
 		ConfirmWarnings:              params.ConfirmWarnings,
-		RolloutMode:                  templateSwitchRolloutMode(mode),
+		RolloutMode:                  "target",
 		TargetPlaygroundID:           &pg.ID,
 		ResponseMode:                 params.ResponseMode,
 		ProvisionMissingRepositories: params.ProvisionMissingRepositories,
@@ -165,13 +167,6 @@ func (c *Client) ensureTemplateSwitchSource(ctx context.Context, pg *Playground)
 		return fmt.Errorf("playground %d cannot be switched because spec %d was not launched from a template version", pg.ID, *pg.SpecID)
 	}
 	return nil
-}
-
-func templateSwitchRolloutMode(mode string) string {
-	if mode == "apply" {
-		return "target"
-	}
-	return "none"
 }
 
 func diagnoseSwitchPlaygroundTemplate(params *PlaygroundTemplateSwitchParams) bool {

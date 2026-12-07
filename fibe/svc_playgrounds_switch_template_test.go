@@ -128,3 +128,65 @@ func TestTransformCreatesTemplateSwitchesAndWaits(t *testing.T) {
 		t.Fatalf("unexpected reuse_existing_repositories in switch body: %#v", switchBody)
 	}
 }
+
+// A preview reports the rollout plan of the apply it previews: both select the
+// same Playground, so the plan names it for rollout exactly as the apply will.
+func TestSwitchPlaygroundTemplatePreviewUsesApplyRolloutSelection(t *testing.T) {
+	specID := int64(9)
+	sourceVersionID := int64(33)
+	targetVersionID := int64(34)
+	bodies := map[string]map[string]any{}
+
+	c, _ := testServer(t, func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/api/playgrounds/7":
+			json.NewEncoder(w).Encode(Playground{ID: 7, Name: "pg", Status: "failed", SpecID: &specID})
+		case r.Method == http.MethodGet && r.URL.Path == "/api/specs/9":
+			id := int64(9)
+			json.NewEncoder(w).Encode(Spec{ID: &id, Name: "spec", SourceTemplateVersionID: &sourceVersionID})
+		case r.Method == http.MethodPost && r.URL.Path == "/api/specs/9/template_switch_previews":
+			var body map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Fatalf("decode preview body: %v", err)
+			}
+			bodies["preview"] = body
+			json.NewEncoder(w).Encode(map[string]any{
+				"target_template_version": map[string]any{"id": targetVersionID},
+				"playground_rollout_plan": map[string]any{"blocked": []int64{}, "rollout": []int64{7}, "unchanged": []int64{}},
+			})
+		case r.Method == http.MethodPost && r.URL.Path == "/api/specs/9/template_switches":
+			var body map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Fatalf("decode switch body: %v", err)
+			}
+			bodies["apply"] = body
+			json.NewEncoder(w).Encode(map[string]any{
+				"target_template_version": map[string]any{"id": targetVersionID},
+				"spec":                    map[string]any{"id": specID, "source_template_version_id": targetVersionID},
+				"playground_rollout_plan": map[string]any{"blocked": []int64{}, "rollout": []int64{7}, "unchanged": []int64{}},
+			})
+		default:
+			t.Fatalf("unexpected request %s %s", r.Method, r.URL.Path)
+		}
+	})
+
+	for _, mode := range []string{"preview", "apply"} {
+		result, err := c.SwitchPlaygroundTemplate(context.Background(), &PlaygroundTemplateSwitchParams{
+			PlaygroundID:      7,
+			Mode:              mode,
+			TemplateVersionID: targetVersionID,
+		})
+		if err != nil {
+			t.Fatalf("%s: %v", mode, err)
+		}
+		if result.SwitchResult == nil || len(result.SwitchResult.PlaygroundRolloutPlan.Rollout) != 1 {
+			t.Fatalf("%s: expected the rollout plan, got %#v", mode, result.SwitchResult)
+		}
+	}
+	for _, mode := range []string{"preview", "apply"} {
+		body := bodies[mode]
+		if body["rollout_mode"] != "target" || body["target_playground_id"] != float64(7) {
+			t.Fatalf("%s must select the switched Playground for rollout: %#v", mode, body)
+		}
+	}
+}
