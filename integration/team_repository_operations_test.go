@@ -86,7 +86,6 @@ func TestTeamRepositoryOperationSDKProjection(t *testing.T) {
 
 	requestID := uuid.NewString()
 	name := "sdk-projection-" + requestID
-	const path = "/api/team_repository_operations"
 	const uiPath = "/ui-api/v1/team_repository_operations"
 	var publicID int64
 
