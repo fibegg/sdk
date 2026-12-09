@@ -116,7 +116,7 @@ const (
 	followPlaygroundLogs   = "PlaygroundService.GetByIdentifier+GET:/cable"
 	followTaskLogs         = "TaskService.GetByIdentifier+GET:/cable"
 	followLogsRoutes       = followPlaygroundLogs + " " + followTaskLogs
-	artefactUploadRoutes   = "ArtefactService.CreateOwned ArtefactService.CreateByAgentIdentifier"
+	artefactUploadRoutes   = "ArtefactService.CreateOwned"
 
 	envPackPlayground    = "/api/playgrounds/{id}/env_pack_attachments"
 	envPackSpec          = "/api/specs/{id}/env_pack_attachments"
@@ -143,7 +143,7 @@ var restRouteOverrides = map[string]string{
 	"HostService.List":                                        "GET:/api/hosts",
 	"ImportTemplateService.List":                              "GET:/api/import_templates",
 	"ImportTemplateService.SearchWithParams":                  "GET:/api/import_templates",
-	"ImportTemplateService.ListVersionsByIdentifier":          "GET:/api/import_templates/{id}/versions",
+	"ImportTemplateService.ListVersionsByIdentifier":          "GET:/api/import_templates/{id}",
 	"ImportTemplateService.TogglePublicByIdentifier":          "PATCH:/api/import_templates/{id}/versions/{versionID}/publication",
 	"ImportTemplateService.UpgradeLinkedSpecsByIdentifier":    "POST:/api/import_templates/{id}/versions/{versionID}/upgrades",
 	"ImportTemplateVersionService.DeleteByTemplateIdentifier": "DELETE:/api/import_templates/{id}/versions/{versionID}",

@@ -92,9 +92,15 @@ func (s *ImportTemplateService) ListVersions(ctx context.Context, id int64, para
 	return s.ListVersionsByIdentifier(ctx, int64Identifier(id), params)
 }
 
+// ListVersionsByIdentifier reads the versions embedded in Template detail
+// (owner ruling E1398). The retired list route returned the same array without
+// pagination metadata, so params remain accepted only for compatibility.
 func (s *ImportTemplateService) ListVersionsByIdentifier(ctx context.Context, identifier string, params *ListParams) (*ListResult[ImportTemplateVersion], error) {
-	path := identifierPath("/api/import_templates", identifier) + "/versions" + buildQuery(params)
-	return doList[ImportTemplateVersion](s.client, ctx, path)
+	template, err := s.GetByIdentifier(ctx, identifier)
+	if err != nil {
+		return nil, err
+	}
+	return &ListResult[ImportTemplateVersion]{Data: template.Versions}, nil
 }
 
 func (s *ImportTemplateService) CreateVersion(ctx context.Context, id int64, params *ImportTemplateVersionCreateParams) (*ImportTemplateVersion, error) {

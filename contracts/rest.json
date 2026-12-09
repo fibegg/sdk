@@ -623,8 +623,8 @@
     {
       "name": "ArtefactService.CreateByAgentIdentifier",
       "http_method": "POST",
-      "path_template": "/api/agents/{agentIdentifier}/artefacts",
-      "path_expression": "path",
+      "path_template": "/api/artefacts",
+      "path_expression": "\"/api/artefacts\"",
       "codec": "multipart",
       "request_type": "io.Reader",
       "response_type": "*Artefact, error"
@@ -646,11 +646,9 @@
     },
     {
       "name": "ArtefactService.DownloadByAgentAndArtefactIdentifier",
-      "http_method": "GET",
-      "path_template": "/api/agents/{agentIdentifier}/artefacts/{artefactIdentifier}/download",
-      "path_expression": "path",
-      "codec": "download",
-      "response_type": "io.ReadCloser, string, string, error"
+      "codec": "delegated",
+      "response_type": "io.ReadCloser, string, string, error",
+      "delegates_to": "ArtefactService.DownloadByIdentifier"
     },
     {
       "name": "ArtefactService.DownloadByAgentIdentifier",
@@ -680,11 +678,9 @@
     },
     {
       "name": "ArtefactService.GetByAgentAndArtefactIdentifier",
-      "http_method": "GET",
-      "path_template": "/api/agents/{agentIdentifier}/artefacts/{artefactIdentifier}",
-      "path_expression": "path",
-      "codec": "json",
-      "response_type": "*Artefact, error"
+      "codec": "delegated",
+      "response_type": "*Artefact, error",
+      "delegates_to": "ArtefactService.GetByIdentifier"
     },
     {
       "name": "ArtefactService.GetByAgentIdentifier",
@@ -727,12 +723,10 @@
     },
     {
       "name": "ArtefactService.UpdateByAgentAndArtefactIdentifier",
-      "http_method": "PATCH",
-      "path_template": "/api/agents/{agentIdentifier}/artefacts/{artefactIdentifier}",
-      "path_expression": "path",
-      "codec": "json",
+      "codec": "delegated",
       "request_type": "*ArtefactUpdateParams",
-      "response_type": "*Artefact, error"
+      "response_type": "*Artefact, error",
+      "delegates_to": "ArtefactService.UpdateByIdentifier"
     },
     {
       "name": "ArtefactService.UpdateByAgentIdentifier",
@@ -1304,7 +1298,8 @@
       "name": "ImportTemplateService.ListVersionsByIdentifier",
       "codec": "delegated",
       "request_type": "*ListParams",
-      "response_type": "*ListResult[ImportTemplateVersion], error"
+      "response_type": "*ListResult[ImportTemplateVersion], error",
+      "delegates_to": "ImportTemplateService.GetByIdentifier"
     },
     {
       "name": "ImportTemplateService.PatchCreate",

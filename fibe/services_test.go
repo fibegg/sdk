@@ -1609,7 +1609,7 @@ func TestImportTemplates_SearchWithParamsRegex(t *testing.T) {
 
 func TestArtefacts_GetByAgentAndArtefactIdentifierUsesNames(t *testing.T) {
 	c, _ := testServer(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != "GET" || r.URL.EscapedPath() != "/api/agents/builder/artefacts/report" {
+		if r.Method != "GET" || r.URL.EscapedPath() != "/api/artefacts/report" {
 			t.Errorf("unexpected %s %s", r.Method, r.URL.EscapedPath())
 		}
 		json.NewEncoder(w).Encode(Artefact{ID: 5, Name: "report"})
@@ -1621,6 +1621,67 @@ func TestArtefacts_GetByAgentAndArtefactIdentifierUsesNames(t *testing.T) {
 	}
 	if artefact.ID != 5 || artefact.Name != "report" {
 		t.Fatalf("unexpected artefact: %#v", artefact)
+	}
+}
+
+func TestArtefacts_AgentFormsUseGeneralArtefactAPI(t *testing.T) {
+	var seen []string
+	c, _ := testServer(t, func(w http.ResponseWriter, r *http.Request) {
+		seen = append(seen, r.Method+" "+r.URL.EscapedPath()+"?"+r.URL.RawQuery)
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/api/artefacts":
+			json.NewEncoder(w).Encode(map[string]any{"data": []Artefact{{ID: 1}}, "meta": ListMeta{Page: 1, PerPage: 5, Total: 1}})
+		case r.Method == http.MethodPost && r.URL.Path == "/api/artefacts":
+			if err := r.ParseMultipartForm(1 << 20); err != nil {
+				t.Fatal(err)
+			}
+			if got := r.FormValue("agent_id"); got != "builder" {
+				t.Errorf("agent_id = %q, want builder", got)
+			}
+			json.NewEncoder(w).Encode(Artefact{ID: 2})
+		case r.Method == http.MethodPatch && r.URL.Path == "/api/artefacts/2":
+			json.NewEncoder(w).Encode(Artefact{ID: 2})
+		case r.Method == http.MethodGet && r.URL.Path == "/api/artefacts/2/download":
+			w.Header().Set("Content-Type", "text/plain")
+			w.Write([]byte("ok"))
+		default:
+			t.Errorf("unexpected %s %s", r.Method, r.URL.EscapedPath())
+		}
+	})
+	ctx := context.Background()
+	list, err := c.Artefacts.ListByAgentIdentifier(ctx, "builder", &ArtefactListParams{PerPage: 5})
+	if err != nil || len(list.Data) != 1 {
+		t.Fatalf("list: %#v %v", list, err)
+	}
+	if _, err := c.Artefacts.CreateByAgentIdentifier(ctx, "builder", &ArtefactCreateParams{Name: "a"}, strings.NewReader("x"), "a.txt"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Artefacts.UpdateByAgentAndArtefactIdentifier(ctx, "builder", "2", &ArtefactUpdateParams{}); err != nil {
+		t.Fatal(err)
+	}
+	body, _, _, err := c.Artefacts.DownloadByAgentAndArtefactIdentifier(ctx, "builder", "2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body.Close()
+	if !strings.Contains(seen[0], "agent_id=builder") || !strings.Contains(seen[0], "per_page=5") {
+		t.Fatalf("list query = %q", seen[0])
+	}
+}
+
+func TestImportTemplates_ListVersionsReadsTemplateDetail(t *testing.T) {
+	c, _ := testServer(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.EscapedPath() != "/api/import_templates/starter" {
+			t.Errorf("unexpected %s %s", r.Method, r.URL.EscapedPath())
+		}
+		w.Write([]byte(`{"id":7,"name":"starter","versions":[{"id":11},{"id":12}]}`))
+	})
+	versions, err := c.ImportTemplates.ListVersionsByIdentifier(context.Background(), "starter", &ListParams{Page: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(versions.Data) != 2 || versions.Data[1].ID == nil || *versions.Data[1].ID != 12 {
+		t.Fatalf("unexpected versions: %#v", versions.Data)
 	}
 }
 

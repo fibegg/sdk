@@ -33,12 +33,15 @@ func (s *ArtefactService) List(ctx context.Context, agentID int64, params *Artef
 	return s.ListByAgentIdentifier(ctx, int64Identifier(agentID), params)
 }
 
+// ListByAgentIdentifier lists one Agent's Artefacts through the general
+// Artefact API filtered by agent_id (owner ruling E1393).
 func (s *ArtefactService) ListByAgentIdentifier(ctx context.Context, agentIdentifier string, params *ArtefactListParams) (*ListResult[Artefact], error) {
-	path := identifierPath("/api/agents", agentIdentifier) + "/artefacts"
+	filtered := ArtefactListParams{}
 	if params != nil {
-		path += buildQuery(params)
+		filtered = *params
 	}
-	return doList[Artefact](s.client, ctx, path)
+	filtered.AgentID = agentIdentifier
+	return doList[Artefact](s.client, ctx, "/api/artefacts"+buildQuery(&filtered))
 }
 
 func (s *ArtefactService) Get(ctx context.Context, agentID, id int64) (*Artefact, error) {
@@ -49,11 +52,11 @@ func (s *ArtefactService) GetByAgentIdentifier(ctx context.Context, agentIdentif
 	return s.GetByAgentAndArtefactIdentifier(ctx, agentIdentifier, int64Identifier(id))
 }
 
+// GetByAgentAndArtefactIdentifier reads an Artefact through the general
+// Artefact API (owner ruling E1393); the Agent identifier is kept for
+// compatibility and is not sent.
 func (s *ArtefactService) GetByAgentAndArtefactIdentifier(ctx context.Context, agentIdentifier string, artefactIdentifier string) (*Artefact, error) {
-	var result Artefact
-	path := identifierPath(identifierPath("/api/agents", agentIdentifier)+"/artefacts", artefactIdentifier)
-	err := s.client.do(ctx, http.MethodGet, path, nil, &result)
-	return &result, err
+	return s.GetByIdentifier(ctx, artefactIdentifier)
 }
 
 func (s *ArtefactService) Create(ctx context.Context, agentID int64, params *ArtefactCreateParams, file io.Reader, fileName string) (*Artefact, error) {
@@ -62,9 +65,9 @@ func (s *ArtefactService) Create(ctx context.Context, agentID int64, params *Art
 
 func (s *ArtefactService) CreateByAgentIdentifier(ctx context.Context, agentIdentifier string, params *ArtefactCreateParams, file io.Reader, fileName string) (*Artefact, error) {
 	fields := artefactCreateFields(params)
-	path := identifierPath("/api/agents", agentIdentifier) + "/artefacts"
+	fields["agent_id"] = agentIdentifier
 	var result Artefact
-	err := s.client.doMultipart(ctx, http.MethodPost, path, fields, "file", fileName, file, &result)
+	err := s.client.doMultipart(ctx, http.MethodPost, "/api/artefacts", fields, "file", fileName, file, &result)
 	if err != nil {
 		return nil, err
 	}
@@ -95,11 +98,10 @@ func (s *ArtefactService) UpdateByAgentIdentifier(ctx context.Context, agentIden
 	return s.UpdateByAgentAndArtefactIdentifier(ctx, agentIdentifier, int64Identifier(id), params)
 }
 
+// UpdateByAgentAndArtefactIdentifier updates an Artefact through the general
+// Artefact API (owner ruling E1393); the Agent identifier is not sent.
 func (s *ArtefactService) UpdateByAgentAndArtefactIdentifier(ctx context.Context, agentIdentifier string, artefactIdentifier string, params *ArtefactUpdateParams) (*Artefact, error) {
-	var result Artefact
-	path := identifierPath(identifierPath("/api/agents", agentIdentifier)+"/artefacts", artefactIdentifier)
-	err := s.client.do(ctx, http.MethodPatch, path, params, &result)
-	return &result, err
+	return s.UpdateByIdentifier(ctx, artefactIdentifier, params)
 }
 
 func artefactCreateFields(params *ArtefactCreateParams) map[string]string {
@@ -144,9 +146,10 @@ func (s *ArtefactService) DownloadByAgentIdentifier(ctx context.Context, agentId
 	return s.DownloadByAgentAndArtefactIdentifier(ctx, agentIdentifier, int64Identifier(id))
 }
 
+// DownloadByAgentAndArtefactIdentifier downloads through the general Artefact
+// API (owner ruling E1393); the Agent identifier is not sent.
 func (s *ArtefactService) DownloadByAgentAndArtefactIdentifier(ctx context.Context, agentIdentifier string, artefactIdentifier string) (io.ReadCloser, string, string, error) {
-	path := identifierPath(identifierPath("/api/agents", agentIdentifier)+"/artefacts", artefactIdentifier) + "/download"
-	return s.client.doDownload(ctx, path)
+	return s.DownloadByIdentifier(ctx, artefactIdentifier)
 }
 
 func (s *ArtefactService) DownloadByID(ctx context.Context, id int64) (io.ReadCloser, string, string, error) {
