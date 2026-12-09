@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.27] - 2026-12-09
+
+### Added
+
+- Provider subscription remaining-capacity percentages, reset timestamps, and
+  API wallet balances or token/cost totals on Agent runtime payloads and CLI/MCP
+  Agent views, plus `POST /api/agents/{id}/provider_usage/refresh`.
+
+### Changed
+
+- `fibe auth login --team` now uses first-class `client: "cli"` browser
+  workspace authorization (`&team=1`) instead of borrowing the iOS device client
+  and performing a secondary `POST /api/api_keys` mint-and-revoke swap. Each
+  chosen workspace key is issued directly on approval as `CLI (<hostname>)` with
+  the exact scopes approved in the browser.
+- Updated SDK, CLI, and MCP contracts for the simplified self-hosted surface and
+  explicit domain / Community MCP parity rulings.
+
 ## [0.3.26] - 2026-12-07
 
 ### Changed

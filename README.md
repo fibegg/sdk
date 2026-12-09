@@ -61,10 +61,11 @@ approve the code in your browser. If the browser does not open automatically,
 use the URL printed in your terminal. The CLI saves a Personal API key to the
 selected profile by default.
 
-On Enterprise, add `--team` to choose workspaces on the approval page, which
-currently displays “Fibe for iPhone.” Selecting one workspace saves its key
-to `--profile`. When selecting multiple workspaces, the CLI saves each Team to
-`<profile>-<team-name>` and uses `--profile` for Personal if selected.
+On Enterprise, the CLI approval page lists your Personal and active Team
+workspaces alongside interactive scope selection; add `--team` to pre-select
+Team workspace authorization in the browser. Selecting one workspace saves its
+key to `--profile`. When selecting multiple workspaces, the CLI saves each Team
+to `<profile>-<team-name>` and uses `--profile` for Personal if selected.
 ```bash
 fibe auth login --profile acme --domain https://fibe.example.com --team
 ```

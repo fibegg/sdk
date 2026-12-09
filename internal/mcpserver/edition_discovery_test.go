@@ -124,31 +124,34 @@ func TestMCPEditionRetiredBrowserRoutesDoNotChangeSDKSurface(t *testing.T) {
 	for _, edition := range []string{"community", "enterprise"} {
 		t.Run(edition, func(t *testing.T) {
 			body := fixtureManifest(t, edition)
-			var pruned routeManifest
-			require.NoError(t, json.Unmarshal(body, &pruned))
-			removed := map[apiRoute]bool{}
-			routes := pruned.Routes[:0]
-			for _, route := range pruned.Routes {
-				methods := route.Methods[:0]
+			var currentManifest routeManifest
+			require.NoError(t, json.Unmarshal(body, &currentManifest))
+			present := map[apiRoute]bool{}
+			for _, route := range currentManifest.Routes {
 				for _, method := range route.Methods {
 					key := routeKey(method, route.Path)
 					if retired[key] {
-						removed[key] = true
-					} else {
-						methods = append(methods, method)
+						present[key] = true
 					}
 				}
-				if len(methods) != 0 {
-					route.Methods = methods
-					routes = append(routes, route)
-				}
 			}
-			require.Equal(t, retired, removed)
-			pruned.Routes = routes
-			after, err := json.Marshal(pruned)
+			require.Empty(t, present, "retired browser routes must be absent from current manifest")
+
+			withRetired := currentManifest
+			withRetired.Routes = append(currentManifest.Routes[:0:0], currentManifest.Routes...)
+			for key := range retired {
+				withRetired.Routes = append(withRetired.Routes, struct {
+					Path    string   `json:"path"`
+					Methods []string `json:"methods"`
+				}{
+					Path:    key.path,
+					Methods: []string{key.method},
+				})
+			}
+			beforeBody, err := json.Marshal(withRetired)
 			require.NoError(t, err)
-			beforeAPI := newEditionTestAPI(t, http.StatusOK, body, false)
-			afterAPI := newEditionTestAPI(t, http.StatusOK, after, false)
+			beforeAPI := newEditionTestAPI(t, http.StatusOK, beforeBody, false)
+			afterAPI := newEditionTestAPI(t, http.StatusOK, body, false)
 			before := newEditionTestServer(t, beforeAPI.server.URL, "auto", "full")
 			current := newEditionTestServer(t, afterAPI.server.URL, "auto", "full")
 			ctx := context.Background()

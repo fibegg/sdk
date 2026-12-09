@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -50,49 +51,6 @@ type deviceCredential struct {
 	APIKeyID  int64    `json:"api_key_id"`
 	OwnerName string   `json:"owner_name"`
 	Scopes    []string `json:"scopes"`
-}
-
-// teamLoginClient is the device-flow client kind whose approval page offers a
-// workspace picker. Servers show that picker only to this client today, so
-// `auth login --team` borrows it until the CLI flow gets its own picker.
-const teamLoginClient = "fibe-ios"
-
-// teamLoginScopes is every scope a --team login asks for. The browser approval
-// itself grants only a fixed Agent and key-management set, so the CLI uses that
-// key to issue a key with these scopes for the same workspace. Installations
-// without the Enterprise scopes get communityLoginScopes instead.
-var teamLoginScopes = []string{
-	"hosts:read", "hosts:write", "hosts:delete", "hosts:manage",
-	"repositories:read", "repositories:write", "repositories:delete",
-	"specs:read", "specs:write", "specs:delete",
-	"playgrounds:read", "playgrounds:write", "playgrounds:delete", "playgrounds:manage",
-	"import_templates:read", "import_templates:write",
-	"agents:read", "agents:write", "agents:delete",
-	"artefacts:read", "artefacts:write", "artefacts:delete",
-	"mutters:read", "mutters:write",
-	"feedbacks:read", "feedbacks:write", "feedbacks:delete",
-	"launch:write", "keys:manage", "git_credentials:read",
-	"webhooks:read", "webhooks:write", "webhooks:delete",
-	"secrets:read", "secrets:write", "secrets:delete", "secrets:manage",
-	"job_env:read", "job_env:write", "job_env:delete", "job_env:manage",
-	"conversations:read", "conversations:write", "conversations:delete", "conversations:manage",
-	"memories:read", "memories:write", "memories:delete", "memories:manage",
-	"monitor:read",
-	"env_packs:read", "env_packs:write", "env_packs:delete", "env_packs:manage",
-	"agent_presets:read", "agent_presets:write",
-}
-
-// communityLoginScopes is the scope set of installations without the Enterprise
-// scopes.
-var communityLoginScopes = []string{
-	"hosts:read", "hosts:write", "hosts:delete", "hosts:manage",
-	"repositories:read", "repositories:write", "repositories:delete",
-	"specs:read", "specs:write", "specs:delete",
-	"playgrounds:read", "playgrounds:write", "playgrounds:delete", "playgrounds:manage",
-	"import_templates:read",
-	"agents:read", "agents:write", "agents:delete",
-	"launch:write", "keys:manage", "git_credentials:read",
-	"monitor:read",
 }
 
 // Device-flow timing and browser launch; tests replace them.
@@ -144,14 +102,13 @@ func authLoginCmd() *cobra.Command {
 If --api-key is provided, the key is validated against /api/me and saved.
 If --api-key is omitted, a browser device authorization flow starts instead.
 
-The browser flow issues a Personal key by default. Pass --team to choose
-workspaces (Personal and your Teams) on the approval page. When one workspace
-is selected, its key is saved to --profile; when multiple are selected, the
-Personal key is saved to --profile and each Team key to <profile>-<team-name>,
-activating the first Team profile. The approval page is currently labeled
-"Fibe for iPhone" because --team uses that client's workspace picker; the CLI
-then creates a full "CLI (<hostname>)" key in each chosen workspace and revokes
-the temporary approved key.
+The browser flow issues a Personal key by default. On Enterprise, the approval
+page lists your Personal and active Team workspaces; pass --team to pre-focus
+Team workspace selection in the browser. When one workspace is selected, its
+key is saved to --profile; when multiple are selected, the Personal key is
+saved to --profile and each Team key to <profile>-<team-name>, activating the
+first Team profile. Each workspace key is issued directly as "CLI (<hostname>)"
+with the exact scopes you approve in the browser.
 
 The default profile name is default. Supply --domain, reuse that profile’s
 saved domain, or set FIBE_DOMAIN.
@@ -208,30 +165,25 @@ EXAMPLES:
 
 			fmt.Fprintf(os.Stderr, "Initiating authentication for profile %s with %s...\n", profile, baseURL)
 
-			client := ""
-			if flagTeam {
-				client = teamLoginClient
-			}
-			initResp, err := initiateDeviceAuth(baseURL, flagHostname, client)
+			initResp, err := initiateDeviceAuth(baseURL, flagHostname, flagTeam)
 			if err != nil {
 				return fmt.Errorf("failed to initiate device auth: %w", err)
 			}
+			authorizeURL := withTeamQuery(initResp.VerificationURIComplete, flagTeam)
 
 			fmt.Fprintln(os.Stderr)
 			fmt.Fprintf(os.Stderr, "  Your code: %s\n", initResp.UserCode)
 			fmt.Fprintln(os.Stderr)
 			fmt.Fprintf(os.Stderr, "  Open this URL to authorize:\n")
-			fmt.Fprintf(os.Stderr, "  %s\n", initResp.VerificationURIComplete)
+			fmt.Fprintf(os.Stderr, "  %s\n", authorizeURL)
 			fmt.Fprintln(os.Stderr)
 			if flagTeam {
-				fmt.Fprintln(os.Stderr, "  Choose the workspaces for this CLI on that page. It is labelled")
-				fmt.Fprintln(os.Stderr, "  \"Fibe for iPhone\" for now; the CLI then swaps each approved key")
-				fmt.Fprintln(os.Stderr, "  for a full CLI key in the same workspace.")
+				fmt.Fprintln(os.Stderr, "  Choose the Team (or Personal) workspaces and scopes for this CLI on that page.")
 				fmt.Fprintln(os.Stderr)
 			}
 
 			// Try to open browser
-			if err := openBrowserFunc(initResp.VerificationURIComplete); err != nil {
+			if err := openBrowserFunc(authorizeURL); err != nil {
 				fmt.Fprintf(os.Stderr, "  (Could not open browser automatically: %v)\n\n", err)
 			} else {
 				fmt.Fprintln(os.Stderr, "  Browser opened. Waiting for approval...")
@@ -291,11 +243,7 @@ EXAMPLES:
 						if !progress.IsInteractive() {
 							fmt.Fprintln(os.Stderr)
 						}
-						creds := make([]deviceCredential, 0, len(pollResp.Credentials))
-						for _, c := range pollResp.Credentials {
-							creds = append(creds, upgradeWorkspaceCredential(domain, flagHostname, c))
-						}
-						return saveWorkspaceCredentials(profile, domain, baseURL, creds)
+						return saveWorkspaceCredentials(profile, domain, baseURL, pollResp.Credentials)
 
 					case pollResp.Status == "authorized" && pollResp.APIKey != "":
 						progress.Stop()
@@ -306,6 +254,9 @@ EXAMPLES:
 							return fmt.Errorf("authenticated but failed to save credentials: %w", err)
 						}
 						fmt.Fprintf(os.Stderr, "\nAuthenticated profile %s with %s\n", profile, baseURL)
+						if flagTeam && pollResp.OwnerType == "Player" {
+							fmt.Fprintln(os.Stderr, "  Note: authorized Personal workspace (no Team workspace was selected).")
+						}
 						fmt.Fprintf(os.Stderr, "  Credentials saved to %s\n", fibe.DefaultCredentialPath())
 						fmt.Fprintf(os.Stderr, "  Active profile: %s\n", profile)
 						return nil
@@ -577,54 +528,18 @@ func profileSlug(name string) string {
 	return strings.TrimSuffix(b.String(), "-")
 }
 
-// upgradeWorkspaceCredential trades a workspace-picker key, which carries only
-// Agent and key-management scopes, for a CLI key with the full scope set in the
-// same workspace, then revokes the narrow key. When that fails it keeps the
-// narrow key and says so.
-func upgradeWorkspaceCredential(domain, hostname string, c deviceCredential) deviceCredential {
-	narrow := fibe.NewClient(
-		fibe.WithDisableAutoConfig(),
-		fibe.WithDomain(domain),
-		fibe.WithAPIKey(c.APIKey),
-		fibe.WithMaxRetries(0),
-	)
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	label := fmt.Sprintf("CLI (%s)", hostname)
-	var key *fibe.APIKey
-	var err error
-	for _, scopes := range [][]string{teamLoginScopes, communityLoginScopes} {
-		key, err = narrow.APIKeys.Create(ctx, &fibe.APIKeyCreateParams{Label: label, Scopes: scopes})
-		if err == nil && key != nil && key.Token != nil && *key.Token != "" && key.ID != nil {
-			break
-		}
-		if err == nil {
-			err = fmt.Errorf("the server returned no key")
-		}
+func withTeamQuery(rawURL string, team bool) string {
+	if !team || rawURL == "" {
+		return rawURL
 	}
+	parsed, err := url.Parse(rawURL)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Warning: could not create a full CLI key for %s (%v); keeping the approved key, which can only manage Agents and API keys\n", workspaceName(c), err)
-		return c
+		return rawURL
 	}
-	full := fibe.NewClient(
-		fibe.WithDisableAutoConfig(),
-		fibe.WithDomain(domain),
-		fibe.WithAPIKey(*key.Token),
-		fibe.WithMaxRetries(0),
-	)
-	if c.APIKeyID > 0 {
-		if err := full.APIKeys.Delete(ctx, c.APIKeyID); err != nil {
-			fmt.Fprintf(os.Stderr, "Warning: could not revoke the temporary key %d for %s: %v\n", c.APIKeyID, workspaceName(c), err)
-		}
-	}
-	upgraded := c
-	upgraded.APIKey = *key.Token
-	upgraded.APIKeyID = *key.ID
-	upgraded.Scopes = key.Scopes
-	if key.OwnerType != "" {
-		upgraded.CredentialContext = key.CredentialContext
-	}
-	return upgraded
+	q := parsed.Query()
+	q.Set("team", "1")
+	parsed.RawQuery = q.Encode()
+	return parsed.String()
 }
 
 func workspaceName(c deviceCredential) string {
@@ -671,11 +586,10 @@ func saveWorkspaceCredentials(profile, domain, baseURL string, creds []deviceCre
 	return nil
 }
 
-func initiateDeviceAuth(baseURL, hostname, client string) (*deviceAuthResponse, error) {
+func initiateDeviceAuth(baseURL, hostname string, team bool) (*deviceAuthResponse, error) {
 	payload := map[string]any{"hostname": hostname}
-	if client != "" {
-		payload["client"] = client
-		payload["scopes"] = teamLoginScopes
+	if team {
+		payload["client"] = "cli"
 	}
 	encoded, err := json.Marshal(payload)
 	if err != nil {
@@ -700,7 +614,7 @@ func initiateDeviceAuth(baseURL, hostname, client string) (*deviceAuthResponse, 
 	}
 
 	if resp.StatusCode != http.StatusCreated {
-		if client != "" && strings.Contains(string(data), "invalid_client") {
+		if team && strings.Contains(string(data), "invalid_client") {
 			return nil, fmt.Errorf("this installation does not offer workspace selection for CLI logins; create a Team API key in the web app and run `fibe auth login --api-key <key>`")
 		}
 		return nil, fmt.Errorf("server returned %d: %s", resp.StatusCode, string(data))

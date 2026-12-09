@@ -2,11 +2,10 @@ package main
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -14,69 +13,13 @@ import (
 	"github.com/fibegg/sdk/fibe"
 )
 
-// keyServer records the key exchanges a --team login makes. Keys created with
-// a "narrow-<owner>" token belong to that owner. rejectEnterprise makes the
-// server refuse the Enterprise scope list, as a Community installation does.
-type keyServer struct {
-	mu               sync.Mutex
-	rejectEnterprise bool
-	failCreate       bool
-	created          []map[string]any
-	deleted          []string
-	deletedWith      []string
-}
-
-func (k *keyServer) handle(t *testing.T, w http.ResponseWriter, r *http.Request) bool {
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	auth := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-	switch {
-	case r.Method == http.MethodPost && r.URL.Path == "/api/api_keys":
-		var body struct {
-			APIKey struct {
-				Label  string   `json:"label"`
-				Scopes []string `json:"scopes"`
-			} `json:"api_key"`
-		}
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-			t.Errorf("decode create: %v", err)
-		}
-		owner := strings.TrimPrefix(auth, "narrow-")
-		k.created = append(k.created, map[string]any{"by": auth, "label": body.APIKey.Label, "scopes": len(body.APIKey.Scopes)})
-		if k.failCreate || (k.rejectEnterprise && len(body.APIKey.Scopes) != len(communityLoginScopes)) {
-			w.WriteHeader(http.StatusUnprocessableEntity)
-			_, _ = w.Write([]byte(`{"error":{"code":"VALIDATION_FAILED","message":"invalid"}}`))
-			return true
-		}
-		ownerType, ownerID := "Player", 4
-		if owner == "team" {
-			ownerType, ownerID = "Team", 3
-		}
-		w.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(w).Encode(map[string]any{
-			"id": 100 + len(k.created), "label": body.APIKey.Label, "scopes": body.APIKey.Scopes,
-			"owner_type": ownerType, "owner_id": ownerID, "principal_type": "Player", "principal_id": 4,
-			"token": "fibe_live_full_" + owner,
-		})
-		return true
-	case r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/api/api_keys/"):
-		k.deleted = append(k.deleted, strings.TrimPrefix(r.URL.Path, "/api/api_keys/"))
-		k.deletedWith = append(k.deletedWith, auth)
-		w.WriteHeader(http.StatusNoContent)
-		return true
-	}
-	return false
-}
-
 // deviceFlowServer fakes /cli/device_codes and its poll. The first poll is
-// pending; later polls return authorized.
-func deviceFlowServer(t *testing.T, authorized map[string]any, gotStart *map[string]any, keys ...*keyServer) *httptest.Server {
+// pending; later polls return authorized. Any unexpected API call (such as a
+// post-approval key mint/revoke workaround) fails the test immediately.
+func deviceFlowServer(t *testing.T, authorized map[string]any, gotStart *map[string]any) *httptest.Server {
 	t.Helper()
 	var polls atomic.Int32
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if len(keys) > 0 && keys[0].handle(t, w, r) {
-			return
-		}
 		switch r.URL.Path {
 		case "/cli/device_codes":
 			if err := json.NewDecoder(r.Body).Decode(gotStart); err != nil {
@@ -84,9 +27,12 @@ func deviceFlowServer(t *testing.T, authorized map[string]any, gotStart *map[str
 			}
 			w.WriteHeader(http.StatusCreated)
 			_ = json.NewEncoder(w).Encode(map[string]any{
-				"device_code": "dev-code", "user_code": "ABCD-EFGH",
-				"verification_uri": "http://example.test/cli/authorize", "verification_uri_complete": "http://example.test/cli/authorize/ABCD-EFGH",
-				"expires_in": 60, "interval": 0,
+				"device_code":               "dev-code",
+				"user_code":                 "ABCD-EFGH",
+				"verification_uri":          "http://example.test/cli/authorize",
+				"verification_uri_complete": "http://example.test/cli/authorize?user_code=ABCD-EFGH",
+				"expires_in":                60,
+				"interval":                  0,
 			})
 		case "/cli/device_codes/poll":
 			if polls.Add(1) == 1 {
@@ -102,13 +48,20 @@ func deviceFlowServer(t *testing.T, authorized map[string]any, gotStart *map[str
 	}))
 }
 
-func setupDeviceFlowTest(t *testing.T) {
+func setupDeviceFlowTest(t *testing.T, openedURL ...*string) {
 	t.Helper()
 	setupAuthTest(t)
 	prevFloor, prevFallback, prevOpen := devicePollFloor, devicePollFallback, openBrowserFunc
 	devicePollFloor, devicePollFallback = 10*time.Millisecond, 10*time.Millisecond
-	openBrowserFunc = func(string) error { return nil }
-	t.Cleanup(func() { devicePollFloor, devicePollFallback, openBrowserFunc = prevFloor, prevFallback, prevOpen })
+	openBrowserFunc = func(raw string) error {
+		if len(openedURL) > 0 && openedURL[0] != nil {
+			*openedURL[0] = raw
+		}
+		return nil
+	}
+	t.Cleanup(func() {
+		devicePollFloor, devicePollFallback, openBrowserFunc = prevFloor, prevFallback, prevOpen
+	})
 }
 
 func mustProfile(t *testing.T, name string) *fibe.CredentialEntry {
@@ -120,17 +73,36 @@ func mustProfile(t *testing.T, name string) *fibe.CredentialEntry {
 	return entry
 }
 
-func TestLoginTeamSavesEachChosenWorkspace(t *testing.T) {
-	setupDeviceFlowTest(t)
+func TestLoginTeamSavesEachChosenWorkspaceDirectly(t *testing.T) {
+	var opened string
+	setupDeviceFlowTest(t, &opened)
 	var start map[string]any
-	keys := &keyServer{}
 	srv := deviceFlowServer(t, map[string]any{
-		"status": "authorized", "client": "fibe-ios",
+		"status": "authorized",
+		"client": "cli",
 		"credentials": []map[string]any{
-			{"api_key": "narrow-personal", "api_key_id": 11, "owner_type": "Player", "owner_id": 4, "owner_name": "viktor", "principal_type": "Player", "principal_id": 4, "scopes": []string{"agents:read", "keys:manage"}},
-			{"api_key": "narrow-team", "api_key_id": 12, "owner_type": "Team", "owner_id": 3, "owner_name": "Vibrez HQ", "principal_type": "Player", "principal_id": 4, "scopes": []string{"agents:read", "keys:manage"}},
+			{
+				"api_key":        "fibe_live_cli_personal",
+				"api_key_id":     11,
+				"owner_type":     "Player",
+				"owner_id":       4,
+				"owner_name":     "Personal",
+				"principal_type": "Player",
+				"principal_id":   4,
+				"scopes":         []string{"hosts:read", "specs:read"},
+			},
+			{
+				"api_key":        "fibe_live_cli_team",
+				"api_key_id":     12,
+				"owner_type":     "Team",
+				"owner_id":       3,
+				"owner_name":     "Vibrez HQ",
+				"principal_type": "Player",
+				"principal_id":   4,
+				"scopes":         []string{"hosts:read", "specs:read"},
+			},
 		},
-	}, &start, keys)
+	}, &start)
 	defer srv.Close()
 
 	cmd := RootCmd()
@@ -139,26 +111,30 @@ func TestLoginTeamSavesEachChosenWorkspace(t *testing.T) {
 		t.Fatalf("login: %v", err)
 	}
 
-	if start["client"] != teamLoginClient {
-		t.Fatalf("client = %v, want %s", start["client"], teamLoginClient)
+	if start["client"] != "cli" {
+		t.Fatalf("client = %v, want cli", start["client"])
 	}
-	scopes, _ := start["scopes"].([]any)
-	if len(scopes) != len(teamLoginScopes) {
-		t.Fatalf("requested %d scopes, want %d", len(scopes), len(teamLoginScopes))
+	if start["hostname"] != "laptop" {
+		t.Fatalf("hostname = %v, want laptop", start["hostname"])
 	}
+	if _, ok := start["scopes"]; ok {
+		t.Fatalf("team login should let the browser select scopes, sent %v", start["scopes"])
+	}
+	parsed, err := url.Parse(opened)
+	if err != nil {
+		t.Fatalf("parse opened URL %q: %v", opened, err)
+	}
+	if parsed.Query().Get("user_code") != "ABCD-EFGH" || parsed.Query().Get("team") != "1" {
+		t.Fatalf("opened URL = %q, want user_code=ABCD-EFGH and team=1", opened)
+	}
+
 	personal := mustProfile(t, "acme")
-	if personal.APIKey != "fibe_live_full_personal" || personal.APIKeyID != 101 || personal.OwnerType != "Player" || personal.OwnerID != 4 {
+	if personal.APIKey != "fibe_live_cli_personal" || personal.APIKeyID != 11 || personal.OwnerType != "Player" || personal.OwnerID != 4 {
 		t.Fatalf("personal profile = %+v", personal)
 	}
 	team := mustProfile(t, "acme-vibrez-hq")
-	if team.APIKey != "fibe_live_full_team" || team.APIKeyID != 102 || team.OwnerType != "Team" || team.OwnerID != 3 || team.PrincipalID != 4 {
+	if team.APIKey != "fibe_live_cli_team" || team.APIKeyID != 12 || team.OwnerType != "Team" || team.OwnerID != 3 || team.PrincipalID != 4 {
 		t.Fatalf("team profile = %+v", team)
-	}
-	if len(keys.created) != 2 || keys.created[0]["label"] != "CLI (laptop)" || keys.created[1]["scopes"] != len(teamLoginScopes) {
-		t.Fatalf("created = %v", keys.created)
-	}
-	if fmt.Sprint(keys.deleted) != "[11 12]" || fmt.Sprint(keys.deletedWith) != "[fibe_live_full_personal fibe_live_full_team]" {
-		t.Fatalf("revoked %v with %v, want narrow keys revoked by their full keys", keys.deleted, keys.deletedWith)
 	}
 	if active := newCLIConfigStore(defaultCLIConfigPath()).loadActiveForTest(t); active != "acme-vibrez-hq" {
 		t.Fatalf("active = %q, want acme-vibrez-hq", active)
@@ -168,13 +144,28 @@ func TestLoginTeamSavesEachChosenWorkspace(t *testing.T) {
 func TestLoginTeamSingleWorkspaceUsesRequestedProfile(t *testing.T) {
 	setupDeviceFlowTest(t)
 	var start map[string]any
-	keys := &keyServer{rejectEnterprise: true}
 	srv := deviceFlowServer(t, map[string]any{
-		"status": "authorized", "client": "fibe-ios",
+		"status":         "authorized",
+		"client":         "cli",
+		"api_key":        "fibe_live_cli_team_only",
+		"api_key_id":     12,
+		"owner_type":     "Team",
+		"owner_id":       3,
+		"principal_type": "Player",
+		"principal_id":   4,
 		"credentials": []map[string]any{
-			{"api_key": "narrow-team", "api_key_id": 12, "owner_type": "Team", "owner_id": 3, "owner_name": "Vibrez", "principal_type": "Player", "principal_id": 4},
+			{
+				"api_key":        "fibe_live_cli_team_only",
+				"api_key_id":     12,
+				"owner_type":     "Team",
+				"owner_id":       3,
+				"owner_name":     "Vibrez",
+				"principal_type": "Player",
+				"principal_id":   4,
+				"scopes":         []string{"hosts:read"},
+			},
 		},
-	}, &start, keys)
+	}, &start)
 	defer srv.Close()
 
 	cmd := RootCmd()
@@ -182,12 +173,8 @@ func TestLoginTeamSingleWorkspaceUsesRequestedProfile(t *testing.T) {
 	if err := cmd.Execute(); err != nil {
 		t.Fatalf("login: %v", err)
 	}
-	if entry := mustProfile(t, "vibrez"); entry.OwnerType != "Team" || entry.OwnerID != 3 || entry.APIKey != "fibe_live_full_team" {
-		t.Fatalf("profile = %+v, want Team 3 full key", entry)
-	}
-	// Community installations refuse the Enterprise scope list; the CLI retries with theirs.
-	if len(keys.created) != 2 || keys.created[1]["scopes"] != len(communityLoginScopes) {
-		t.Fatalf("created = %v, want an Enterprise attempt then a Community one", keys.created)
+	if entry := mustProfile(t, "vibrez"); entry.OwnerType != "Team" || entry.OwnerID != 3 || entry.APIKey != "fibe_live_cli_team_only" || entry.APIKeyID != 12 {
+		t.Fatalf("profile = %+v, want Team 3 CLI key", entry)
 	}
 	if active := newCLIConfigStore(defaultCLIConfigPath()).loadActiveForTest(t); active != "vibrez" {
 		t.Fatalf("active = %q, want vibrez", active)
@@ -195,11 +182,15 @@ func TestLoginTeamSingleWorkspaceUsesRequestedProfile(t *testing.T) {
 }
 
 func TestLoginWithoutTeamKeepsCLIProtocol(t *testing.T) {
-	setupDeviceFlowTest(t)
+	var opened string
+	setupDeviceFlowTest(t, &opened)
 	var start map[string]any
 	srv := deviceFlowServer(t, map[string]any{
-		"status": "authorized", "api_key": "fibe_live_cli_key_000000003", "api_key_id": 13,
-		"owner_type": "Player", "owner_id": 4,
+		"status":     "authorized",
+		"api_key":    "fibe_live_cli_key_000000003",
+		"api_key_id": 13,
+		"owner_type": "Player",
+		"owner_id":   4,
 	}, &start)
 	defer srv.Close()
 
@@ -213,6 +204,9 @@ func TestLoginWithoutTeamKeepsCLIProtocol(t *testing.T) {
 	}
 	if _, ok := start["scopes"]; ok {
 		t.Fatalf("plain login sent scopes")
+	}
+	if strings.Contains(opened, "team=") {
+		t.Fatalf("plain login URL %q should not set team=1", opened)
 	}
 	if entry := mustProfile(t, "plain"); entry.APIKey != "fibe_live_cli_key_000000003" || entry.APIKeyID != 13 {
 		t.Fatalf("profile = %+v", entry)
@@ -257,30 +251,5 @@ func TestWorkspaceProfileNames(t *testing.T) {
 		if got[i] != want[i] {
 			t.Fatalf("names = %v, want %v", got, want)
 		}
-	}
-}
-
-func TestLoginTeamKeepsApprovedKeyWhenUpgradeFails(t *testing.T) {
-	setupDeviceFlowTest(t)
-	var start map[string]any
-	keys := &keyServer{failCreate: true}
-	srv := deviceFlowServer(t, map[string]any{
-		"status": "authorized", "client": "fibe-ios",
-		"credentials": []map[string]any{
-			{"api_key": "narrow-team", "api_key_id": 12, "owner_type": "Team", "owner_id": 3, "owner_name": "Vibrez", "principal_type": "Player", "principal_id": 4},
-		},
-	}, &start, keys)
-	defer srv.Close()
-
-	cmd := RootCmd()
-	cmd.SetArgs([]string{"login", "--profile", "vibrez", "--domain", srv.URL, "--team"})
-	if err := cmd.Execute(); err != nil {
-		t.Fatalf("login: %v", err)
-	}
-	if entry := mustProfile(t, "vibrez"); entry.APIKey != "narrow-team" || entry.APIKeyID != 12 {
-		t.Fatalf("profile = %+v, want the approved key", entry)
-	}
-	if len(keys.deleted) != 0 {
-		t.Fatalf("revoked %v, want nothing revoked", keys.deleted)
 	}
 }
