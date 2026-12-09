@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/fibegg/sdk/fibe"
+	"github.com/stretchr/testify/require"
 )
 
 func TestAgents_CRUD(t *testing.T) {
@@ -135,11 +136,27 @@ func TestAgents_Messages(t *testing.T) {
 		t.Parallel()
 		agent := seedAgent(t, c, fibe.ProviderGemini)
 		content := []map[string]string{
-			{"role": "user", "body": "hello"},
-			{"role": "assistant", "body": "hi there"},
+			{"id": "message-1", "role": "user", "body": "hello"},
+			{"id": "message-2", "role": "assistant", "body": "hi there"},
 		}
 		err := c.Agents.UpdateMessages(ctx(), agent.ID, content)
 		requireNoError(t, err)
+
+		data, err := c.Agents.GetMessages(ctx(), agent.ID)
+		requireNoError(t, err)
+		rows, ok := data.Content.([]any)
+		require.True(t, ok, "expected message records, got %T", data.Content)
+		require.Len(t, rows, len(content))
+		var messages []map[string]any
+		for _, raw := range rows {
+			row, ok := raw.(map[string]any)
+			require.True(t, ok, "expected a message object")
+			messages = append(messages, map[string]any{"id": row["id"], "role": row["role"], "body": row["body"]})
+		}
+		require.ElementsMatch(t, []map[string]any{
+			{"id": "message-1", "role": "user", "body": "hello"},
+			{"id": "message-2", "role": "assistant", "body": "hi there"},
+		}, messages)
 	})
 
 	t.Run("get activity", func(t *testing.T) {

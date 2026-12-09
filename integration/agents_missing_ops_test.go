@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/fibegg/sdk/fibe"
+	"github.com/stretchr/testify/require"
 )
 
 const (
@@ -333,13 +334,18 @@ func TestAgents_UpdateActivity(t *testing.T) {
 	ag := seedAgent(t, c, fibe.ProviderGemini)
 
 	t.Run("update activity with JSON and read back", func(t *testing.T) {
-		payload := `[{"type":"run","ts":1,"status":"ok"}]`
+		payload := `[{"id":"run-1","type":"run","timestamp":"2026-01-01T00:00:00Z","status":"ok"}]`
 		err := c.Agents.UpdateActivity(ctx(), ag.ID, payload)
 		requireNoError(t, err)
 		data, err := c.Agents.GetActivity(ctx(), ag.ID)
 		requireNoError(t, err)
-		if data == nil || data.Content == nil {
-			t.Error("expected activity content echoed back")
-		}
+		rows, ok := data.Content.([]any)
+		require.True(t, ok, "expected activity records, got %T", data.Content)
+		require.Len(t, rows, 1)
+		row, ok := rows[0].(map[string]any)
+		require.True(t, ok, "expected an activity object")
+		require.Equal(t, "run-1", row["id"])
+		require.Equal(t, "run", row["activity_type"])
+		require.Equal(t, "ok", row["status"])
 	})
 }
