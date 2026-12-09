@@ -4618,7 +4618,7 @@
           "name": "action-prefix",
           "type": "string",
           "default": "",
-          "usage": "Action prefix filter (substring match)"
+          "usage": "Action prefix filter (starts-with match)"
         },
         {
           "name": "channel",

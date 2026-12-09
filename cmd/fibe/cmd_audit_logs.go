@@ -33,7 +33,7 @@ FILTERS:
   -q, --query           Search across action (substring match)
   --resource-type       Filter by resource type (e.g. Playground, Agent, Repository)
   --channel             Filter by channel. Values: api, ui, admin, native
-  --action-prefix       Filter by action prefix (substring match)
+  --action-prefix       Filter by action prefix (starts-with match)
 
 DATE RANGE:
   --created-after       Show items created on or after this date (ISO 8601)
@@ -104,7 +104,7 @@ EXAMPLES:
 	cmd.Flags().StringVarP(&query, "query", "q", "", "Search across action")
 	cmd.Flags().StringVar(&resType, "resource-type", "", "Resource type filter")
 	cmd.Flags().StringVar(&channel, "channel", "", "Channel filter (api, ui, admin, native)")
-	cmd.Flags().StringVar(&prefix, "action-prefix", "", "Action prefix filter (substring match)")
+	cmd.Flags().StringVar(&prefix, "action-prefix", "", "Action prefix filter (starts-with match)")
 	cmd.Flags().StringVar(&createdAfter, "created-after", "", "Filter: created on or after date (ISO 8601)")
 	cmd.Flags().StringVar(&createdBefore, "created-before", "", "Filter: created on or before date (ISO 8601)")
 	cmd.Flags().StringVar(&sort, "sort", "", "Sort order (e.g. created_at_desc)")
