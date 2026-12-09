@@ -264,7 +264,11 @@ func runTemplateLaunch(c *fibe.Client, template, name, host string, version int6
 	if err != nil {
 		return nil, 0, err
 	}
-	return result, result.PlaygroundID, nil
+	playgroundID := result.ID
+	if playgroundID == 0 {
+		playgroundID = result.PlaygroundID
+	}
+	return result, playgroundID, nil
 }
 
 func runTemplateVersionLaunch(c *fibe.Client, templateVersion, name, host string, persistVolumes bool, persistChanged bool, variables map[string]any, env map[string]string, subdomains map[string]string, services map[string]*fibe.ServiceConfig, envPacks ...*[]fibe.EnvPackAttachmentInput) (*fibe.GreenfieldResult, int64, error) {

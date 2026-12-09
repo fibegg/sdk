@@ -16,6 +16,7 @@ type Host struct {
 	DomainsInput         *string   `json:"domains_input"`
 	HttpsEnabled         *bool     `json:"https_enabled,omitempty"`
 	TlsCertificateSource *string   `json:"tls_certificate_source,omitempty"`
+	AcmeHttpPassthrough  *bool     `json:"acme_http_passthrough,omitempty"`
 	AcmeEmail            *string   `json:"acme_email"`
 	DockerhubAuthEnabled *bool     `json:"dockerhub_auth_enabled"`
 	BuildPlatform        *string   `json:"build_platform"`
@@ -36,6 +37,7 @@ type HostCreateParams struct {
 	TlsCertificateSource *string           `json:"tls_certificate_source,omitempty"`
 	TlsCertificatePEM    *string           `json:"tls_certificate_pem,omitempty"`
 	TlsPrivateKeyPEM     *string           `json:"tls_private_key_pem,omitempty"`
+	AcmeHttpPassthrough  *bool             `json:"acme_http_passthrough,omitempty"`
 	AcmeEmail            *string           `json:"acme_email,omitempty"`
 	DockerhubAuthEnabled *bool             `json:"dockerhub_auth_enabled,omitempty"`
 	DockerhubUsername    *string           `json:"dockerhub_username,omitempty"`
@@ -80,6 +82,7 @@ type HostUpdateParams struct {
 	TlsCertificateSource *string           `json:"tls_certificate_source,omitempty"`
 	TlsCertificatePEM    *string           `json:"tls_certificate_pem,omitempty"`
 	TlsPrivateKeyPEM     *string           `json:"tls_private_key_pem,omitempty"`
+	AcmeHttpPassthrough  *bool             `json:"acme_http_passthrough,omitempty"`
 	AcmeEmail            *string           `json:"acme_email,omitempty"`
 	DockerhubAuthEnabled *bool             `json:"dockerhub_auth_enabled,omitempty"`
 	DockerhubUsername    *string           `json:"dockerhub_username,omitempty"`

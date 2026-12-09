@@ -242,3 +242,54 @@ func TestLaunchAndJobEnvPreserveExplicitFalseAndEmpty(t *testing.T) {
 		}
 	}
 }
+
+func TestHostACMEAndAutoconnectFlagsReachServer(t *testing.T) {
+	setupAuthTest(t)
+	for _, tc := range []struct {
+		name, method, path, key, response string
+		args                              []string
+		want                              any
+	}{
+		{"create", "POST", "/api/hosts", "acme_http_passthrough", `{"id":19,"acme_http_passthrough":true}`,
+			[]string{"create", "--name", "office", "--host", "192.0.2.1", "--user", "deploy", "--ssh-key", "fixture", "--acme-http-passthrough"}, true},
+		{"update", "PATCH", "/api/hosts/19", "acme_http_passthrough", `{"id":19,"acme_http_passthrough":false}`,
+			[]string{"update", "19", "--acme-http-passthrough=false"}, false},
+		{"autoconnect", "POST", "/api/autoconnect_tokens", "domain", `{"token":"fixture"}`,
+			[]string{"autoconnect-token", "--host-domain", "apps.example.com"}, "apps.example.com"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != tc.method || r.URL.Path != tc.path {
+					t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+				}
+				var payload map[string]any
+				if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+					t.Error(err)
+				}
+				if host, ok := payload["host"].(map[string]any); ok {
+					payload = host
+				}
+				if payload[tc.key] != tc.want {
+					t.Errorf("%s = %#v, want %#v", tc.key, payload[tc.key], tc.want)
+				}
+				_, _ = w.Write([]byte(tc.response))
+			}))
+			defer srv.Close()
+			root := RootCmd()
+			root.SetArgs(append(append([]string{"hosts"}, tc.args...), "--domain", srv.URL))
+			if _, err := captureStdout(root.Execute); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestAgentAuthenticateRejectsRemovedCodeFlag(t *testing.T) {
+	cmd := agAuthCmd()
+	cmd.SilenceUsage = true
+	cmd.SilenceErrors = true
+	cmd.SetArgs([]string{"builder", "--code", "fixture"})
+	if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), "unknown flag: --code") {
+		t.Fatalf("error = %v, want unknown --code flag", err)
+	}
+}

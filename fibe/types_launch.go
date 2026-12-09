@@ -9,8 +9,10 @@ type LaunchResult struct {
 	PlaygroundID        int64   `json:"playground_id,omitempty"`
 	RepositoriesCreated []int64 `json:"repositories_created,omitempty"`
 
+	// ID is the Playground ID in a template launch admission receipt.
+	ID int64 `json:"id,omitempty"`
+
 	// Legacy fields retained for compatibility.
-	ID     int64  `json:"id,omitempty"`
 	Status string `json:"status,omitempty"`
 	Name   string `json:"name,omitempty"`
 }

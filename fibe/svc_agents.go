@@ -219,6 +219,18 @@ func (s *AgentService) RuntimeStatusByIdentifier(ctx context.Context, identifier
 	return &result, err
 }
 
+// RefreshProviderUsage requests a fresh provider usage snapshot from an Agent.
+func (s *AgentService) RefreshProviderUsage(ctx context.Context, identifier string) (*AgentProviderUsage, error) {
+	var result struct {
+		ProviderUsage *AgentProviderUsage `json:"provider_usage"`
+	}
+	path := identifierPath("/api/agents", identifier) + "/provider_usage/refresh"
+	if err := s.client.do(ctx, http.MethodPost, path, nil, &result); err != nil {
+		return nil, err
+	}
+	return result.ProviderUsage, nil
+}
+
 func (s *AgentService) ListPokes(ctx context.Context, agentID int64, params *AgentPokeListParams) (*ListResult[AgentPoke], error) {
 	return s.ListPokesByIdentifier(ctx, int64Identifier(agentID), params)
 }

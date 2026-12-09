@@ -14,7 +14,7 @@ const (
 	ProviderCursor      = "cursor"
 )
 
-var ValidProviders = []string{ProviderGemini, ProviderAntigravity, ProviderClaudeCode, ProviderOpenAICodex, ProviderOpenCode, ProviderCursor}
+var ValidProviders = []string{ProviderGemini, ProviderAntigravity, ProviderClaudeCode, ProviderOpenAICodex, ProviderOpenCode}
 
 // Agent represents an AI agent configuration.
 type Agent struct {
@@ -60,6 +60,7 @@ type Agent struct {
 	Authenticated             bool                `json:"authenticated"`
 	ProviderLabel             string              `json:"provider_label"`
 	MountedFiles              []MountedFileEntry  `json:"mounted_files,omitempty"`
+	ProviderUsage             *AgentProviderUsage `json:"provider_usage,omitempty"`
 	RuntimeStatus             *AgentRuntimeStatus `json:"runtime_status,omitempty"`
 }
 
@@ -242,16 +243,17 @@ type AgentChatSession struct {
 }
 
 type AgentRuntimeStatus struct {
-	ID               int64   `json:"id"`
-	Status           string  `json:"status"`
-	ChatURL          *string `json:"chat_url"`
-	Subdomain        string  `json:"subdomain"`
-	ComposeProject   string  `json:"compose_project"`
-	RuntimeReachable bool    `json:"runtime_reachable"`
-	Authenticated    bool    `json:"authenticated"`
-	IsProcessing     bool    `json:"is_processing"`
-	QueueCount       int     `json:"queue_count"`
-	LastError        *string `json:"last_error,omitempty"`
+	ID               int64               `json:"id"`
+	Status           string              `json:"status"`
+	ChatURL          *string             `json:"chat_url"`
+	Subdomain        string              `json:"subdomain"`
+	ComposeProject   string              `json:"compose_project"`
+	RuntimeReachable bool                `json:"runtime_reachable"`
+	Authenticated    bool                `json:"authenticated"`
+	IsProcessing     bool                `json:"is_processing"`
+	QueueCount       int                 `json:"queue_count"`
+	LastError        *string             `json:"last_error,omitempty"`
+	ProviderUsage    *AgentProviderUsage `json:"provider_usage,omitempty"`
 }
 
 type AgentPoke struct {

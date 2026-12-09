@@ -224,7 +224,6 @@ func chatE2EHelpText() string {
 		{"Claude API key", "ANTHROPIC_API_KEY", "claude-code", "haiku"},
 		{"Codex auth JSON", "CODEX_AUTH_JSON", "openai-codex", "gpt-6-luna"},
 		{"Codex API key", "OPENAI_API_KEY", "openai-codex", "gpt-6-luna"},
-		{"Cursor API key", "CURSOR_API_KEY", "cursor", "default"},
 		{"OpenCode OpenRouter", "OPENROUTER_API_KEY", "opencode", "google/gemini-2.5-flash-lite"},
 		{"OpenCode Anthropic", "ANTHROPIC_API_KEY", "opencode", "anthropic/claude-haiku-4-5"},
 		{"OpenCode OpenAI", "OPENAI_API_KEY", "opencode", "openai/gpt-5-mini"},

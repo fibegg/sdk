@@ -134,7 +134,7 @@ func hostGetCmd() *cobra.Command {
 func hostCreateCmd() *cobra.Command {
 	var name, host, user, sshKey, status, dnsProvider, tlsCertificateSource, tlsCertificatePEM, tlsPrivateKeyPEM string
 	var port int
-	var httpsEnabled bool
+	var httpsEnabled, acmeHTTPPassthrough bool
 	cmd := &cobra.Command{
 		Use: "create", Short: "Create a new Host",
 		Long: `Register an SSH-accessible Docker Host for running Playgrounds.
@@ -149,6 +149,7 @@ OPTIONAL FLAGS:
   --port                     SSH port (defaults to 22)
   --status                   Initial status: active, disabled, or error
   --https-enabled            Enable or disable HTTPS routing
+  --acme-http-passthrough    Pass ACME HTTP challenges through to the Host
   --tls-certificate-source   TLS certificate source: automatic or provided
   --tls-certificate-pem      Provided TLS certificate in PEM format
   --tls-private-key-pem      Provided TLS private key in PEM format
@@ -182,6 +183,9 @@ EXAMPLES:
 			}
 			if cmd.Flags().Changed("https-enabled") {
 				params.HttpsEnabled = &httpsEnabled
+			}
+			if cmd.Flags().Changed("acme-http-passthrough") {
+				params.AcmeHttpPassthrough = &acmeHTTPPassthrough
 			}
 			if cmd.Flags().Changed("tls-certificate-source") {
 				params.TlsCertificateSource = &tlsCertificateSource
@@ -228,6 +232,7 @@ EXAMPLES:
 	cmd.Flags().StringVar(&sshKey, "ssh-key", "", "SSH private key content (required)")
 	cmd.Flags().StringVar(&status, "status", "", "Initial status (active, disabled, error)")
 	cmd.Flags().BoolVar(&httpsEnabled, "https-enabled", true, "Enable or disable HTTPS routing (only sent when explicitly passed)")
+	cmd.Flags().BoolVar(&acmeHTTPPassthrough, "acme-http-passthrough", false, "Pass ACME HTTP challenges through to the Host")
 	cmd.Flags().StringVar(&tlsCertificateSource, "tls-certificate-source", "", "TLS certificate source: automatic or provided")
 	cmd.Flags().StringVar(&tlsCertificatePEM, "tls-certificate-pem", "", "Provided TLS certificate PEM")
 	cmd.Flags().StringVar(&tlsPrivateKeyPEM, "tls-private-key-pem", "", "Provided TLS private key PEM")
@@ -237,7 +242,7 @@ EXAMPLES:
 
 func hostUpdateCmd() *cobra.Command {
 	var name, status, dnsProvider, tlsCertificateSource, tlsCertificatePEM, tlsPrivateKeyPEM string
-	var httpsEnabled bool
+	var httpsEnabled, acmeHTTPPassthrough bool
 	cmd := &cobra.Command{
 		Use: "update <id-or-name>", Short: "Update Host settings", Args: cobra.ExactArgs(1),
 		Long: `Update a Host's configuration parameters.
@@ -246,6 +251,7 @@ OPTIONAL FLAGS:
   --name                     New Host name
   --status                   New status: active, disabled, or error
   --https-enabled            Enable or disable HTTPS routing
+  --acme-http-passthrough    Pass ACME HTTP challenges through to the Host
   --tls-certificate-source   TLS certificate source: automatic or provided
   --tls-certificate-pem      Provided TLS certificate in PEM format
   --tls-private-key-pem      Provided TLS private key in PEM format
@@ -268,6 +274,9 @@ EXAMPLES:
 			}
 			if cmd.Flags().Changed("https-enabled") {
 				params.HttpsEnabled = &httpsEnabled
+			}
+			if cmd.Flags().Changed("acme-http-passthrough") {
+				params.AcmeHttpPassthrough = &acmeHTTPPassthrough
 			}
 			if cmd.Flags().Changed("tls-certificate-source") {
 				params.TlsCertificateSource = &tlsCertificateSource
@@ -296,6 +305,7 @@ EXAMPLES:
 	cmd.Flags().StringVar(&name, "name", "", "New Host name")
 	cmd.Flags().StringVar(&status, "status", "", "New status (active, disabled, error)")
 	cmd.Flags().BoolVar(&httpsEnabled, "https-enabled", true, "Enable or disable HTTPS routing (only sent when explicitly passed)")
+	cmd.Flags().BoolVar(&acmeHTTPPassthrough, "acme-http-passthrough", false, "Pass ACME HTTP challenges through to the Host")
 	cmd.Flags().StringVar(&tlsCertificateSource, "tls-certificate-source", "", "TLS certificate source: automatic or provided")
 	cmd.Flags().StringVar(&tlsCertificatePEM, "tls-certificate-pem", "", "Provided TLS certificate PEM")
 	cmd.Flags().StringVar(&tlsPrivateKeyPEM, "tls-private-key-pem", "", "Provided TLS private key PEM")
@@ -363,36 +373,33 @@ func hostTestCmd() *cobra.Command {
 }
 
 func hostAutoconnectCmd() *cobra.Command {
-	var email, domain, ip, sslMode, dnsProvider string
+	var email, hostDomain, ip, sslMode, dnsProvider string
 	cmd := &cobra.Command{
 		Use: "autoconnect-token", Short: "Generate a Host autoconnect token",
 		Long: `Generate a short-lived autoconnect token for Host setup.
 
 The token is valid for 5 minutes and can be used with the Host setup script.
 All flags are optional: omitted values are detected or prompted by the script,
-and an omitted --domain defaults to <address>.sslip.io.
-
-Note: --domain on this command sets the Host's root domain (shadowing the
-global --domain API override; use a saved profile or FIBE_DOMAIN to target a
-different API server).
+and an omitted --host-domain defaults to <address>.sslip.io. Use the global
+--domain flag to select the Fibe API server.
 
 OPTIONAL FLAGS:
   --email          Contact email for TLS certificates
-  --domain         Root domain for the Host (defaults to <address>.sslip.io)
+  --host-domain    Root domain for the Host (defaults to <address>.sslip.io)
   --ip             Host SSH hostname or IPv4 address
   --ssl-mode       SSL mode: http or https (default: https)
   --dns-provider   DNS provider name for wildcard TLS certificates
 
 EXAMPLES:
-  fibe hosts autoconnect-token --email admin@example.com --domain app.example.com --ip 10.0.1.5`,
+  fibe hosts autoconnect-token --email admin@example.com --host-domain app.example.com --ip 10.0.1.5`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			params := &fibe.AutoconnectTokenParams{}
 			if email != "" {
 				params.Email = email
 			}
-			if domain != "" {
-				params.Domain = domain
+			if hostDomain != "" {
+				params.Domain = hostDomain
 			}
 			if ip != "" {
 				params.IP = ip
@@ -412,7 +419,7 @@ EXAMPLES:
 		},
 	}
 	cmd.Flags().StringVar(&email, "email", "", "Contact email for TLS certificates")
-	cmd.Flags().StringVar(&domain, "domain", "", "Root domain for the Host (defaults to <address>.sslip.io; shadows global --domain)")
+	cmd.Flags().StringVar(&hostDomain, "host-domain", "", "Root domain for the Host (defaults to <address>.sslip.io)")
 	cmd.Flags().StringVar(&ip, "ip", "", "Host SSH hostname or IPv4 address")
 	cmd.Flags().StringVar(&sslMode, "ssl-mode", "", "SSL mode: http or https (default: https)")
 	cmd.Flags().StringVar(&dnsProvider, "dns-provider", "", "DNS provider name for wildcard TLS certificates")

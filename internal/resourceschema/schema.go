@@ -364,7 +364,7 @@ func buildRegistry() map[string]map[string]any {
 	out["playground"]["switch_template"] = playgroundSwitchTemplate
 	agentCreate := withPropertyEnum(renameIdentifierFields(paramsSchema[fibe.AgentCreateParams]("name", "provider"), map[string]string{"build_in_public_playground_id": "build_in_public_playground_id_or_name"}), "provider", fibe.ValidProviders)
 	agentCreate = withPropertyEnum(agentCreate, "mode", []string{"oauth", "provider-api-key"})
-	withPropertyDescription(agentCreate, "provider", "AI provider name. Creating new cursor Agents is currently disabled by the server.")
+	withPropertyDescription(agentCreate, "provider", "AI provider for the new Agent.")
 	withPropertyDescription(agentCreate, "mode", "Agent provider authentication mode (oauth or provider-api-key). Creating an Agent does not inherit auth from another Agent; use fibe_agents_duplicate when inherited auth is required.")
 	withPropertyDescription(agentCreate, "provider_api_key_mode", "Boolean toggle for provider authentication mode: true selects provider-api-key and false selects oauth, overriding mode when set. Use fibe_agents_duplicate to inherit existing auth from another Agent.")
 	withPropertyDescription(agentCreate, "api_key_id", "Agent-accessible Fibe API key ID used by the Agent runtime to call the Fibe API (not an LLM provider API key).")
@@ -1570,6 +1570,7 @@ func schemaIDDescription(name string) string {
 
 // #nosec G101 -- these are public schema descriptions, not embedded credentials.
 var schemaFieldDescriptions = map[string]string{
+	"acme_http_passthrough":  "Pass ACME HTTP challenges through to the Host.",
 	"acme_email":             "Contact email address for automatic ACME/Let's Encrypt TLS certificates.",
 	"action_prefix":          "Filter Audit Logs by action substring (for example, playground or agent.created).",
 	"agent_accessible":       "Whether the API key is accessible to Agents.",

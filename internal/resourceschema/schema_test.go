@@ -566,3 +566,17 @@ func containsAnySelector(values []any, want string) bool {
 	}
 	return false
 }
+
+func TestHostACMEHTTPPassthroughSchema(t *testing.T) {
+	for _, op := range []string{"create", "update"} {
+		schema, _, _, ok := SchemaFor("hosts", op)
+		if !ok {
+			t.Fatalf("host.%s schema missing", op)
+		}
+		properties := schema.(map[string]any)["properties"].(map[string]any)
+		field, ok := properties["acme_http_passthrough"].(map[string]any)
+		if !ok || field["type"] != "boolean" {
+			t.Fatalf("host.%s acme_http_passthrough schema = %#v", op, field)
+		}
+	}
+}

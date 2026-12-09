@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 )
 
@@ -95,5 +96,43 @@ func TestLaunchWaitPrintsFinalReadyPlayground(t *testing.T) {
 	}
 	if strings.Contains(out, "stopped") {
 		t.Fatalf("output should use final ready playground, got:\n%s", out)
+	}
+}
+
+func TestTemplateLaunchWaitPollsAdmissionID(t *testing.T) {
+	for _, tc := range []struct{ name, receipt string }{
+		{"admission ID", `{"id":515}`},
+		{"admission ID takes precedence", `{"id":515,"playground_id":516}`},
+		{"legacy playground ID", `{"playground_id":515}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			setupAuthTest(t)
+			var polled atomic.Bool
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.Method + " " + r.URL.Path {
+				case "POST /api/import_templates/starter/launches":
+					_, _ = w.Write([]byte(tc.receipt))
+				case "GET /api/playgrounds/515/status":
+					polled.Store(true)
+					_, _ = w.Write([]byte(`{"id":515,"status":"running","services":[{"name":"web","status":"running","running":true}]}`))
+				case "GET /api/playgrounds/515":
+					_, _ = w.Write([]byte(`{"id":515,"status":"running","services":[{"name":"web","status":"running","running":true}]}`))
+				default:
+					t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+					http.NotFound(w, r)
+				}
+			}))
+			defer srv.Close()
+			t.Setenv("FIBE_DOMAIN", srv.URL)
+			cmd := launchCmd()
+			cmd.SetErr(&bytes.Buffer{})
+			cmd.SetArgs([]string{"--template", "starter", "--name", "demo", "--host", "office", "--wait", "--wait-timeout", "1s"})
+			if _, err := captureStdout(cmd.Execute); err != nil {
+				t.Fatal(err)
+			}
+			if !polled.Load() {
+				t.Fatal("launch did not poll the Playground admission ID")
+			}
+		})
 	}
 }

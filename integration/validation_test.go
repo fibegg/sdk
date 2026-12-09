@@ -1,7 +1,6 @@
 package integration
 
 import (
-	"errors"
 	"strings"
 	"testing"
 
@@ -250,20 +249,6 @@ func TestAgentValidation(t *testing.T) {
 					Name:     uniqueName("provider-" + provider),
 					Provider: provider,
 				})
-				if provider == fibe.ProviderCursor {
-					if err == nil {
-						t.Cleanup(func() { c.Agents.Delete(ctx(), agent.ID) })
-					}
-					var apiErr *fibe.APIError
-					if !errors.As(err, &apiErr) || apiErr.StatusCode != 422 || !apiErr.IsValidation() {
-						t.Fatalf("expected Cursor deployment to return 422 VALIDATION_FAILED, got %v", err)
-					}
-					messages, ok := apiErr.Details["provider"].([]any)
-					if !ok || len(messages) != 1 || messages[0] != "Cursor is temporarily disabled" {
-						t.Fatalf("unexpected Cursor provider validation details: %v", apiErr.Details)
-					}
-					return
-				}
 				requireNoError(t, err)
 				t.Cleanup(func() { c.Agents.Delete(ctx(), agent.ID) })
 

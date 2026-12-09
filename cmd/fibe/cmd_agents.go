@@ -1151,7 +1151,7 @@ EXAMPLES:
 }
 
 func agAuthCmd() *cobra.Command {
-	var code, token, opencodeProvider, baseURL string
+	var token, opencodeProvider, baseURL string
 
 	cmd := &cobra.Command{
 		Use:   "authenticate <id-or-name>",
@@ -1168,7 +1168,6 @@ FLAGS:
                         deepseek, custom-openai-compatible, custom-anthropic, custom-gemini;
                         default: openrouter)
   --base-url            Optional custom AI provider API base URL
-  --code                Legacy OAuth code parameter (not accepted by current servers; use --token)
 
 EXAMPLES:
   fibe agents authenticate builder --token sk-ant-xxxx
@@ -1178,9 +1177,6 @@ EXAMPLES:
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			params := &fibe.AgentAuthenticateParams{}
-			if code != "" {
-				params.Code = &code
-			}
 			if token != "" {
 				params.Token = &token
 			}
@@ -1199,7 +1195,6 @@ EXAMPLES:
 		},
 	}
 
-	cmd.Flags().StringVar(&code, "code", "", "Legacy OAuth code parameter (not accepted by current servers; use --token)")
 	cmd.Flags().StringVar(&token, "token", "", "AI provider API key or credential token")
 	cmd.Flags().StringVar(&opencodeProvider, "opencode-provider", "", "OpenCode provider for token auth (openrouter, anthropic, gemini, openai, deepseek, custom-openai-compatible, custom-anthropic, custom-gemini; default: openrouter)")
 	cmd.Flags().StringVar(&baseURL, "base-url", "", "Custom AI provider API base URL")

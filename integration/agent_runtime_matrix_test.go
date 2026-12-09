@@ -82,12 +82,7 @@ func TestAgentRuntimeMatrix(t *testing.T) {
 			modelOptions:       "gpt-6-luna",
 			credentialEnv:      "OPENAI_API_KEY",
 		},
-		{
-			name:               "Cursor API key",
-			provider:           fibe.ProviderCursor,
-			providerAPIKeyMode: true,
-			credentialEnv:      "CURSOR_API_KEY",
-		},
+
 		{
 			name:               "OpenCode OpenRouter",
 			provider:           fibe.ProviderOpenCode,
