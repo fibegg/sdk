@@ -19,7 +19,7 @@ func (s *Server) registerTeamTools() {
 			fields["confirm"] = map[string]any{"type": "boolean", "description": "Set true to confirm this destructive operation unless the MCP server runs with --yolo."}
 		}
 		schema := map[string]any{"type": "object", "properties": fields, "required": required, "additionalProperties": false}
-		s.addTool(&toolImpl{name: name, routes: routes, description: "[MODE:DIALOG] " + description, tier: tierOther, annotations: toolAnnotations{ReadOnly: read, Destructive: destructive, Idempotent: read}, handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
+		s.addTool(&toolImpl{name: name, routes: routes, description: description, tier: tierOther, annotations: toolAnnotations{ReadOnly: read, Destructive: destructive, Idempotent: read}, handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			for field := range args {
 				if _, supported := fields[field]; !supported {
 					return nil, fmt.Errorf("unsupported Team operation field %q", field)

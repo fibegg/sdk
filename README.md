@@ -42,7 +42,10 @@ installation:
 fibe auth login --domain https://fibe.example.com --api-key "fibe_live_yourkeyhere"
 ```
 
-If `--domain` is omitted, the default profile targets `https://fibe.gg`.
+Set the installation domain with `--domain`, a saved profile, or `FIBE_DOMAIN`.
+Go clients can also use `fibe.WithDomain` or `fibe.WithBaseURL`. Local Playground
+service URLs use `HOST_ROOT_DOMAIN` when set and otherwise use the configured
+API hostname.
 
 Use separate profiles for different Fibe installations. For example, with
 `STAGING_API_URL` and `STAGING_API_KEY` set for a staging environment:
@@ -53,15 +56,15 @@ fibe auth use staging
 fibe --profile default doctor
 ```
 
-Running `fibe auth login` without `--api-key` opens your browser and creates a
-Personal API key. On Enterprise, add `--team` to authorize access to Team
-workspaces (Hosts, Playgrounds, and other Team resources) and pick the
-workspaces on the approval page. Selecting one workspace saves it to
-`--profile`; selecting multiple workspaces saves Personal to `--profile` and
-each Team to `<profile>-<team-name>`. The approval page currently displays
-"Fibe for iPhone", after which the CLI swaps each approved key for a full
-`CLI (<hostname>)` key in the same workspace.
+For device login, run `fibe auth login --domain https://fibe.example.com` and
+approve the code in your browser. If the browser does not open automatically,
+use the URL printed in your terminal. The CLI saves a Personal API key to the
+selected profile by default.
 
+On Enterprise, add `--team` to choose workspaces on the approval page, which
+currently displays “Fibe for iPhone.” Selecting one workspace saves its key
+to `--profile`. When selecting multiple workspaces, the CLI saves each Team to
+`<profile>-<team-name>` and uses `--profile` for Personal if selected.
 ```bash
 fibe auth login --profile acme --domain https://fibe.example.com --team
 ```
@@ -69,8 +72,8 @@ fibe auth login --profile acme --domain https://fibe.example.com --team
 Credentials are stored in `$XDG_CONFIG_HOME/fibe/credentials.json` (default
 `~/.config/fibe/credentials.json`), and non-secret profile metadata is stored in
 `$XDG_CONFIG_HOME/fibe/config.json` (default `~/.config/fibe/config.json`).
-`FIBE_API_KEY` and `FIBE_DOMAIN` work as CI fallbacks when no profile is
-configured; they do not override a configured profile.
+`FIBE_DOMAIN` supplies the domain when the selected profile lacks one.
+`FIBE_API_KEY` is a CI fallback when no profile is configured.
 
 ## CLI examples
 

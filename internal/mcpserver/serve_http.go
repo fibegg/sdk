@@ -30,7 +30,11 @@ func (s *Server) ServeHTTP(ctx context.Context, addr string, streamable bool) er
 	if s.cfg.AllowLocalAccess && !loopback {
 		return errors.New("local MCP capabilities may only be enabled on a loopback listener")
 	}
-	for _, domain := range append([]string{s.cfg.Domain}, s.cfg.AllowedDomains...) {
+	domains := s.cfg.AllowedDomains
+	if s.cfg.Domain != "" {
+		domains = append([]string{s.cfg.Domain}, domains...)
+	}
+	for _, domain := range domains {
 		if _, err := normalizeMCPOrigin(domain); err != nil {
 			return fmt.Errorf("invalid allowed MCP domain %q: %w", domain, err)
 		}
@@ -141,9 +145,6 @@ func isLoopbackListenAddress(addr string) (bool, error) {
 }
 
 func normalizeMCPOrigin(raw string) (string, error) {
-	if strings.TrimSpace(raw) == "" {
-		raw = "fibe.gg"
-	}
 	resolved := fibe.NewClient(fibe.WithDomain(raw), fibe.WithDisableAutoConfig()).BaseURL()
 	u, err := url.Parse(resolved)
 	if err != nil || u.Host == "" {

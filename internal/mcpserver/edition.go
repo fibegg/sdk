@@ -79,7 +79,9 @@ func (s *Server) startEditionDiscovery(ctx context.Context) context.CancelFunc {
 			},
 		},
 	}
-	s.startManifestProbe(s.baseCli.BaseURL())
+	if baseURL := s.baseCli.BaseURL(); baseURL != "" {
+		s.startManifestProbe(baseURL)
+	}
 	return cancel
 }
 
@@ -131,7 +133,7 @@ func (s *Server) loadManifestProbe(d *editionDiscovery, baseURL string, probe *e
 
 func (s *Server) manifestFor(ctx context.Context, baseURL string) *routeManifest {
 	d := s.editions
-	if d == nil {
+	if d == nil || baseURL == "" {
 		return nil
 	}
 	probe := s.startManifestProbe(baseURL)

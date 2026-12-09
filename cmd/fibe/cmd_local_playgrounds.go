@@ -21,7 +21,7 @@ URLs, mount points, and configuration.
 
 ENVIRONMENT VARIABLES:
   HOST_ROOT          Host root, or directory containing Playgrounds (default: /opt/fibe/playgrounds)
-  HOST_ROOT_DOMAIN   Base domain for URLs (default: phoenix.test)
+  HOST_ROOT_DOMAIN   Base domain for URLs (defaults to the configured API hostname)
   HOST_URL_SCHEME    URL scheme for exposed services (default: https)
   PLAYGROUNDS_DIR    Link/state directory shared with the Agent UI (fallback: /app/playground)
 
@@ -113,7 +113,10 @@ VIEWS:
 				if err != nil {
 					return err
 				}
-				entries := localplaygrounds.URLs(pg, localplaygrounds.RootDomain())
+				entries, err := localplaygrounds.URLs(pg, localPlaygroundRootDomain())
+				if err != nil {
+					return err
+				}
 				if effectiveOutput() == "json" || effectiveOutput() == "yaml" {
 					output(entries)
 					return nil
@@ -143,7 +146,7 @@ VIEWS:
 					output(pg)
 					return nil
 				}
-				outputLocalPlaygroundDetails(pg)
+				return outputLocalPlaygroundDetails(pg)
 			default:
 				return fmt.Errorf("unknown local playground view %q (valid: %s)", view, strings.Join(localplaygrounds.Views, ", "))
 			}
@@ -171,7 +174,15 @@ func localPlaygroundSelector(view, playground string) (string, error) {
 	return "", fmt.Errorf("view '%s' requires --playground", view)
 }
 
-func outputLocalPlaygroundDetails(pg *localplaygrounds.Playground) {
+func localPlaygroundRootDomain() string {
+	return localplaygrounds.RootDomain(effectiveBaseURL(resolveCLIAuth().Domain))
+}
+
+func outputLocalPlaygroundDetails(pg *localplaygrounds.Playground) error {
+	rootDomain := localPlaygroundRootDomain()
+	if _, err := localplaygrounds.URLs(pg, rootDomain); err != nil {
+		return err
+	}
 	branch := "unknown"
 	mountPath := "unknown"
 	repository := "unknown"
@@ -200,7 +211,7 @@ func outputLocalPlaygroundDetails(pg *localplaygrounds.Playground) {
 			fmt.Printf("      Image:      %s\n", svc.Image)
 		}
 		if svc.Traefik && svc.Subdomain != "" {
-			fmt.Printf("      URL:        %s://%s.%s\n", localplaygrounds.URLScheme(), svc.Subdomain, localplaygrounds.RootDomain())
+			fmt.Printf("      URL:        %s://%s.%s\n", localplaygrounds.URLScheme(), svc.Subdomain, rootDomain)
 		} else {
 			fmt.Println("      Network:    Internal only")
 		}
@@ -213,6 +224,7 @@ func outputLocalPlaygroundDetails(pg *localplaygrounds.Playground) {
 		fmt.Println()
 	}
 	fmt.Println("==========================================================")
+	return nil
 }
 
 func outputLocalCurrentState(state *localplaygrounds.CurrentState) {
@@ -273,7 +285,7 @@ added or removed, and other files are preserved.`,
 			}
 
 			fmt.Printf("Linking %s...\n", pg.DirName)
-			result, err := localplaygrounds.LinkPlayground(pg, linkDir)
+			result, err := localplaygrounds.LinkPlayground(pg, linkDir, effectiveBaseURL(resolveCLIAuth().Domain))
 			if err != nil {
 				return err
 			}

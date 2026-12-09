@@ -3,6 +3,7 @@ package localplaygrounds
 import (
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -14,7 +15,6 @@ import (
 )
 
 const defaultBaseDir = "/opt/fibe/playgrounds"
-const defaultRootDomain = "phoenix.test"
 const defaultLinkDir = "/app/playground"
 const currentStateFilename = ".current_playground.json"
 const linkOwnerFilename = ".fibe-playground-links"
@@ -132,11 +132,15 @@ func BaseDir() string {
 	return defaultBaseDir
 }
 
-func RootDomain() string {
-	if v := os.Getenv("HOST_ROOT_DOMAIN"); v != "" {
-		return v
+func RootDomain(apiBaseURL string) string {
+	if domain := strings.TrimSpace(os.Getenv("HOST_ROOT_DOMAIN")); domain != "" {
+		return domain
 	}
-	return defaultRootDomain
+	u, err := url.Parse(apiBaseURL)
+	if err != nil {
+		return ""
+	}
+	return u.Hostname()
 }
 
 func Scan(baseDir string) ([]Playground, error) {
@@ -266,16 +270,16 @@ func hasMountableService(pg Playground) bool {
 	return false
 }
 
-func URLs(pg *Playground, rootDomain string) []URLEntry {
-	if rootDomain == "" {
-		rootDomain = defaultRootDomain
-	}
+func URLs(pg *Playground, rootDomain string) ([]URLEntry, error) {
 	scheme := URLScheme()
 	seen := make(map[string]bool)
 	var entries []URLEntry
 	for _, name := range serviceNames(pg.Services) {
 		svc := pg.Services[name]
 		if svc.Traefik && svc.Subdomain != "" {
+			if rootDomain == "" {
+				return nil, fmt.Errorf("no Playground domain configured. Set HOST_ROOT_DOMAIN, pass --domain, set FIBE_DOMAIN, or select a profile with a saved domain")
+			}
 			fullURL := scheme + "://" + svc.Subdomain + "." + rootDomain
 			if !seen[fullURL] {
 				seen[fullURL] = true
@@ -283,7 +287,7 @@ func URLs(pg *Playground, rootDomain string) []URLEntry {
 			}
 		}
 	}
-	return entries
+	return entries, nil
 }
 
 func Mounts(pg *Playground) []MountEntry {
@@ -355,7 +359,7 @@ func View(playgrounds []Playground, view, selector, rootDomain, linkDir string) 
 		if err != nil {
 			return nil, err
 		}
-		return URLs(pg, rootDomain), nil
+		return URLs(pg, rootDomain)
 	case "mounts":
 		pg, err := Find(playgrounds, selector)
 		if err != nil {
@@ -373,7 +377,7 @@ func View(playgrounds []Playground, view, selector, rootDomain, linkDir string) 
 	}
 }
 
-func Link(target, linkDir string) (*fibe.GreenfieldLinkResult, error) {
+func Link(target, linkDir, apiBaseURL string) (*fibe.GreenfieldLinkResult, error) {
 	linkDir = ResolveLinkDir(linkDir)
 	playgrounds, err := Scan(BaseDir())
 	if err != nil {
@@ -383,13 +387,18 @@ func Link(target, linkDir string) (*fibe.GreenfieldLinkResult, error) {
 	if err != nil {
 		return nil, err
 	}
-	return LinkPlayground(pg, linkDir)
+	return LinkPlayground(pg, linkDir, apiBaseURL)
 }
 
-func LinkPlayground(pg *Playground, linkDir string) (*fibe.GreenfieldLinkResult, error) {
+func LinkPlayground(pg *Playground, linkDir, apiBaseURL string) (*fibe.GreenfieldLinkResult, error) {
 	linkDir = ResolveLinkDir(linkDir)
 	if pg.JobMode {
 		return nil, fmt.Errorf("cannot link job-mode playground %s", pg.DirName)
+	}
+	rootDomain := RootDomain(apiBaseURL)
+	urls, err := URLs(pg, rootDomain)
+	if err != nil {
+		return nil, err
 	}
 	existed, err := prepareLinkDir(linkDir)
 	if err != nil {
@@ -451,6 +460,8 @@ func LinkPlayground(pg *Playground, linkDir string) (*fibe.GreenfieldLinkResult,
 	}
 
 	state := currentStateFromLinks(pg, linkDir, result.StateFile, result.Links)
+	state.URLs = urls
+	state.RootDomain = rootDomain
 	data, err := json.MarshalIndent(state, "", "  ")
 	if err != nil {
 		return nil, fmt.Errorf("failed to serialize state file: %w", err)
@@ -591,19 +602,17 @@ func currentStateFromLinks(pg *Playground, linkDir, stateFile string, links []fi
 		})
 	}
 	return CurrentState{
-		ID:         pg.ID,
-		Name:       pg.DirName,
-		DirName:    pg.DirName,
-		Path:       pg.Path,
-		Spec:       pg.Spec,
-		LinkDir:    linkDir,
-		StateFile:  stateFile,
-		JobMode:    pg.JobMode,
-		Services:   pg.Services,
-		URLs:       URLs(pg, RootDomain()),
-		Mounts:     Mounts(pg),
-		Repos:      repos,
-		RootDomain: RootDomain(),
+		ID:        pg.ID,
+		Name:      pg.DirName,
+		DirName:   pg.DirName,
+		Path:      pg.Path,
+		Spec:      pg.Spec,
+		LinkDir:   linkDir,
+		StateFile: stateFile,
+		JobMode:   pg.JobMode,
+		Services:  pg.Services,
+		Mounts:    Mounts(pg),
+		Repos:     repos,
 	}
 }
 

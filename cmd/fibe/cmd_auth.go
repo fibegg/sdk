@@ -112,9 +112,8 @@ Credentials are stored in $XDG_CONFIG_HOME/fibe/credentials.json (falling back
 to ~/.config/fibe/credentials.json). Non-secret profile metadata is stored in
 config.json in the same directory.
 
-If --domain is omitted, the default profile targets fibe.gg. FIBE_API_KEY and
-FIBE_DOMAIN are environment fallbacks used only when no auth profile is
-configured (and --profile is not set).
+Supply --domain, configure a domain in the selected profile, or set FIBE_DOMAIN.
+FIBE_API_KEY is a fallback when no auth profile is configured.
 
 EXAMPLES:
   fibe auth login --domain fibe.example.com
@@ -154,9 +153,8 @@ activating the first Team profile. The approval page is currently labeled
 then creates a full "CLI (<hostname>)" key in each chosen workspace and revokes
 the temporary approved key.
 
-DEFAULTS:
-  --profile default
-  --domain  fibe.gg
+The default profile name is default. Supply --domain, reuse that profile’s
+saved domain, or set FIBE_DOMAIN.
 
 EXAMPLES:
   fibe auth login --domain fibe.example.com
@@ -168,7 +166,13 @@ EXAMPLES:
 			if err := validateProfileName(profile); err != nil {
 				return err
 			}
-			domain := normalizeDomainInput(flagDomain)
+			if flagAPIKey != "" && flagTeam {
+				return fmt.Errorf("--team chooses a workspace in the browser; it cannot be combined with --api-key")
+			}
+			domain := resolveCLIAuthForProfile(profile).Domain
+			if domain == "" {
+				return fmt.Errorf("no API domain configured. Pass --domain, set FIBE_DOMAIN, or select a profile with a saved domain")
+			}
 			baseURL := effectiveBaseURL(domain)
 
 			if flagHostname == "" {
@@ -183,10 +187,6 @@ EXAMPLES:
 			store := fibe.NewCredentialStore(fibe.DefaultCredentialPath())
 			if entry, err := store.GetProfile(profile); err == nil && entry != nil {
 				fmt.Fprintf(os.Stderr, "Warning: overwriting existing credentials for profile %s (%s)\n", profile, entry.Domain)
-			}
-
-			if flagAPIKey != "" && flagTeam {
-				return fmt.Errorf("--team chooses a workspace in the browser; it cannot be combined with --api-key")
 			}
 
 			if flagAPIKey != "" {
@@ -361,7 +361,7 @@ func authListCmd() *cobra.Command {
 				return nil
 			}
 			if len(rows) == 0 {
-				fmt.Fprintln(cmd.OutOrStdout(), "No auth profiles configured. Run `fibe login --api-key <key>` to create the default profile.")
+				fmt.Fprintln(cmd.OutOrStdout(), "No auth profiles configured. Run `fibe auth login --domain <host>` to create the default profile.")
 				return nil
 			}
 			tableRows := make([][]string, 0, len(rows))
@@ -489,7 +489,7 @@ Switch between environments using profiles:
 				fmt.Fprintf(out, "Run `fibe login --profile <name> --domain %s`, then use --profile <name>.\n", effectiveBaseURL(resolved.Domain))
 			} else {
 				fmt.Fprintln(out, "Status:  not authenticated")
-				fmt.Fprintln(out, "Run `fibe login --api-key <key>` or `fibe auth login`.")
+				fmt.Fprintln(out, "Run `fibe auth login --domain <host>` and optionally pass --api-key.")
 			}
 			if len(resolved.IgnoredEnv) > 0 {
 				fmt.Fprintf(out, "Ignored env: %s\n", strings.Join(resolved.IgnoredEnv, ", "))

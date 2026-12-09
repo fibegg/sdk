@@ -12,10 +12,7 @@ import (
 	"github.com/fibegg/sdk/internal/mcpserver"
 )
 
-const (
-	defaultProfile = "default"
-	defaultDomain  = "fibe.gg"
-)
+const defaultProfile = fibe.DefaultProfileName
 
 type cliProfileConfig struct {
 	Domain string `json:"domain"`
@@ -117,10 +114,13 @@ func loginProfileName() string {
 }
 
 func resolveCLIAuth() resolvedAuth {
+	return resolveCLIAuthForProfile(flagProfile)
+}
+
+func resolveCLIAuthForProfile(profile string) resolvedAuth {
 	cfg, _ := newCLIConfigStore(defaultCLIConfigPath()).load()
 	creds := fibe.NewCredentialStore(fibe.DefaultCredentialPath())
 
-	profile := flagProfile
 	if profile == "" && cfg != nil && cfg.ActiveProfile != "" {
 		profile = cfg.ActiveProfile
 	}
@@ -141,8 +141,8 @@ func resolveCLIAuth() resolvedAuth {
 	credHasProfile := entry != nil
 	profileConfigured := flagProfile != "" || (cfg != nil && cfg.ActiveProfile != "") || cfgHasProfile || credHasProfile
 
-	domain := defaultDomain
-	domainSource := "default"
+	domain := ""
+	domainSource := "none"
 	if cfgDomain != "" {
 		domain = cfgDomain
 		domainSource = "profile " + profile
@@ -166,16 +166,14 @@ func resolveCLIAuth() resolvedAuth {
 
 	envDomain := strings.TrimSpace(os.Getenv("FIBE_DOMAIN"))
 	envKey := strings.TrimSpace(os.Getenv("FIBE_API_KEY"))
-	if !profileConfigured {
-		if envDomain != "" {
-			domain = envDomain
-			domainSource = "FIBE_DOMAIN env"
-		}
-		if envKey != "" {
-			apiKey = envKey
-			authSource = "FIBE_API_KEY env"
-			keyDomain = domain
-		}
+	if domain == "" && envDomain != "" {
+		domain = envDomain
+		domainSource = "FIBE_DOMAIN env"
+	}
+	if !profileConfigured && envKey != "" {
+		apiKey = envKey
+		authSource = "FIBE_API_KEY env"
+		keyDomain = domain
 	}
 
 	if flagDomain != "" {
@@ -331,10 +329,6 @@ func listAuthProfiles() ([]authProfileRow, error) {
 			domain = entry.Domain
 			domainSource = "credentials"
 		}
-		if domain == "" && name == defaultProfile {
-			domain = defaultDomain
-			domainSource = "default"
-		}
 		row := authProfileRow{
 			Name:         name,
 			Domain:       normalizeDomainInput(domain),
@@ -360,9 +354,6 @@ func listAuthProfiles() ([]authProfileRow, error) {
 
 func normalizeDomainInput(domain string) string {
 	domain = strings.TrimSpace(domain)
-	if domain == "" {
-		return defaultDomain
-	}
 	domain = strings.TrimRight(domain, "/")
 	if strings.HasPrefix(domain, "http://") || strings.HasPrefix(domain, "https://") {
 		if u, err := url.Parse(domain); err == nil && u.Host != "" {

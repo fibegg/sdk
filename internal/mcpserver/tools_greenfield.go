@@ -15,7 +15,7 @@ import (
 
 func (s *Server) registerGreenfieldTools() {
 	s.addTool(&toolImpl{
-		name: "fibe_greenfield_create", routes: "GreenfieldService.Create", description: "[MODE:GREENFIELD] Create one or more Git repositories and Fibe Repositories, an app-owned template version, and a deployed Playground, wait until it is running, and link it locally.", tier: tierGreenfield,
+		name: "fibe_greenfield_create", routes: "GreenfieldService.Create", description: "Create one or more Git repositories and Fibe Repositories, an app-owned template version, and a deployed Playground, wait until it is running, and link it locally.", tier: tierGreenfield,
 		annotations: toolAnnotations{Idempotent: false},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			params, waitTimeout, err := greenfieldArgsWithClient(ctx, c, args)
@@ -48,7 +48,7 @@ func (s *Server) registerGreenfieldTools() {
 			}
 			result.Playground = pg
 
-			link, err := localplaygrounds.Link(greenfieldTarget(result), "")
+			link, err := localplaygrounds.Link(greenfieldTarget(result), "", c.BaseURL())
 			if err != nil {
 				result.Link = nil
 			} else {

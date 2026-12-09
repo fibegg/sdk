@@ -57,8 +57,8 @@ CORE CONCEPTS:
 AUTHENTICATION:
   Run 'fibe login --domain <host> --api-key <key>' or 'fibe auth login --domain <host>'
   to save a named profile (default profile name: default). Use --profile to target
-  a different saved profile. FIBE_API_KEY and FIBE_DOMAIN are environment fallbacks
-  used only when no profile is configured.
+  a different saved profile. Pass --domain or set FIBE_DOMAIN when the profile
+  lacks a domain. FIBE_API_KEY is a fallback when no profile is configured.
 
 EXAMPLES:
   fibe playgrounds list                          List all Playgrounds
@@ -108,7 +108,7 @@ DOCUMENTATION:
 	}
 
 	cmd.PersistentFlags().StringVar(&flagAPIKey, "api-key", "", "API key override")
-	cmd.PersistentFlags().StringVar(&flagDomain, "domain", "", "API domain override (defaults to active profile domain or fibe.gg)")
+	cmd.PersistentFlags().StringVar(&flagDomain, "domain", "", "API domain (defaults to the selected profile domain or FIBE_DOMAIN)")
 	cmd.PersistentFlags().StringVar(&flagProfile, "profile", "", "Auth profile to use (defaults to active profile or default)")
 	cmd.PersistentFlags().BoolVar(&flagDebug, "debug", false, "Enable HTTP debug logging")
 	cmd.PersistentFlags().StringVarP(&flagOutput, "output", "o", "", "Output format: table, json, yaml (defaults to $FIBE_OUTPUT or table)")

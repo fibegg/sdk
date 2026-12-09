@@ -267,9 +267,9 @@ func TestMCPEditionDiscovery(t *testing.T) {
 				require.NotContains(t, help, "Templates")
 				require.NotContains(t, help, "fibe tasks trigger")
 				require.Contains(t, help, "fibe playgrounds list")
-				tasksHelp := editionDispatch(t, auto, "fibe_help", map[string]any{"path": "tasks"})
-				require.NotContains(t, tasksHelp, "trigger")
-				require.Contains(t, tasksHelp, "get")
+				require.NotContains(t, schema, `"name":"task"`)
+				require.NotContains(t, catalog, `"env_pack_attachments":`)
+				require.NotContains(t, catalog, `"job_mode":`)
 				require.Contains(t, editionDispatch(t, full, "fibe_help", map[string]any{"path": "tasks"}), "trigger")
 				for _, result := range []string{catalog, schema, help} {
 					require.Contains(t, result, communityNotice)
@@ -283,7 +283,7 @@ func TestMCPEditionDiscovery(t *testing.T) {
 				require.Equal(t, communityNotice, structured.Edition)
 				require.Contains(t, structured.Schema, "agent")
 				require.NotContains(t, structured.Schema, "edition")
-				require.NotContains(t, string(structured.Schema["task"]), `"trigger"`)
+				require.NotContains(t, structured.Schema, "task")
 				require.Contains(t, string(structured.Schema["playground"]), `"create"`)
 				agentList := editionDispatch(t, auto, "fibe_schema", map[string]any{"resource": "agent", "operation": "list"})
 				structured.Schema = nil
@@ -340,6 +340,18 @@ func testCommunityRefusals(t *testing.T, s *Server) {
 		{"fibe_resource_delete", map[string]any{"resource": "memory", "id": 1}, "memory delete"},
 		{"fibe_resource_mutate", map[string]any{"resource": "webhook", "operation": "create", "payload": map[string]any{}}, "webhook create"},
 		{"fibe_resource_mutate", triggerTask, "task trigger"},
+		{"fibe_resource_list", map[string]any{"resource": "tasks"}, "task list"},
+		{"fibe_resource_get", map[string]any{"resource": "task", "id_or_name": "demo"}, "task get"},
+		{"fibe_resource_delete", map[string]any{"resource": "tasks", "id_or_name": "demo", "confirm": true}, "task delete"},
+		{"fibe_logs_follow", map[string]any{"target": "tasks", "id_or_name": "demo"}, "task logs follow"},
+		{"fibe_help", map[string]any{"path": "tasks"}, "tasks"},
+		{"fibe_run", map[string]any{"args": []any{"tasks", "get", "demo"}}, "tasks get"},
+		{"fibe_launch", map[string]any{"compose_yaml": "services: {}", "job_mode": false}, "job_mode"},
+		{"fibe_launch", map[string]any{"compose_yaml": "services: {}", "env_pack_attachments": []any{}}, "env_pack_attachments"},
+		{"fibe_resource_mutate", map[string]any{"resource": "spec", "operation": "create", "payload": map[string]any{"schedule_config": map[string]any{}}}, "schedule_config"},
+		{"fibe_resource_mutate", map[string]any{"resource": "repository", "operation": "create", "payload": map[string]any{"provider": "gitea"}}, "provider"},
+		{"fibe_schema", map[string]any{"resource": "compose", "operation": "validate", "payload": map[string]any{"target_type": "spec"}}, "target_type"},
+		{"fibe_monitor_list", map[string]any{"type": "message, artefact"}, "type"},
 		{"fibe_call", step("fibe_resource_mutate", triggerTask), "task trigger"},
 		{"fibe_schema", map[string]any{"resource": "task", "operation": "trigger"}, "task trigger"},
 		{"fibe_help", map[string]any{"path": "tasks trigger"}, "tasks trigger"},
@@ -351,7 +363,7 @@ func testCommunityRefusals(t *testing.T, s *Server) {
 	} {
 		_, err := s.dispatcher.dispatch(context.Background(), refusal.tool, refusal.args)
 		want := refusal.op + " is not available: this server runs the Community edition."
-		require.EqualError(t, err, want)
+		require.EqualError(t, err, want, "%s %#v", refusal.tool, refusal.args)
 		result := toolResultFromError(refusal.tool, err)
 		require.True(t, result.IsError)
 		require.Equal(t, want, result.Content[0].(mcp.TextContent).Text)
@@ -632,4 +644,80 @@ func editionExpectedOmissions(t *testing.T) struct {
 	}
 	require.NoError(t, json.Unmarshal(data, &want))
 	return want
+}
+
+func TestCommunityFiltersSharedSchemasAndCLIHelp(t *testing.T) {
+	api := newEditionTestAPI(t, 200, fixtureManifest(t, "community"), false)
+	s := newEditionTestServer(t, api.server.URL, "auto", "full")
+	manifest := s.sessionManifest(context.Background())
+
+	for _, tc := range []struct {
+		tool    string
+		removed []string
+	}{
+		{"fibe_launch", []string{"job_mode", "env_pack_attachments"}},
+		{"fibe_greenfield_create", []string{"gitea", "Gitea"}},
+		{"fibe_logs_follow", []string{`"task"`}},
+	} {
+		schema := schemaForTool(s, tc.tool)
+		before, err := json.Marshal(schema)
+		require.NoError(t, err)
+		filtered, err := json.Marshal(manifest.filterToolSchema(tc.tool, schema))
+		require.NoError(t, err)
+		after, err := json.Marshal(schema)
+		require.NoError(t, err)
+		require.Equal(t, before, after, tc.tool)
+		for _, field := range tc.removed {
+			require.Contains(t, string(before), field, tc.tool)
+			require.NotContains(t, string(filtered), field, tc.tool)
+		}
+	}
+
+	launch := &cobra.Command{
+		Use: "launch",
+		Long: `Launch a Playground.
+
+--job-mode creates a Task.
+
+JSON SCHEMA PAYLOAD:
+{
+  "env_pack_attachments": [
+    {"reference": "example"}
+  ],
+  "job_mode": "bool",
+  "name": "string"
+}`,
+		Run: func(*cobra.Command, []string) { t.Error("unavailable command was invoked") },
+	}
+	launch.Flags().Bool("job-mode", false, "Create a Task")
+	launch.Flags().String("env-pack-attachments", "", "Select ENV packs")
+	launch.Flags().String("name", "", "Playground name")
+	s.cfg.CobraRoot.AddCommand(launch)
+
+	help := editionDispatch(t, s, "fibe_help", map[string]any{"path": "launch"})
+	for _, field := range []string{"--job-mode", "--env-pack-attachments", "job_mode", "env_pack_attachments", "reference"} {
+		require.NotContains(t, help, field)
+	}
+	require.Contains(t, help, "--name")
+	_, err := s.dispatcher.dispatch(context.Background(), "fibe_run", map[string]any{"args": []any{"launch", "--job-mode"}})
+	require.ErrorContains(t, err, "job-mode is not available")
+
+	wait := &cobra.Command{Use: "wait <resource> <id-or-name>", Run: func(*cobra.Command, []string) { t.Error("unavailable command was invoked") }}
+	s.cfg.CobraRoot.AddCommand(wait)
+	_, err = s.dispatcher.dispatch(context.Background(), "fibe_run", map[string]any{"args": []any{"wait", "task", "demo"}})
+	require.ErrorContains(t, err, "wait task is not available")
+
+	require.Zero(t, api.requests.Load())
+}
+
+func TestMCPLaunchOmitsUnusedParametersAndModeLabels(t *testing.T) {
+	s := New(DefaultConfig())
+	require.NoError(t, s.RegisterAll())
+	schema := schemaForTool(s, "fibe_launch")
+	for _, field := range []string{"wait", "wait_timeout_seconds", "diagnose_on_failure", "response_mode"} {
+		require.NotContains(t, schema["properties"], field)
+	}
+	for _, tool := range s.AllTools() {
+		require.NotContains(t, tool.Description, "[MODE:", tool.Name)
+	}
 }

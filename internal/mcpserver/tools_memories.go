@@ -17,7 +17,7 @@ import (
 func (s *Server) registerMemoryTools() {
 	s.addTool(&toolImpl{
 		name: "fibe_memorize", routes: "MemoryService.Memorize",
-		description: "[MODE:SIDEEFFECTS] Create or update an Agent memory grounded in one local source conversation.",
+		description: "Create or update an Agent memory grounded in one local source conversation.",
 		tier:        tierBase,
 		annotations: toolAnnotations{Destructive: false, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
@@ -43,7 +43,7 @@ func (s *Server) registerMemoryTools() {
 			return c.Memories.Memorize(ctx, payload)
 		},
 	}, mcp.NewTool("fibe_memorize",
-		mcp.WithDescription(`[MODE:SIDEEFFECTS] Create or update an Agent memory grounded in one local source conversation.
+		mcp.WithDescription(`Create or update an Agent memory grounded in one local source conversation.
 
 Use after fibe_local_conversations_get. Pass conversation_id plus memory content, tags, confidence, and grounding proof. The SDK verifies the local conversation exists, attaches the latest conversation snapshot, and the Fibe server upserts that conversation archive before storing the memory. Use fibe_schema(resource:"memory", operation:"memorize") for the exact payload shape. Search, get, and delete memories through fibe_resource_list, fibe_resource_get, and fibe_resource_delete with resource:"memory".`),
 		withRawInputSchema(memoryMemorizeSchema()),

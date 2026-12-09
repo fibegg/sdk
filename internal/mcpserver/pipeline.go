@@ -23,7 +23,7 @@ import (
 // fibe_pipeline_result.
 func (s *Server) registerPipelineTools() {
 	s.addTool(&toolImpl{
-		name: "fibe_pipeline", routes: "-", description: "[MODE:SIDEEFFECTS] Execute multiple Fibe tool calls in one round trip and pass results between them with JSONPath bindings.", tier: tierMeta,
+		name: "fibe_pipeline", routes: "-", description: "Execute multiple Fibe tool calls in one round trip and pass results between them with JSONPath bindings.", tier: tierMeta,
 		annotations: toolAnnotations{},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			return s.runPipeline(ctx, args)
@@ -80,7 +80,7 @@ Args may contain JSONPath references starting with "$.", resolved against the ma
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_pipeline_result", routes: "-", description: "[MODE:DIALOG] Look up a cached result from an earlier fibe_pipeline execution.", tier: tierMeta,
+		name: "fibe_pipeline_result", routes: "-", description: "Look up a cached result from an earlier fibe_pipeline execution.", tier: tierMeta,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			pid := argString(args, "pipeline_id")

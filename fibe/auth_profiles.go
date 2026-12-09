@@ -8,10 +8,11 @@ import (
 	"sort"
 )
 
-const (
-	DefaultProfileName   = "default"
-	DefaultProfileDomain = "fibe.gg"
-)
+const DefaultProfileName = "default"
+
+// DefaultProfileDomain is empty because a deployment domain is required.
+// Deprecated: Configure a domain explicitly or use a saved profile.
+const DefaultProfileDomain = ""
 
 type AuthProfile struct {
 	Domain string `json:"domain"`

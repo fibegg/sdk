@@ -28,7 +28,7 @@ func TestLinkUsesConfiguredDirectoryForLinkAndCurrentState(t *testing.T) {
 		t.Fatal(err)
 	}
 	for range 2 {
-		result, err := Link("77", "")
+		result, err := Link("77", "", "")
 		if err != nil {
 			t.Fatalf("link without an explicit directory: %v", err)
 		}
@@ -48,7 +48,7 @@ func TestLinkUsesConfiguredDirectoryForLinkAndCurrentState(t *testing.T) {
 		}
 	}
 	explicit := filepath.Join(t.TempDir(), "explicit")
-	result, err := Link("77", explicit)
+	result, err := Link("77", explicit, "")
 	if err != nil || result.LinkDir != explicit {
 		t.Fatalf("explicit directory must win: result=%#v err=%v", result, err)
 	}
@@ -88,7 +88,7 @@ func TestLinkCreatesSymlinksAndStateFile(t *testing.T) {
 	}
 
 	linkDir := filepath.Join(t.TempDir(), "playground")
-	result, err := Link("tower-defence", linkDir)
+	result, err := Link("tower-defence", linkDir, "")
 	if err != nil {
 		t.Fatalf("Link: %v", err)
 	}
@@ -200,7 +200,10 @@ func TestScanViewsAndIDResolution(t *testing.T) {
 	if len(names) != 1 || names[0].ID != "42" || names[0].Name != "mcp-test-dev--42" || names[0].Path != pgDir {
 		t.Fatalf("unexpected names: %#v", names)
 	}
-	urls := URLs(pg, "example.test")
+	urls, err := URLs(pg, "example.test")
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(urls) != 1 || urls[0].Service != "api" || urls[0].URL != "https://api.example.test" {
 		t.Fatalf("unexpected urls: %#v", urls)
 	}
@@ -270,7 +273,7 @@ func TestWatchedServiceDoesNotHideOrBlockPlayground(t *testing.T) {
 					t.Errorf("selector must include Joan with its watched setup service: %#v", names)
 				}
 				linkDir := filepath.Join(t.TempDir(), "playground")
-				if _, err := Link("549", linkDir); err != nil {
+				if _, err := Link("549", linkDir, ""); err != nil {
 					t.Fatalf("link mixed-service playground: %v", err)
 				}
 				state, err := LoadCurrentState(linkDir)
@@ -400,7 +403,7 @@ services:
 	}
 	for _, job := range []*Playground{mapJob, arrayJob, metadataJob} {
 		linkDir := filepath.Join(t.TempDir(), "playground")
-		if _, err := LinkPlayground(job, linkDir); err == nil || !strings.Contains(err.Error(), "cannot link job-mode playground") {
+		if _, err := LinkPlayground(job, linkDir, ""); err == nil || !strings.Contains(err.Error(), "cannot link job-mode playground") {
 			t.Fatalf("link task %s: got %v, want job-mode rejection", job.DirName, err)
 		}
 		if _, err := os.Lstat(linkDir); !os.IsNotExist(err) {
@@ -573,7 +576,7 @@ func TestLinkAdoptsLegacyDirectoryAndReplacesContents(t *testing.T) {
 		},
 	}
 
-	result, err := LinkPlayground(pg, linkDir)
+	result, err := LinkPlayground(pg, linkDir, "")
 	if err != nil {
 		t.Fatalf("LinkPlayground: %v", err)
 	}
@@ -630,7 +633,7 @@ func TestLinkStaticPlaygroundReplacesLegacyContentsAndWritesState(t *testing.T) 
 		},
 	}
 
-	result, err := LinkPlayground(pg, linkDir)
+	result, err := LinkPlayground(pg, linkDir, "https://apps.example.com")
 	if err != nil {
 		t.Fatalf("LinkPlayground: %v", err)
 	}
@@ -669,7 +672,7 @@ func TestLinkRejectsUnownedDirectoryWithoutChangingIt(t *testing.T) {
 	}
 
 	pg := &Playground{DirName: "pg", Spec: "pg", Services: map[string]*Service{}}
-	_, err := LinkPlayground(pg, linkDir)
+	_, err := LinkPlayground(pg, linkDir, "")
 	if err == nil || !strings.Contains(err.Error(), "non-empty unowned directory") {
 		t.Fatalf("error=%v want unowned directory rejection", err)
 	}
@@ -693,7 +696,7 @@ func TestLinkRejectsUnsafeComponents(t *testing.T) {
 			pg := &Playground{DirName: "pg", Services: map[string]*Service{
 				"app": {Name: "app", HostMount: t.TempDir(), Repository: field.repository, Branch: field.branch},
 			}}
-			if _, err := LinkPlayground(pg, linkDir); err == nil {
+			if _, err := LinkPlayground(pg, linkDir, ""); err == nil {
 				t.Fatal("LinkPlayground succeeded, want component error")
 			}
 			if _, err := os.Lstat(linkDir); !os.IsNotExist(err) {
@@ -705,12 +708,12 @@ func TestLinkRejectsUnsafeComponents(t *testing.T) {
 
 func TestLinkRejectsDangerousDirectories(t *testing.T) {
 	pg := &Playground{DirName: "pg", Services: map[string]*Service{}}
-	if _, err := LinkPlayground(pg, string(filepath.Separator)); err == nil {
+	if _, err := LinkPlayground(pg, string(filepath.Separator), ""); err == nil {
 		t.Fatal("filesystem root accepted")
 	}
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	if _, err := LinkPlayground(pg, home); err == nil {
+	if _, err := LinkPlayground(pg, home, ""); err == nil {
 		t.Fatal("home directory accepted")
 	}
 	// The working directory itself is allowed now; an unowned one is still
@@ -719,7 +722,7 @@ func TestLinkRejectsDangerousDirectories(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := LinkPlayground(pg, cwd); err == nil || !strings.Contains(err.Error(), "non-empty unowned directory") {
+	if _, err := LinkPlayground(pg, cwd, ""); err == nil || !strings.Contains(err.Error(), "non-empty unowned directory") {
 		t.Fatalf("unowned current directory: err=%v", err)
 	}
 }
@@ -733,7 +736,7 @@ func TestRelinkFromInsideKeepsDirectoryAndUserFiles(t *testing.T) {
 	first := &Playground{DirName: "first--1", Spec: "first", Services: map[string]*Service{
 		"api": {Name: "api", HostMount: t.TempDir(), Repository: "first-api", Branch: "main"},
 	}}
-	if _, err := LinkPlayground(first, linkDir); err != nil {
+	if _, err := LinkPlayground(first, linkDir, ""); err != nil {
 		t.Fatalf("first link: %v", err)
 	}
 	before, err := os.Stat(linkDir)
@@ -751,7 +754,7 @@ func TestRelinkFromInsideKeepsDirectoryAndUserFiles(t *testing.T) {
 	second := &Playground{DirName: "second--2", Spec: "second", Services: map[string]*Service{
 		"api": {Name: "api", HostMount: secondMount, Repository: "second-api", Branch: "main"},
 	}}
-	if _, err := LinkPlayground(second, linkDir); err != nil {
+	if _, err := LinkPlayground(second, linkDir, ""); err != nil {
 		t.Fatalf("relink from inside: %v", err)
 	}
 
@@ -796,7 +799,7 @@ func TestRelinkRefusesToReplaceRealEntryWithLink(t *testing.T) {
 	pg := &Playground{DirName: "pg--1", Spec: "pg", Services: map[string]*Service{
 		"api": {Name: "api", HostMount: t.TempDir(), Repository: "api", Branch: "main"},
 	}}
-	if _, err := LinkPlayground(&Playground{DirName: "empty--1", Spec: "empty", Services: map[string]*Service{}}, linkDir); err != nil {
+	if _, err := LinkPlayground(&Playground{DirName: "empty--1", Spec: "empty", Services: map[string]*Service{}}, linkDir, ""); err != nil {
 		t.Fatal(err)
 	}
 	work := filepath.Join(linkDir, "api")
@@ -807,7 +810,7 @@ func TestRelinkRefusesToReplaceRealEntryWithLink(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := LinkPlayground(pg, linkDir); err == nil || !strings.Contains(err.Error(), "not a link") {
+	if _, err := LinkPlayground(pg, linkDir, ""); err == nil || !strings.Contains(err.Error(), "not a link") {
 		t.Fatalf("err=%v want refusal to replace a real directory", err)
 	}
 	if data, err := os.ReadFile(filepath.Join(work, "draft.txt")); err != nil || string(data) != "draft" {
@@ -826,7 +829,7 @@ func TestLinkRejectsSymlinkedAncestor(t *testing.T) {
 		t.Fatal(err)
 	}
 	pg := &Playground{DirName: "pg", Services: map[string]*Service{}}
-	if _, err := LinkPlayground(pg, filepath.Join(alias, "playground")); err == nil {
+	if _, err := LinkPlayground(pg, filepath.Join(alias, "playground"), ""); err == nil {
 		t.Fatal("symlinked ancestor accepted")
 	}
 }
@@ -853,7 +856,7 @@ func TestLinkRejectsJobModeWithoutClearingTarget(t *testing.T) {
 		},
 	}
 
-	_, err := LinkPlayground(pg, linkDir)
+	_, err := LinkPlayground(pg, linkDir, "")
 	if err == nil {
 		t.Fatal("LinkPlayground succeeded, want error")
 	}
@@ -872,11 +875,41 @@ func TestLinkFailsWhenTargetIsNotDirectory(t *testing.T) {
 	}
 
 	pg := &Playground{DirName: "pg", Spec: "pg", Services: map[string]*Service{}}
-	_, err := LinkPlayground(pg, linkDir)
+	_, err := LinkPlayground(pg, linkDir, "")
 	if err == nil {
 		t.Fatal("LinkPlayground succeeded, want error")
 	}
 	if !strings.Contains(err.Error(), "must be a directory") {
 		t.Fatalf("error=%q want directory error", err.Error())
+	}
+}
+
+func TestLocalPlaygroundURLsRequireConfiguredDomain(t *testing.T) {
+	t.Setenv("HOST_ROOT_DOMAIN", "")
+	t.Setenv("HOST_URL_SCHEME", "https")
+	pg := &Playground{
+		DirName:  "demo--1",
+		Services: map[string]*Service{"web": {Traefik: true, Subdomain: "demo"}},
+	}
+	linkDir := filepath.Join(t.TempDir(), "playground")
+	if _, err := LinkPlayground(pg, linkDir, ""); err == nil || !strings.Contains(err.Error(), "Set HOST_ROOT_DOMAIN, pass --domain, set FIBE_DOMAIN") {
+		t.Fatalf("link error = %v, want domain configuration guidance", err)
+	}
+	if _, err := os.Stat(linkDir); !os.IsNotExist(err) {
+		t.Fatalf("failed link changed destination: %v", err)
+	}
+	if _, err := LinkPlayground(pg, linkDir, "http://app.example.com:3000"); err != nil {
+		t.Fatal(err)
+	}
+	state, err := LoadCurrentState(linkDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(state.URLs) != 1 || state.URLs[0].URL != "https://demo.app.example.com" {
+		t.Fatalf("URLs = %#v, want domain from configured API hostname", state.URLs)
+	}
+	t.Setenv("HOST_ROOT_DOMAIN", "apps.example.com")
+	if got := RootDomain("https://fibe.example.com"); got != "apps.example.com" {
+		t.Fatalf("domain = %q, want Host root domain", got)
 	}
 }

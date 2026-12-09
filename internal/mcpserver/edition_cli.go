@@ -2,7 +2,6 @@ package mcpserver
 
 import (
 	"bytes"
-	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -12,7 +11,7 @@ var cliResources = map[string]string{
 	"agents": "agent", "agents pokes": "agent_poke", "api-keys": "api_key",
 	"audit-logs": "audit_log", "env-packs": "env_pack", "hosts": "host", "job-env": "job_env",
 	"playgrounds": "playground", "repositories": "repository", "secrets": "secret",
-	"specs": "spec", "tasks": "task", "templates": "template", "templates versions": "template_version",
+	"specs": "spec", "templates": "template", "templates versions": "template_version",
 	"webhooks": "webhook",
 }
 
@@ -100,8 +99,6 @@ var cliRoutes = map[string]operationRoutes{
 	"specs update-mounted-file":            "SpecService.UpdateMountedFileByIdentifier",
 	"specs validate-compose":               "SpecService.ValidateComposeWithParams",
 	"status":                               "StatusService.Get",
-	"tasks logs":                           "PlaygroundService.LogsByIdentifier",
-	"tasks status":                         "PlaygroundService.StatusByIdentifier",
 	"team git-installations connect":       "Client.ConnectTeamGitInstallation",
 	"team git-installations list":          "Client.TeamGitInstallations",
 	"team git-installations remove":        "Client.RemoveTeamGitInstallation",
@@ -127,6 +124,9 @@ var cliRoutes = map[string]operationRoutes{
 }
 
 func commandRoutes(path string) operationRoutes {
+	if operation, ok := strings.CutPrefix(path, "tasks "); ok {
+		return operationRoutes("TaskService." + operation)
+	}
 	if routes, ok := cliRoutes[path]; ok {
 		return routes
 	}
@@ -141,7 +141,10 @@ func cliPath(cmd *cobra.Command) string {
 }
 
 func (m *routeManifest) offersCommand(cmd *cobra.Command) bool {
-	if m == nil || (cmd.Runnable() && m.offers(commandRoutes(cliPath(cmd)))) {
+	if m == nil {
+		return true
+	}
+	if cmd.Runnable() && m.offers(commandRoutes(cliPath(cmd))) {
 		return true
 	}
 	for _, child := range cmd.Commands() {
@@ -187,7 +190,7 @@ func (s *Server) checkRunEdition(manifest *routeManifest, args map[string]any) e
 		}
 	case "monitor logs":
 		routes = followPlaygroundLogs
-		if cliFlagValue(tokens, "--target") == "task" {
+		if target := strings.ToLower(strings.TrimSpace(cliFlagValue(tokens, "--target"))); target == "task" || target == "tasks" {
 			routes = followTaskLogs
 		}
 	case "wait":
@@ -197,7 +200,7 @@ func (s *Server) checkRunEdition(manifest *routeManifest, args map[string]any) e
 		case "playground", "pg":
 			path, routes = "wait playground", "PlaygroundService.RuntimeStatusByIdentifier+PlaygroundService.GetByIdentifier"
 		case "task":
-			path, routes = "wait task", "PlaygroundService.StatusByIdentifier"
+			path, routes = "wait task", "TaskService.StatusByIdentifier"
 		}
 	case "env-packs attachments get", "env-packs attachments set", "env-packs attachments renew",
 		"env-packs attachments reorder", "env-packs attachments detach", "env-packs attachments retarget":
@@ -208,7 +211,10 @@ func (s *Server) checkRunEdition(manifest *routeManifest, args map[string]any) e
 	if !manifest.offersCommand(command) {
 		return unavailable(path)
 	}
-	return manifest.require(path, routes)
+	if err := manifest.require(path, routes); err != nil {
+		return err
+	}
+	return checkCommunityCLIFields(path, tokens)
 }
 
 func (s *Server) renderCLIHelp(cmd *cobra.Command, manifest *routeManifest) string {
@@ -230,7 +236,17 @@ func (s *Server) renderCLIHelp(cmd *cobra.Command, manifest *routeManifest) stri
 	}
 	var lines []string
 	inCommands := false
+	inHelp := true
 	for _, line := range strings.Split(buf.String(), "\n") {
+		if line == "Flags:" || line == "Global Flags:" {
+			inHelp = false
+		}
+		if !inHelp {
+			if flag := cliFlagName(line); communityCLIFlagHidden(cliPath(cmd), flag) {
+				continue
+			}
+			line = communityCLIText(line)
+		}
 		if line == "Available Commands:" {
 			inCommands = true
 		} else if inCommands && !strings.HasPrefix(line, "  ") {
@@ -244,7 +260,11 @@ func (s *Server) renderCLIHelp(cmd *cobra.Command, manifest *routeManifest) stri
 		}
 		lines = append(lines, line)
 	}
-	return strings.Replace(strings.Join(lines, "\n"), cmd.Long, cliHelpLong(cmd, manifest), 1)
+	help := strings.Join(lines, "\n")
+	if long := strings.TrimSpace(cmd.Long); long != "" {
+		return strings.Replace(help, long, strings.TrimSpace(cliHelpLong(cmd, manifest)), 1)
+	}
+	return communityCLIText(help)
 }
 
 func cliFlagValue(tokens []string, flag string) string {
@@ -264,23 +284,124 @@ func cliHelpLong(cmd *cobra.Command, manifest *routeManifest) string {
 	if manifest == nil {
 		return help
 	}
-
-	var taskTriggerHelpPrefix string
-	switch {
-	case cmd == cmd.Root():
+	if cmd == cmd.Root() {
 		const fullSurface = "It provides complete access to all Fibe resources: playgrounds, tasks, agents,\nspecs, repositories, hosts (servers), secrets, templates,\nwebhooks, and more."
 		help = strings.Replace(help, fullSurface, "Use the available commands to explore this server’s resources.", 1)
-		taskTriggerHelpPrefix = "fibe tasks trigger "
-	case cliPath(cmd) == "tasks":
-		taskTriggerHelpPrefix = "trigger "
 	}
-	if taskTriggerHelpPrefix == "" || manifest.offers(taskTriggerOperation) {
-		return help
+	help = strings.ReplaceAll(help, "--repository, --job-mode, and Playground creation toggles", "--repository and Playground creation toggles")
+	path := cliPath(cmd)
+	switch path {
+	case "monitor logs":
+		help = strings.ReplaceAll(help, "to stream one Compose service. Use --target task for Enterprise job-mode Tasks.", "to stream one Compose service.")
+	case "wait":
+		help = strings.ReplaceAll(help, "a Playground, Task, or Repository", "a Playground")
+	case "monitor list", "monitor follow":
+		help = strings.ReplaceAll(help, "message, activity,\n                    mutter (Enterprise), artefact (Enterprise).", "message, activity.")
 	}
-	lines := strings.Split(help, "\n")
-	return strings.Join(slices.DeleteFunc(lines, func(line string) bool {
-		return strings.HasPrefix(strings.TrimSpace(line), taskTriggerHelpPrefix)
-	}), "\n")
+
+	var lines []string
+	skipBelow := -1
+	for _, line := range strings.Split(help, "\n") {
+		trimmed := strings.TrimSpace(line)
+		indent := len(line) - len(strings.TrimLeft(line, " "))
+		if skipBelow >= 0 {
+			if indent > skipBelow {
+				continue
+			}
+			endOfField := indent == skipBelow && (strings.HasPrefix(trimmed, "]") || strings.HasPrefix(trimmed, "}"))
+			skipBelow = -1
+			if endOfField {
+				continue
+			}
+		}
+		if key, ok := strings.CutPrefix(trimmed, `"`); ok {
+			field, rest, _ := strings.Cut(key, `":`)
+			if rest != "" && communityFieldHidden(path, field) {
+				if value := strings.TrimSpace(rest); value == "{" || value == "[" {
+					skipBelow = indent
+				}
+				continue
+			}
+		}
+		if communityCLIFlagHidden(path, cliFlagName(line)) || communityCLIHelpLineHidden(path, trimmed) {
+			continue
+		}
+		lines = append(lines, communityCLIText(line))
+	}
+	return strings.Join(lines, "\n")
+}
+
+func cliFlagName(line string) string {
+	for _, token := range strings.Fields(line) {
+		if strings.HasPrefix(token, "--") {
+			name, _, _ := strings.Cut(strings.TrimPrefix(token, "--"), "=")
+			return strings.TrimRight(name, ",.")
+		}
+	}
+	return ""
+}
+
+func communityCLIFlagHidden(path, name string) bool {
+	if name == "" {
+		return false
+	}
+	if communityFieldHidden(path, strings.ReplaceAll(name, "-", "_")) {
+		return true
+	}
+	return strings.HasPrefix(path, "specs ") &&
+		(strings.HasPrefix(name, "schedule-") || strings.HasPrefix(name, "trigger-"))
+}
+
+func communityCLIHelpLineHidden(path, line string) bool {
+	if strings.Contains(line, "fibe tasks ") || strings.HasPrefix(line, "- Tasks are ") || strings.Contains(line, "Gitea repositories (--provider gitea)") {
+		return true
+	}
+	switch path {
+	case "wait":
+		return strings.HasPrefix(line, "task ") || strings.HasPrefix(line, "repository ") || strings.HasPrefix(line, "fibe wait task ")
+	case "monitor logs":
+		return cliFlagValue(strings.Fields(line), "--target") == "task"
+	case "monitor":
+		return strings.HasPrefix(line, "mutter ") || strings.HasPrefix(line, "artefact ")
+	case "specs create", "specs update":
+		return strings.Contains(line, "--job-mode") || strings.Contains(line, "Schedule and CI trigger")
+	case "repositories", "repositories create":
+		return strings.HasPrefix(line, "gitea ") || cliFlagValue(strings.Fields(line), "--provider") == "gitea"
+	}
+	return false
+}
+
+var communityCLIText = strings.NewReplacer(
+	" or Task logs", " logs",
+	"Playground or Task.", "Playground.",
+	"playground or task (task is Enterprise-only)", "playground",
+	", gitea (Enterprise)", "",
+	" (or gitea on Enterprise)", "",
+	", or gitea on Enterprise", "",
+	"gitea or github", "github",
+	" (mutter/artefact require Enterprise)", "",
+	" (Enterprise: mutter, artefact)", "",
+).Replace
+
+func checkCommunityCLIFields(path string, tokens []string) error {
+	for _, token := range tokens {
+		if strings.HasPrefix(token, "--") && communityCLIFlagHidden(path, cliFlagName(token)) {
+			return unavailable(cliFlagName(token))
+		}
+	}
+	for _, flag := range []string{"provider", "git-provider", "provision-missing-repositories", "type"} {
+		scope := path
+		switch path {
+		case "monitor list":
+			scope = "fibe_monitor_list"
+		case "monitor follow":
+			scope = "fibe_monitor_follow"
+		}
+		if communityValueHidden(scope, strings.ReplaceAll(flag, "-", "_"), cliFlagValue(tokens, "--"+flag)) {
+			return unavailable(flag)
+		}
+	}
+	return nil
 }
 
 // Cobra.Find leaves flags in its remaining args. Skip known flag values

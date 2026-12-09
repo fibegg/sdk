@@ -12,7 +12,7 @@ import (
 func (s *Server) registerFeedbackMutationTools() {
 	s.addTool(&toolImpl{
 		name: "fibe_feedbacks_list", routes: "GET:/api/agents/{agent}/feedbacks",
-		description: "[MODE:OVERSEER] List feedback entries for the current Agent (identified by FIBE_AGENT_ID).",
+		description: "List feedback entries for the current Agent (identified by FIBE_AGENT_ID).",
 		tier:        tierBrownfield,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
@@ -36,13 +36,13 @@ func (s *Server) registerFeedbackMutationTools() {
 			return c.Feedbacks.ListByAgentIdentifier(ctx, agentIdentifier, &p)
 		},
 	}, mcp.NewTool("fibe_feedbacks_list",
-		mcp.WithDescription("[MODE:OVERSEER] List feedback entries for the current Agent (identified by FIBE_AGENT_ID)."),
+		mcp.WithDescription("List feedback entries for the current Agent (identified by FIBE_AGENT_ID)."),
 		withRawInputSchema(feedbackListSchema()),
 	))
 
 	s.addTool(&toolImpl{
 		name: "fibe_feedbacks_get", routes: "GET:/api/agents/{agent}/feedbacks/{id}",
-		description: "[MODE:OVERSEER] Get one feedback entry for the current Agent (identified by FIBE_AGENT_ID), including user comments on artefacts or mutters.",
+		description: "Get one feedback entry for the current Agent (identified by FIBE_AGENT_ID), including user comments on artefacts or mutters.",
 		tier:        tierBrownfield,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
@@ -57,7 +57,7 @@ func (s *Server) registerFeedbackMutationTools() {
 			return c.Feedbacks.GetByAgentIdentifier(ctx, agentIdentifier, id)
 		},
 	}, mcp.NewTool("fibe_feedbacks_get",
-		mcp.WithDescription("[MODE:OVERSEER] Get one feedback entry for the current Agent (identified by FIBE_AGENT_ID), including user comments on artefacts or mutters."),
+		mcp.WithDescription("Get one feedback entry for the current Agent (identified by FIBE_AGENT_ID), including user comments on artefacts or mutters."),
 		mcp.WithNumber("feedback_id", mcp.Required(), mcp.Description(idDescription("feedback_id"))),
 	))
 }

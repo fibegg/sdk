@@ -57,7 +57,7 @@ func (s *Server) registerTemplateChangeTools() {
 func (s *Server) registerTemplateChangeTool(name string, hidden bool) {
 	schema, _, _, _ := resourceschema.SchemaFor("template", "change")
 	inputSchema, _ := schema.(map[string]any)
-	description := "[MODE:BROWNFIELD] Advanced template change tool: preview or apply template patches or full-body replacements (creating a new template version), switch Specs, Playgrounds, or Tasks to existing template versions, and optionally roll out or trigger a fresh Task run. Requires confirm: true in apply mode unless the MCP server runs with --yolo."
+	description := "Advanced template change tool: preview or apply template patches or full-body replacements (creating a new template version), switch Specs, Playgrounds, or Tasks to existing template versions, and optionally roll out or trigger a fresh Task run. Requires confirm: true in apply mode unless the MCP server runs with --yolo."
 	s.addTool(&toolImpl{
 		name:        name,
 		routes:      templateChangeRoutes,

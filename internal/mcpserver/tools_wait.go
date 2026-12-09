@@ -16,13 +16,13 @@ import (
 // hosts can display live updates.
 func (s *Server) registerWaitTool() {
 	s.addTool(&toolImpl{
-		name: "fibe_playgrounds_wait", routes: "PlaygroundService.RuntimeStatusByIdentifier", description: "[MODE:DIALOG] Block and poll until a Playground reaches a target status and, for running Playgrounds by default, reported services are ready.", tier: tierBrownfield,
+		name: "fibe_playgrounds_wait", routes: "PlaygroundService.RuntimeStatusByIdentifier", description: "Block and poll until a Playground reaches a target status and, for running Playgrounds by default, reported services are ready.", tier: tierBrownfield,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			return s.runWait(ctx, c, args)
 		},
 	}, mcp.NewTool("fibe_playgrounds_wait",
-		mcp.WithDescription("[MODE:DIALOG] Block and poll until a Playground reaches a target status and, for running Playgrounds by default, reported services are ready."),
+		mcp.WithDescription("Block and poll until a Playground reaches a target status and, for running Playgrounds by default, reported services are ready."),
 		mcp.WithString("id_or_name", mcp.Required(), mcp.Description("Playground numeric ID or slug-safe name.")),
 		mcp.WithString("status", mcp.Required(), mcp.Description("Target Playground status, for example running, stopped, or has_changes.")),
 		mcp.WithString("readiness", mcp.Description("Readiness mode: services waits for reported service readiness when status is running; lifecycle waits only for the top-level status. Defaults to services for status=running and lifecycle otherwise.")),

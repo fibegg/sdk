@@ -14,7 +14,7 @@ import (
 func (s *Server) registerArtefactActionTools() {
 	s.addTool(&toolImpl{
 		name: "fibe_artefact_upload", routes: artefactUploadRoutes,
-		description: "[MODE:SIDEEFFECTS] Upload and save a Library artefact (file or inline body) for an Agent or the authenticated account.",
+		description: "Upload and save a Library artefact (file or inline body) for an Agent or the authenticated account.",
 		tier:        tierBase,
 		annotations: toolAnnotations{},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
@@ -88,7 +88,7 @@ func (s *Server) registerArtefactActionTools() {
 			return result, err
 		},
 	}, mcp.NewTool("fibe_artefact_upload",
-		mcp.WithDescription("[MODE:SIDEEFFECTS] Upload and save a Library artefact (file or inline body) for an Agent or the authenticated account."),
+		mcp.WithDescription("Upload and save a Library artefact (file or inline body) for an Agent or the authenticated account."),
 		mcp.WithString("name", mcp.Description("Artefact display name. Also used as the filename fallback.")),
 		mcp.WithString("title", mcp.Description("Alias for name.")),
 		mcp.WithString("agent_id_or_name", mcp.Description("Optional Agent ID or name; defaults to FIBE_AGENT_ID when set, otherwise creates an account-owned artefact.")),

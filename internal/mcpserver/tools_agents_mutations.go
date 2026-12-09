@@ -10,7 +10,7 @@ import (
 func (s *Server) registerAgentMutationTools() {
 	s.addTool(&toolImpl{
 		name: "fibe_agents_duplicate", routes: "AgentService.DuplicateByIdentifier",
-		description: "[MODE:OVERSEER] Duplicate an Agent configuration, including inherited authentication.",
+		description: "Duplicate an Agent configuration, including inherited authentication.",
 		tier:        tierOverseer,
 		annotations: toolAnnotations{Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
@@ -21,7 +21,7 @@ func (s *Server) registerAgentMutationTools() {
 			return c.Agents.DuplicateByIdentifier(ctx, identifier)
 		},
 	}, mcp.NewTool("fibe_agents_duplicate",
-		mcp.WithDescription("[MODE:OVERSEER] Duplicate an Agent configuration, including inherited authentication."),
+		mcp.WithDescription("Duplicate an Agent configuration, including inherited authentication."),
 		withRawInputSchema(agentIdentifierOnlyInputSchema("Agent ID or name.")),
 	))
 }

@@ -14,7 +14,7 @@ import (
 
 func (s *Server) registerLaunchTools() {
 	s.addTool(&toolImpl{
-		name: "fibe_launch", routes: launchRoutes, description: "[MODE:GREENFIELD] Launch from exactly one source: template, template version, Spec, Compose YAML, or GitHub repository config.", tier: tierGreenfield,
+		name: "fibe_launch", routes: launchRoutes, description: "Launch from exactly one source: template, template version, Spec, Compose YAML, or GitHub repository config.", tier: tierGreenfield,
 		annotations: toolAnnotations{Idempotent: false},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			return s.runLaunch(ctx, c, args)
@@ -41,10 +41,6 @@ func (s *Server) registerLaunchTools() {
 		mcp.WithObject("env_overrides", mcp.Description("Runtime environment overrides for the created Playground (not used with spec_id_or_name).")),
 		mcp.WithObject("service_subdomains", mcp.Description("Per-service subdomain overrides (not used with spec_id_or_name).")),
 		mcp.WithObject("services", mcp.Description("Per-service runtime Playground configuration overrides.")),
-		mcp.WithBoolean("wait", mcp.Description("Accepted for compatibility; fibe_launch returns immediately after creation. Call fibe_playgrounds_wait to poll readiness.")),
-		mcp.WithNumber("wait_timeout_seconds", mcp.Description("Accepted for compatibility; unused by fibe_launch. Use fibe_playgrounds_wait to set a readiness timeout.")),
-		mcp.WithBoolean("diagnose_on_failure", mcp.Description("Accepted for compatibility; unused by fibe_launch. Call fibe_playgrounds_debug to inspect failures.")),
-		mcp.WithString("response_mode", mcp.Description("Accepted for compatibility; unused by fibe_launch.")),
 		mcp.WithObject("repository_mappings", mcp.Description("Map repository URL to Repository ID or name (Compose or repository launches only). Optional.")),
 	))
 }

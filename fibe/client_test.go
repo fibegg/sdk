@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -427,5 +428,48 @@ func TestClient_ExplicitOverridesEnv(t *testing.T) {
 
 	if c.BaseURL() != "https://custom.example.com" {
 		t.Errorf("expected https://custom.example.com, got %s", c.BaseURL())
+	}
+}
+
+func TestClientMissingDomainAndSavedProfile(t *testing.T) {
+	t.Setenv("FIBE_DOMAIN", "")
+	t.Setenv("FIBE_API_KEY", "")
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+
+	client := NewClient()
+	if client.BaseURL() != "" {
+		t.Fatalf("base URL = %q, want no default", client.BaseURL())
+	}
+	if _, err := client.Agents.Get(context.Background(), 1); err == nil || !strings.Contains(err.Error(), "no API domain configured") {
+		t.Fatalf("request error = %v, want domain configuration guidance", err)
+	}
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if got := r.Header.Get("Authorization"); got != "Bearer profile-key" {
+			t.Errorf("Authorization = %q, want the saved profile key", got)
+		}
+		_, _ = w.Write([]byte(`{"id":1}`))
+	}))
+	defer srv.Close()
+	profiles := NewAuthProfileStore(DefaultAuthProfilePath())
+	if err := profiles.SetProfile("work", srv.URL); err != nil {
+		t.Fatal(err)
+	}
+	if err := profiles.SetActive("work"); err != nil {
+		t.Fatal(err)
+	}
+	if err := NewCredentialStore(DefaultCredentialPath()).SetProfile("work", &CredentialEntry{Domain: srv.URL, APIKey: "profile-key"}); err != nil {
+		t.Fatal(err)
+	}
+	client = NewClient()
+	if _, err := client.Agents.Get(context.Background(), 1); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("FIBE_DOMAIN", "env.example.com")
+	if got := NewClient().BaseURL(); got != "https://env.example.com" {
+		t.Fatalf("base URL = %q, want environment domain", got)
+	}
+	if got := NewClient(WithDomain("fibe.gg")).BaseURL(); got != "https://fibe.gg" {
+		t.Fatalf("base URL = %q, want explicit domain", got)
 	}
 }

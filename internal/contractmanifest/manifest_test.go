@@ -56,6 +56,12 @@ func TestV03PreservesExistingAPIOutsideApprovedFeatures(t *testing.T) {
 			continue
 		}
 		signature := canonicalDomainDeclaration(declaration.Signature)
+		switch declaration.ID {
+		case "const.DefaultProfileDomain":
+			signature = strings.Replace(signature, `"fibe.gg"`, `""`, 1)
+		case "var.ValidProviders":
+			signature = strings.Replace(signature, ", ProviderCursor}", "}", 1)
+		}
 		if declaration.ID == "type.Host" {
 			var lines []string
 			for _, line := range strings.Split(signature, "\n") {
@@ -139,6 +145,12 @@ func withoutApprovedFeatureFields(declaration Declaration) string {
 		"type.SpecCreateParams", "type.SpecUpdateParams", "type.TaskTriggerParams",
 		"type.LaunchParams", "type.ImportTemplateLaunchParams", "type.GreenfieldCreateParams":
 		allowed["EnvPackAttachments *[]EnvPackAttachmentInput `json:\"env_pack_attachments,omitempty\"`"] = true
+	}
+	switch declaration.ID {
+	case "type.Agent", "type.AgentRuntimeStatus":
+		allowed["ProviderUsage *AgentProviderUsage `json:\"provider_usage,omitempty\"`"] = true
+	case "type.Host", "type.HostCreateParams", "type.HostUpdateParams":
+		allowed["AcmeHttpPassthrough *bool `json:\"acme_http_passthrough,omitempty\"`"] = true
 	}
 	var lines []string
 	for _, line := range strings.Split(declaration.Signature, "\n") {

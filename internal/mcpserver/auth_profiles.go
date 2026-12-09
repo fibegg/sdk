@@ -57,9 +57,6 @@ func listMCPAuthProfiles() ([]mcpAuthProfile, error) {
 		if domain == "" && cred != nil {
 			domain = cred.Domain
 		}
-		if domain == "" {
-			domain = fibe.DefaultProfileDomain
-		}
 		row := mcpAuthProfile{
 			Name:    name,
 			Domain:  normalizeMCPDomain(domain),
@@ -97,9 +94,6 @@ func resolveMCPAuthProfile(profile string) (domain string, apiKey string, apiKey
 	if domain == "" && entry != nil {
 		domain = entry.Domain
 	}
-	if domain == "" && profile == fibe.DefaultProfileName {
-		domain = fibe.DefaultProfileDomain
-	}
 	if entry != nil {
 		apiKey = entry.APIKey
 		apiKeyID = entry.APIKeyID
@@ -110,9 +104,6 @@ func resolveMCPAuthProfile(profile string) (domain string, apiKey string, apiKey
 
 func normalizeMCPDomain(domain string) string {
 	domain = strings.TrimSpace(domain)
-	if domain == "" {
-		return fibe.DefaultProfileDomain
-	}
 	domain = strings.TrimRight(domain, "/")
 	if strings.HasPrefix(domain, "http://") || strings.HasPrefix(domain, "https://") {
 		if u, err := url.Parse(domain); err == nil && u.Host != "" {

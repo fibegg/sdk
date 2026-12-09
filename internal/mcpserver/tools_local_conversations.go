@@ -64,7 +64,7 @@ type localConversationGetMessageResponse struct {
 func (s *Server) registerLocalConversationTools() {
 	s.addTool(&toolImpl{
 		name: "fibe_local_conversations_list", routes: "-",
-		description: "[MODE:DIALOG] List local Codex, Claude Code, and Claude Desktop conversations from this machine.",
+		description: "List local Codex, Claude Code, and Claude Desktop conversations from this machine.",
 		tier:        tierLocal,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
@@ -102,7 +102,7 @@ Use only with conversation fields: provider, uuid, title, project, last_message_
 
 	s.addTool(&toolImpl{
 		name: "fibe_local_conversations_get", routes: "-",
-		description: "[MODE:DIALOG] View one local Codex, Claude Code, or Claude Desktop conversation by UUID or UUID prefix.",
+		description: "View one local Codex, Claude Code, or Claude Desktop conversation by UUID or UUID prefix.",
 		tier:        tierLocal,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
@@ -154,7 +154,7 @@ For single-array views (messages, chat, user-messages), pass only with item fiel
 
 	s.addTool(&toolImpl{
 		name: "fibe_local_conversations_get_message", routes: "-",
-		description: "[MODE:DIALOG] View one full local conversation message by conversation UUID and message ID.",
+		description: "View one full local conversation message by conversation UUID and message ID.",
 		tier:        tierLocal,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {

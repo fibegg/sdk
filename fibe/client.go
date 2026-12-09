@@ -70,24 +70,8 @@ func NewClient(opts ...Option) *Client {
 		o(cfg)
 	}
 
-	if !cfg.disableAutoConfig && cfg.apiKey == "" {
-		if key := os.Getenv("FIBE_API_KEY"); key != "" {
-			cfg.apiKey = key
-		}
-	}
-
-	if !cfg.disableAutoConfig && cfg.domain == defaultDomain {
-		if domain := os.Getenv("FIBE_DOMAIN"); domain != "" {
-			cfg.domain = domain
-		}
-	}
-
-	// Lowest priority: credential store from `fibe auth login`
-	if !cfg.disableAutoConfig && cfg.apiKey == "" {
-		store := NewCredentialStore(DefaultCredentialPath())
-		if entry, err := store.Get(cfg.domain); err == nil && entry != nil {
-			cfg.apiKey = entry.APIKey
-		}
+	if !cfg.disableAutoConfig {
+		loadClientAuthConfig(cfg)
 	}
 
 	if cfg.httpClient == nil {
@@ -108,6 +92,42 @@ func NewClient(opts ...Option) *Client {
 	}
 
 	return newClientFromConfig(cfg)
+}
+
+func loadClientAuthConfig(cfg *clientConfig) {
+	if cfg.apiKey == "" {
+		cfg.apiKey = os.Getenv("FIBE_API_KEY")
+	}
+	if strings.TrimSpace(cfg.domain) == "" {
+		cfg.domain = strings.TrimSpace(os.Getenv("FIBE_DOMAIN"))
+	}
+
+	credentials := NewCredentialStore(DefaultCredentialPath())
+	if cfg.domain == "" {
+		profile := DefaultProfileName
+		profiles, err := NewAuthProfileStore(DefaultAuthProfilePath()).Load()
+		if err == nil {
+			if profiles.ActiveProfile != "" {
+				profile = profiles.ActiveProfile
+			}
+			cfg.domain = profiles.Profiles[profile].Domain
+		}
+		if entry, err := credentials.GetProfile(profile); err == nil && entry != nil {
+			if strings.TrimSpace(cfg.domain) == "" {
+				cfg.domain = entry.Domain
+			}
+			baseURL, baseErr := resolveBaseURL(cfg.domain)
+			credentialURL, credentialErr := resolveBaseURL(entry.Domain)
+			if cfg.apiKey == "" && baseErr == nil && credentialErr == nil && baseURL == credentialURL {
+				cfg.apiKey = entry.APIKey
+			}
+		}
+	}
+	if cfg.apiKey == "" && strings.TrimSpace(cfg.domain) != "" {
+		if entry, err := credentials.Get(cfg.domain); err == nil && entry != nil {
+			cfg.apiKey = entry.APIKey
+		}
+	}
 }
 
 func newClientFromConfig(cfg *clientConfig) *Client {

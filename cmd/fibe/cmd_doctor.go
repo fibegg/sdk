@@ -66,7 +66,7 @@ Output includes:
 			fmt.Printf("Profile: %s\n", resolved.Profile)
 			if apiKey == "" {
 				fmt.Println("API key: not set")
-				fmt.Println("   Run: fibe login --api-key <key>")
+				fmt.Println("   Run: fibe auth login --domain <host>")
 			} else {
 				fmt.Printf("API key: %s (%s)\n", maskKey(apiKey), apiKeySource)
 			}

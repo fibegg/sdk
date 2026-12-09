@@ -425,6 +425,14 @@
       "response_type": "*AgentChatSession, error"
     },
     {
+      "name": "AgentService.RefreshProviderUsage",
+      "http_method": "POST",
+      "path_template": "/api/agents/{identifier}/provider_usage/refresh",
+      "path_expression": "path",
+      "codec": "json",
+      "response_type": "*AgentProviderUsage, error"
+    },
+    {
       "name": "AgentService.RemoveMountedFile",
       "codec": "delegated",
       "response_type": "*Agent, error",

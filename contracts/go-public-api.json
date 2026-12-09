@@ -5,7 +5,7 @@
     {
       "id": "const.DefaultProfileDomain",
       "kind": "const",
-      "signature": "const DefaultProfileDomain = \"fibe.gg\""
+      "signature": "const DefaultProfileDomain = \"\""
     },
     {
       "id": "const.DefaultProfileName",
@@ -761,6 +761,11 @@
       "id": "method.AgentService.PurgeChatByIdentifier",
       "kind": "method",
       "signature": "func (s *AgentService) PurgeChatByIdentifier(ctx context.Context, identifier string) (*AgentChatSession, error)"
+    },
+    {
+      "id": "method.AgentService.RefreshProviderUsage",
+      "kind": "method",
+      "signature": "func (s *AgentService) RefreshProviderUsage(ctx context.Context, identifier string) (*AgentProviderUsage, error)"
     },
     {
       "id": "method.AgentService.RemoveMountedFile",
@@ -2540,7 +2545,7 @@
     {
       "id": "type.Agent",
       "kind": "type",
-      "signature": "type Agent struct {\n\tOwnershipMetadata\n\tID                        int64               `json:\"id\"`\n\tName                      string              `json:\"name\"`\n\tDescription               *string             `json:\"description\"`\n\tProvider                  string              `json:\"provider\"`\n\tStatus                    string              `json:\"status\"`\n\tSyncEnabled               bool                `json:\"sync_enabled\"`\n\tSyscheckEnabled           bool                `json:\"syscheck_enabled\"`\n\tBuildInPublic             bool                `json:\"build_in_public\"`\n\tBuildInPublicPlaygroundID *int64              `json:\"build_in_public_playground_id\"`\n\tProviderAPIKeyMode        bool                `json:\"provider_api_key_mode\"`\n\tMode                      string              `json:\"mode\"`\n\tSettings                  map[string]any      `json:\"settings,omitempty\"`\n\tPrompt                    *string             `json:\"prompt\"`\n\tSystemPrompt              *string             `json:\"system_prompt\"`\n\tSystemPromptMode          string              `json:\"system_prompt_mode\"`\n\tMainMD                    *string             `json:\"main_md\"`\n\tMainMDMode                string              `json:\"main_md_mode\"`\n\tMCPJSON                   *string             `json:\"mcp_json\"`\n\tPostInitScript            *string             `json:\"post_init_script\"`\n\tCustomEnv                 *string             `json:\"custom_env\"`\n\tCLIVersion                *string             `json:\"cli_version\"`\n\tProviderArgs              map[string]any      `json:\"provider_args,omitempty\"`\n\tSkillToggles              map[string]any      `json:\"skill_toggles,omitempty\"`\n\tModelOptions              *string             `json:\"model_options\"`\n\tMemoryLimit               *string             `json:\"memory_limit\"`\n\tCpuLimit                  *string             `json:\"cpu_limit\"`\n\tEffectivePrompt           *string             `json:\"effective_prompt\"`\n\tEffectiveMainMD           *string             `json:\"effective_main_md\"`\n\tEffectiveModelOptions     *string             `json:\"effective_model_options\"`\n\tEffectiveMemoryLimit      *string             `json:\"effective_memory_limit\"`\n\tEffectiveCpuLimit         *string             `json:\"effective_cpu_limit\"`\n\tEffectivePostInitScript   *string             `json:\"effective_post_init_script\"`\n\tEffectiveCLIVersion       *string             `json:\"effective_cli_version\"`\n\tEffectiveProviderArgs     map[string]any      `json:\"effective_provider_args,omitempty\"`\n\tEffectiveSkillToggles     map[string]any      `json:\"effective_skill_toggles,omitempty\"`\n\tAPIKeyID                  *int64              `json:\"api_key_id\"`\n\tCreatedAt                 *time.Time          `json:\"created_at\"`\n\tUpdatedAt                 *time.Time          `json:\"updated_at\"`\n\tAuthenticated             bool                `json:\"authenticated\"`\n\tProviderLabel             string              `json:\"provider_label\"`\n\tMountedFiles              []MountedFileEntry  `json:\"mounted_files,omitempty\"`\n\tRuntimeStatus             *AgentRuntimeStatus `json:\"runtime_status,omitempty\"`\n}"
+      "signature": "type Agent struct {\n\tOwnershipMetadata\n\tID                        int64               `json:\"id\"`\n\tName                      string              `json:\"name\"`\n\tDescription               *string             `json:\"description\"`\n\tProvider                  string              `json:\"provider\"`\n\tStatus                    string              `json:\"status\"`\n\tSyncEnabled               bool                `json:\"sync_enabled\"`\n\tSyscheckEnabled           bool                `json:\"syscheck_enabled\"`\n\tBuildInPublic             bool                `json:\"build_in_public\"`\n\tBuildInPublicPlaygroundID *int64              `json:\"build_in_public_playground_id\"`\n\tProviderAPIKeyMode        bool                `json:\"provider_api_key_mode\"`\n\tMode                      string              `json:\"mode\"`\n\tSettings                  map[string]any      `json:\"settings,omitempty\"`\n\tPrompt                    *string             `json:\"prompt\"`\n\tSystemPrompt              *string             `json:\"system_prompt\"`\n\tSystemPromptMode          string              `json:\"system_prompt_mode\"`\n\tMainMD                    *string             `json:\"main_md\"`\n\tMainMDMode                string              `json:\"main_md_mode\"`\n\tMCPJSON                   *string             `json:\"mcp_json\"`\n\tPostInitScript            *string             `json:\"post_init_script\"`\n\tCustomEnv                 *string             `json:\"custom_env\"`\n\tCLIVersion                *string             `json:\"cli_version\"`\n\tProviderArgs              map[string]any      `json:\"provider_args,omitempty\"`\n\tSkillToggles              map[string]any      `json:\"skill_toggles,omitempty\"`\n\tModelOptions              *string             `json:\"model_options\"`\n\tMemoryLimit               *string             `json:\"memory_limit\"`\n\tCpuLimit                  *string             `json:\"cpu_limit\"`\n\tEffectivePrompt           *string             `json:\"effective_prompt\"`\n\tEffectiveMainMD           *string             `json:\"effective_main_md\"`\n\tEffectiveModelOptions     *string             `json:\"effective_model_options\"`\n\tEffectiveMemoryLimit      *string             `json:\"effective_memory_limit\"`\n\tEffectiveCpuLimit         *string             `json:\"effective_cpu_limit\"`\n\tEffectivePostInitScript   *string             `json:\"effective_post_init_script\"`\n\tEffectiveCLIVersion       *string             `json:\"effective_cli_version\"`\n\tEffectiveProviderArgs     map[string]any      `json:\"effective_provider_args,omitempty\"`\n\tEffectiveSkillToggles     map[string]any      `json:\"effective_skill_toggles,omitempty\"`\n\tAPIKeyID                  *int64              `json:\"api_key_id\"`\n\tCreatedAt                 *time.Time          `json:\"created_at\"`\n\tUpdatedAt                 *time.Time          `json:\"updated_at\"`\n\tAuthenticated             bool                `json:\"authenticated\"`\n\tProviderLabel             string              `json:\"provider_label\"`\n\tMountedFiles              []MountedFileEntry  `json:\"mounted_files,omitempty\"`\n\tProviderUsage             *AgentProviderUsage `json:\"provider_usage,omitempty\"`\n\tRuntimeStatus             *AgentRuntimeStatus `json:\"runtime_status,omitempty\"`\n}"
     },
     {
       "id": "type.AgentAuthenticateParams",
@@ -2628,6 +2633,11 @@
       "signature": "type AgentPokeUpdateParams struct {\n\tSchedule       *string `json:\"schedule,omitempty\"`\n\tPrompt         *string `json:\"prompt,omitempty\"`\n\tConversationID *string `json:\"conversation_id,omitempty\"`\n\tEnabled        *bool   `json:\"enabled,omitempty\"`\n}"
     },
     {
+      "id": "type.AgentProviderUsage",
+      "kind": "type",
+      "signature": "type AgentProviderUsage struct {\n\tSchemaVersion   int                   `json:\"schema_version\"`\n\tKind            string                `json:\"kind\"`\n\tProvider        string                `json:\"provider\"`\n\tSubprovider     *string               `json:\"subprovider\"`\n\tAuthMode        string                `json:\"auth_mode\"`\n\tPlanLabel       *string               `json:\"plan_label\"`\n\tStatus          string                `json:\"status\"`\n\tPrimaryWindowID *string               `json:\"primary_window_id\"`\n\tWindows         []ProviderUsageWindow `json:\"windows\"`\n\tOverageStatus   *string               `json:\"overage_status\"`\n\tUsingOverage    bool                  `json:\"using_overage\"`\n\tBalance         *ProviderUsageBalance `json:\"balance\"`\n\tSessionUsage    *ProviderSessionUsage `json:\"session_usage\"`\n\tQuotaError      *string               `json:\"quota_error\"`\n\tSource          string                `json:\"source\"`\n\tObservedAt      time.Time             `json:\"observed_at\"`\n\tRefreshable     bool                  `json:\"refreshable\"`\n}"
+    },
+    {
       "id": "type.AgentRenameContext",
       "kind": "type",
       "signature": "type AgentRenameContext struct {\n\tConversationClientID string `json:\"conversation_client_id,omitempty\"`\n\tConversationTitle    string `json:\"conversation_title,omitempty\"`\n}"
@@ -2635,7 +2645,7 @@
     {
       "id": "type.AgentRuntimeStatus",
       "kind": "type",
-      "signature": "type AgentRuntimeStatus struct {\n\tID               int64   `json:\"id\"`\n\tStatus           string  `json:\"status\"`\n\tChatURL          *string `json:\"chat_url\"`\n\tSubdomain        string  `json:\"subdomain\"`\n\tComposeProject   string  `json:\"compose_project\"`\n\tRuntimeReachable bool    `json:\"runtime_reachable\"`\n\tAuthenticated    bool    `json:\"authenticated\"`\n\tIsProcessing     bool    `json:\"is_processing\"`\n\tQueueCount       int     `json:\"queue_count\"`\n\tLastError        *string `json:\"last_error,omitempty\"`\n}"
+      "signature": "type AgentRuntimeStatus struct {\n\tID               int64               `json:\"id\"`\n\tStatus           string              `json:\"status\"`\n\tChatURL          *string             `json:\"chat_url\"`\n\tSubdomain        string              `json:\"subdomain\"`\n\tComposeProject   string              `json:\"compose_project\"`\n\tRuntimeReachable bool                `json:\"runtime_reachable\"`\n\tAuthenticated    bool                `json:\"authenticated\"`\n\tIsProcessing     bool                `json:\"is_processing\"`\n\tQueueCount       int                 `json:\"queue_count\"`\n\tLastError        *string             `json:\"last_error,omitempty\"`\n\tProviderUsage    *AgentProviderUsage `json:\"provider_usage,omitempty\"`\n}"
     },
     {
       "id": "type.AgentService",
@@ -2975,12 +2985,12 @@
     {
       "id": "type.Host",
       "kind": "type",
-      "signature": "type Host struct {\n\tOwnershipMetadata\n\tID                   int64     `json:\"id\"`\n\tName                 string    `json:\"name\"`\n\tHost                 string    `json:\"host\"`\n\tPort                 int       `json:\"port\"`\n\tUser                 string    `json:\"user\"`\n\tStatus               string    `json:\"status\"`\n\tDomainsInput         *string   `json:\"domains_input\"`\n\tHttpsEnabled         *bool     `json:\"https_enabled,omitempty\"`\n\tTlsCertificateSource *string   `json:\"tls_certificate_source,omitempty\"`\n\tAcmeEmail            *string   `json:\"acme_email\"`\n\tDockerhubAuthEnabled *bool     `json:\"dockerhub_auth_enabled\"`\n\tBuildPlatform        *string   `json:\"build_platform\"`\n\tRepositoryID         *int64    `json:\"repository_id\"`\n\tChatLaunchable       bool      `json:\"chat_launchable\"`\n\tCreatedAt            time.Time `json:\"created_at\"`\n\tUpdatedAt            time.Time `json:\"updated_at\"`\n}"
+      "signature": "type Host struct {\n\tOwnershipMetadata\n\tID                   int64     `json:\"id\"`\n\tName                 string    `json:\"name\"`\n\tHost                 string    `json:\"host\"`\n\tPort                 int       `json:\"port\"`\n\tUser                 string    `json:\"user\"`\n\tStatus               string    `json:\"status\"`\n\tDomainsInput         *string   `json:\"domains_input\"`\n\tHttpsEnabled         *bool     `json:\"https_enabled,omitempty\"`\n\tTlsCertificateSource *string   `json:\"tls_certificate_source,omitempty\"`\n\tAcmeHttpPassthrough  *bool     `json:\"acme_http_passthrough,omitempty\"`\n\tAcmeEmail            *string   `json:\"acme_email\"`\n\tDockerhubAuthEnabled *bool     `json:\"dockerhub_auth_enabled\"`\n\tBuildPlatform        *string   `json:\"build_platform\"`\n\tRepositoryID         *int64    `json:\"repository_id\"`\n\tChatLaunchable       bool      `json:\"chat_launchable\"`\n\tCreatedAt            time.Time `json:\"created_at\"`\n\tUpdatedAt            time.Time `json:\"updated_at\"`\n}"
     },
     {
       "id": "type.HostCreateParams",
       "kind": "type",
-      "signature": "type HostCreateParams struct {\n\tName                 string            `json:\"name\"`\n\tHost                 string            `json:\"host\"`\n\tPort                 int               `json:\"port\"`\n\tUser                 string            `json:\"user\"`\n\tSSHPrivateKey        string            `json:\"ssh_private_key\"`\n\tDomainsInput         *string           `json:\"domains_input,omitempty\"`\n\tHttpsEnabled         *bool             `json:\"https_enabled,omitempty\"`\n\tTlsCertificateSource *string           `json:\"tls_certificate_source,omitempty\"`\n\tTlsCertificatePEM    *string           `json:\"tls_certificate_pem,omitempty\"`\n\tTlsPrivateKeyPEM     *string           `json:\"tls_private_key_pem,omitempty\"`\n\tAcmeEmail            *string           `json:\"acme_email,omitempty\"`\n\tDockerhubAuthEnabled *bool             `json:\"dockerhub_auth_enabled,omitempty\"`\n\tDockerhubUsername    *string           `json:\"dockerhub_username,omitempty\"`\n\tDockerhubToken       *string           `json:\"dockerhub_token,omitempty\"`\n\tBuildPlatform        *string           `json:\"build_platform,omitempty\"`\n\tRepositoryID         *int64            `json:\"repository_id,omitempty\"`\n\tRepositoryIdentifier string            `json:\"-\"`\n\tStatus               *string           `json:\"status,omitempty\"`\n\tDnsProvider          *string           `json:\"dns_provider,omitempty\"`\n\tDnsCredentials       map[string]string `json:\"dns_credentials,omitempty\"`\n}"
+      "signature": "type HostCreateParams struct {\n\tName                 string            `json:\"name\"`\n\tHost                 string            `json:\"host\"`\n\tPort                 int               `json:\"port\"`\n\tUser                 string            `json:\"user\"`\n\tSSHPrivateKey        string            `json:\"ssh_private_key\"`\n\tDomainsInput         *string           `json:\"domains_input,omitempty\"`\n\tHttpsEnabled         *bool             `json:\"https_enabled,omitempty\"`\n\tTlsCertificateSource *string           `json:\"tls_certificate_source,omitempty\"`\n\tTlsCertificatePEM    *string           `json:\"tls_certificate_pem,omitempty\"`\n\tTlsPrivateKeyPEM     *string           `json:\"tls_private_key_pem,omitempty\"`\n\tAcmeHttpPassthrough  *bool             `json:\"acme_http_passthrough,omitempty\"`\n\tAcmeEmail            *string           `json:\"acme_email,omitempty\"`\n\tDockerhubAuthEnabled *bool             `json:\"dockerhub_auth_enabled,omitempty\"`\n\tDockerhubUsername    *string           `json:\"dockerhub_username,omitempty\"`\n\tDockerhubToken       *string           `json:\"dockerhub_token,omitempty\"`\n\tBuildPlatform        *string           `json:\"build_platform,omitempty\"`\n\tRepositoryID         *int64            `json:\"repository_id,omitempty\"`\n\tRepositoryIdentifier string            `json:\"-\"`\n\tStatus               *string           `json:\"status,omitempty\"`\n\tDnsProvider          *string           `json:\"dns_provider,omitempty\"`\n\tDnsCredentials       map[string]string `json:\"dns_credentials,omitempty\"`\n}"
     },
     {
       "id": "type.HostListParams",
@@ -2995,7 +3005,7 @@
     {
       "id": "type.HostUpdateParams",
       "kind": "type",
-      "signature": "type HostUpdateParams struct {\n\tName                 *string           `json:\"name,omitempty\"`\n\tHost                 *string           `json:\"host,omitempty\"`\n\tPort                 *int              `json:\"port,omitempty\"`\n\tUser                 *string           `json:\"user,omitempty\"`\n\tSSHPrivateKey        *string           `json:\"ssh_private_key,omitempty\"`\n\tDomainsInput         *string           `json:\"domains_input,omitempty\"`\n\tHttpsEnabled         *bool             `json:\"https_enabled,omitempty\"`\n\tTlsCertificateSource *string           `json:\"tls_certificate_source,omitempty\"`\n\tTlsCertificatePEM    *string           `json:\"tls_certificate_pem,omitempty\"`\n\tTlsPrivateKeyPEM     *string           `json:\"tls_private_key_pem,omitempty\"`\n\tAcmeEmail            *string           `json:\"acme_email,omitempty\"`\n\tDockerhubAuthEnabled *bool             `json:\"dockerhub_auth_enabled,omitempty\"`\n\tDockerhubUsername    *string           `json:\"dockerhub_username,omitempty\"`\n\tDockerhubToken       *string           `json:\"dockerhub_token,omitempty\"`\n\tBuildPlatform        *string           `json:\"build_platform,omitempty\"`\n\tRepositoryID         *int64            `json:\"repository_id,omitempty\"`\n\tRepositoryIdentifier string            `json:\"-\"`\n\tStatus               *string           `json:\"status,omitempty\"`\n\tDnsProvider          *string           `json:\"dns_provider,omitempty\"`\n\tDnsCredentials       map[string]string `json:\"dns_credentials,omitempty\"`\n}"
+      "signature": "type HostUpdateParams struct {\n\tName                 *string           `json:\"name,omitempty\"`\n\tHost                 *string           `json:\"host,omitempty\"`\n\tPort                 *int              `json:\"port,omitempty\"`\n\tUser                 *string           `json:\"user,omitempty\"`\n\tSSHPrivateKey        *string           `json:\"ssh_private_key,omitempty\"`\n\tDomainsInput         *string           `json:\"domains_input,omitempty\"`\n\tHttpsEnabled         *bool             `json:\"https_enabled,omitempty\"`\n\tTlsCertificateSource *string           `json:\"tls_certificate_source,omitempty\"`\n\tTlsCertificatePEM    *string           `json:\"tls_certificate_pem,omitempty\"`\n\tTlsPrivateKeyPEM     *string           `json:\"tls_private_key_pem,omitempty\"`\n\tAcmeHttpPassthrough  *bool             `json:\"acme_http_passthrough,omitempty\"`\n\tAcmeEmail            *string           `json:\"acme_email,omitempty\"`\n\tDockerhubAuthEnabled *bool             `json:\"dockerhub_auth_enabled,omitempty\"`\n\tDockerhubUsername    *string           `json:\"dockerhub_username,omitempty\"`\n\tDockerhubToken       *string           `json:\"dockerhub_token,omitempty\"`\n\tBuildPlatform        *string           `json:\"build_platform,omitempty\"`\n\tRepositoryID         *int64            `json:\"repository_id,omitempty\"`\n\tRepositoryIdentifier string            `json:\"-\"`\n\tStatus               *string           `json:\"status,omitempty\"`\n\tDnsProvider          *string           `json:\"dns_provider,omitempty\"`\n\tDnsCredentials       map[string]string `json:\"dns_credentials,omitempty\"`\n}"
     },
     {
       "id": "type.ImportTemplate",
@@ -3145,7 +3155,7 @@
     {
       "id": "type.LaunchResult",
       "kind": "type",
-      "signature": "type LaunchResult struct {\n\tSpecID              int64   `json:\"spec_id,omitempty\"`\n\tPlaygroundID        int64   `json:\"playground_id,omitempty\"`\n\tRepositoriesCreated []int64 `json:\"repositories_created,omitempty\"`\n\n\tID     int64  `json:\"id,omitempty\"`\n\tStatus string `json:\"status,omitempty\"`\n\tName   string `json:\"name,omitempty\"`\n}"
+      "signature": "type LaunchResult struct {\n\tSpecID              int64   `json:\"spec_id,omitempty\"`\n\tPlaygroundID        int64   `json:\"playground_id,omitempty\"`\n\tRepositoriesCreated []int64 `json:\"repositories_created,omitempty\"`\n\n\tID int64 `json:\"id,omitempty\"`\n\n\tStatus string `json:\"status,omitempty\"`\n\tName   string `json:\"name,omitempty\"`\n}"
     },
     {
       "id": "type.LaunchService",
@@ -3451,6 +3461,21 @@
       "id": "type.ProgressFunc",
       "kind": "type",
       "signature": "type ProgressFunc func(context.Context, ProgressEvent)"
+    },
+    {
+      "id": "type.ProviderSessionUsage",
+      "kind": "type",
+      "signature": "type ProviderSessionUsage struct {\n\tInputTokens       int64    `json:\"input_tokens\"`\n\tOutputTokens      int64    `json:\"output_tokens\"`\n\tCachedInputTokens int64    `json:\"cached_input_tokens\"`\n\tTotalCostUSD      *float64 `json:\"total_cost_usd\"`\n}"
+    },
+    {
+      "id": "type.ProviderUsageBalance",
+      "kind": "type",
+      "signature": "type ProviderUsageBalance struct {\n\tCurrency   string     `json:\"currency\"`\n\tRemaining  *float64   `json:\"remaining\"`\n\tLimit      *float64   `json:\"limit\"`\n\tUsed       *float64   `json:\"used\"`\n\tGranted    *float64   `json:\"granted\"`\n\tToppedUp   *float64   `json:\"topped_up\"`\n\tUnlimited  bool       `json:\"unlimited\"`\n\tIsFreeTier bool       `json:\"is_free_tier\"`\n\tResetsAt   *time.Time `json:\"resets_at\"`\n}"
+    },
+    {
+      "id": "type.ProviderUsageWindow",
+      "kind": "type",
+      "signature": "type ProviderUsageWindow struct {\n\tID               string     `json:\"id\"`\n\tLabel            string     `json:\"label\"`\n\tWindowSeconds    int64      `json:\"window_seconds\"`\n\tUsedPercent      float64    `json:\"used_percent\"`\n\tRemainingPercent float64    `json:\"remaining_percent\"`\n\tResetsAt         *time.Time `json:\"resets_at\"`\n\tStatus           string     `json:\"status\"`\n}"
     },
     {
       "id": "type.ProvisionRepositoryInput",
@@ -3855,7 +3880,7 @@
     {
       "id": "var.ValidProviders",
       "kind": "var",
-      "signature": "var ValidProviders = []string{ProviderGemini, ProviderAntigravity, ProviderClaudeCode, ProviderOpenAICodex, ProviderOpenCode, ProviderCursor}"
+      "signature": "var ValidProviders = []string{ProviderGemini, ProviderAntigravity, ProviderClaudeCode, ProviderOpenAICodex, ProviderOpenCode}"
     },
     {
       "id": "var.WebhookKnownEvents",

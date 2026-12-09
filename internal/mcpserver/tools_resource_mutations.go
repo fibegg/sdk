@@ -26,7 +26,7 @@ func (s *Server) registerResourceMutationTools() {
 func (s *Server) registerResourceMutateTool() {
 	s.addTool(&toolImpl{
 		name: "fibe_resource_mutate", routes: "-",
-		description: "[MODE:SIDEEFFECTS] Create, update, or run a supported resource-scoped mutation with a payload validated locally against fibe_schema before any API request. Pass dry_run=true to validate only, and confirm=true for destructive routed operations (playground.action, playground.switch_template in apply mode, and template.change in apply mode) unless the MCP server runs with --yolo.",
+		description: "Create, update, or run a supported resource-scoped mutation with a payload validated locally against fibe_schema before any API request. Pass dry_run=true to validate only, and confirm=true for destructive routed operations (playground.action, playground.switch_template in apply mode, and template.change in apply mode) unless the MCP server runs with --yolo.",
 		tier:        tierBase,
 		annotations: toolAnnotations{},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
@@ -61,7 +61,7 @@ func (s *Server) registerResourceMutateTool() {
 			return dispatchResourceMutation(ctx, c, canonicalResource, canonicalOperation, payload)
 		},
 	}, mcp.NewTool("fibe_resource_mutate",
-		mcp.WithDescription("[MODE:SIDEEFFECTS] Create, update, or run a supported resource-scoped mutation. Call fibe_schema with the target resource and operation for the exact payload schema; this tool validates the payload locally before any API request. Pass dry_run=true to validate only, and confirm=true for destructive routed operations (playground.action, playground.switch_template in apply mode, and template.change in apply mode) unless the MCP server runs with --yolo."),
+		mcp.WithDescription("Create, update, or run a supported resource-scoped mutation. Call fibe_schema with the target resource and operation for the exact payload schema; this tool validates the payload locally before any API request. Pass dry_run=true to validate only, and confirm=true for destructive routed operations (playground.action, playground.switch_template in apply mode, and template.change in apply mode) unless the MCP server runs with --yolo."),
 		withRawInputSchema(resourceschema.MutationToolInputSchema()),
 	))
 }

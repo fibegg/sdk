@@ -13,19 +13,19 @@ Generated from the MCP registry.
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Read the authenticated account's Agent default overrides.
+Read the authenticated account's Agent default overrides.
 
 ## `fibe_agent_defaults_reset`
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Clear all account Agent default overrides so installation admin defaults apply.
+Clear all account Agent default overrides so installation admin defaults apply.
 
 ## `fibe_agent_defaults_update`
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Replace the authenticated account's Agent default overrides using the same agent_defaults JSON shape as the profile UI.
+Replace the authenticated account's Agent default overrides using the same agent_defaults JSON shape as the profile UI.
 
 ### Input Schema
 ```json
@@ -59,7 +59,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:OVERSEER] Read Agent activity, optionally scoped to a conversation.
+Read Agent activity, optionally scoped to a conversation.
 
 ### Input Schema
 ```json
@@ -106,7 +106,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Create or update an Agent conversation.
+Create or update an Agent conversation.
 
 ### Input Schema
 ```json
@@ -158,13 +158,17 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** true | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Delete an Agent conversation.
+Delete an Agent conversation.
 
 ### Input Schema
 ```json
 {
   "additionalProperties": false,
   "properties": {
+    "confirm": {
+      "description": "Set true to confirm deletion unless the MCP server runs with --yolo.",
+      "type": "boolean"
+    },
     "conversation_id": {
       "description": "Specific conversation or thread ID.",
       "type": "string"
@@ -206,7 +210,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** false
 
 ### Description
-[MODE:OVERSEER] Duplicate an Agent configuration, including inherited authentication.
+Duplicate an Agent configuration, including inherited authentication.
 
 ### Input Schema
 ```json
@@ -249,7 +253,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Interrupt a running Agent turn.
+Interrupt a running Agent turn.
 
 ### Input Schema
 ```json
@@ -296,7 +300,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:OVERSEER] Check conversation-scoped Agent live stream state.
+Check conversation-scoped Agent live stream state.
 
 ### Input Schema
 ```json
@@ -343,7 +347,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:OVERSEER] Read Agent messages, optionally scoped to a conversation.
+Read Agent messages, optionally scoped to a conversation.
 
 ### Input Schema
 ```json
@@ -390,7 +394,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:OVERSEER] Check Agent reachability, authentication, queue, and processing state.
+Check Agent reachability, authentication, queue, and processing state.
 
 ### Input Schema
 ```json
@@ -433,7 +437,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:OVERSEER] Send one text message to an Agent chat, optionally uploading local attachments first.
+Send one text message to an Agent chat, optionally uploading local attachments first.
 
 ### Input Schema
 ```json
@@ -511,7 +515,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Start or reconnect an Agent chat on host_id_or_name, or on the Host from FIBE_HOST_ID when omitted.
+Start or reconnect an Agent chat on host_id_or_name, or on the Host from FIBE_HOST_ID when omitted.
 
 ### Input Schema
 ```json
@@ -567,7 +571,7 @@ Generated from the MCP registry.
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Upload and save a Library artefact (file or inline body) for an Agent or the authenticated account.
+Upload and save a Library artefact (file or inline body) for an Agent or the authenticated account.
 
 ### Input Schema
 ```json
@@ -579,6 +583,10 @@ Generated from the MCP registry.
     },
     "body": {
       "description": "Inline body for body-only artefacts.",
+      "type": "string"
+    },
+    "content": {
+      "description": "Alias for body.",
       "type": "string"
     },
     "content_base64": {
@@ -627,11 +635,13 @@ Generated from the MCP registry.
     "skill_enabled": {
       "description": "Enable this artefact skill by default.",
       "type": "boolean"
+    },
+    "title": {
+      "description": "Alias for name.",
+      "type": "string"
     }
   },
-  "required": [
-    "name"
-  ],
+  "required": [],
   "type": "object"
 }
 ```
@@ -640,13 +650,13 @@ Generated from the MCP registry.
 **Tier:** meta | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] List local Fibe auth profiles available to this MCP server without revealing API keys.
+List local Fibe auth profiles available to this MCP server without revealing API keys.
 
 ## `fibe_auth_set`
 **Tier:** other | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Set a session-scoped API key and/or domain override for this MCP session.
+Set a session-scoped API key and/or domain override for this MCP session.
 
 ### Input Schema
 ```json
@@ -685,13 +695,13 @@ Generated from the MCP registry.
 **Tier:** meta | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Show the current MCP session auth target and selected profile, if any.
+Show the current MCP session auth target and selected profile, if any.
 
 ## `fibe_auth_use`
 **Tier:** meta | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Switch this MCP session to a local Fibe auth profile by name, rebuilding the session client immediately.
+Switch this MCP session to a local Fibe auth profile by name, rebuilding the session client immediately.
 
 ### Input Schema
 ```json
@@ -728,7 +738,7 @@ Generated from the MCP registry.
 **Tier:** meta | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Invoke any registered Fibe MCP tool by name, including tools hidden by the current tool tier. Prefer direct tool calls when the concrete tool is advertised.
+Invoke any registered Fibe MCP tool by name, including tools hidden by the current tool tier. Prefer direct tool calls when the concrete tool is advertised.
 
 ### Input Schema
 ```json
@@ -770,13 +780,13 @@ Generated from the MCP registry.
 **Tier:** meta | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Run self-diagnostic checks: verify API key validity, server connectivity, SDK version, and user profile.
+Run self-diagnostic checks: verify API key validity, server connectivity, SDK version, and user profile.
 
 ## `fibe_env_pack_attachments_get`
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Read ordered ENV pack attachments, grant status, and desired/applied provenance for a Playground or job-mode Spec (service Specs carry no ENV packs).
+Read ordered ENV pack attachments, grant status, and desired/applied provenance for a Playground or job-mode Spec (service Specs carry no ENV packs).
 
 ### Input Schema
 ```json
@@ -819,7 +829,7 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:OVERSEER] Get one feedback entry for the current Agent (identified by FIBE_AGENT_ID), including user comments on artefacts or mutters.
+Get one feedback entry for the current Agent (identified by FIBE_AGENT_ID), including user comments on artefacts or mutters.
 
 ### Input Schema
 ```json
@@ -853,7 +863,7 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:OVERSEER] List feedback entries for the current Agent (identified by FIBE_AGENT_ID).
+List feedback entries for the current Agent (identified by FIBE_AGENT_ID).
 
 ### Input Schema
 ```json
@@ -927,7 +937,7 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Search Personal GitHub installations or a selected verified Team installation. Select an installation when the Team has multiple.
+Search Personal GitHub installations or a selected verified Team installation. Select an installation when the Team has multiple.
 
 ### Input Schema
 ```json
@@ -973,7 +983,7 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Request a GitHub credential for the named repository. The server selects the credential.
+Request a GitHub credential for the named repository. The server selects the credential.
 
 ### Input Schema
 ```json
@@ -1006,7 +1016,7 @@ Generated from the MCP registry.
 **Tier:** greenfield | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:GREENFIELD] Create a managed Gitea repository and matching Fibe Repository. For multi-service switches, batch independent creations with fibe_pipeline before seeding source and applying fibe_playgrounds_switch_template.
+Create a managed Gitea repository and matching Fibe Repository. For multi-service switches, batch independent creations with fibe_pipeline before seeding source and applying fibe_playgrounds_switch_template.
 
 ### Input Schema
 ```json
@@ -1061,7 +1071,7 @@ Generated from the MCP registry.
 **Tier:** greenfield | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:GREENFIELD] Create and connect a new GitHub repository and matching Fibe Repository.
+Create and connect a new GitHub repository and matching Fibe Repository.
 
 ### Input Schema
 ```json
@@ -1121,7 +1131,7 @@ Generated from the MCP registry.
 **Tier:** greenfield | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:GREENFIELD] Create one or more Git repositories and Fibe Repositories, an app-owned template version, and a deployed Playground, wait until it is running, and link it locally.
+Create one or more Git repositories and Fibe Repositories, an app-owned template version, and a deployed Playground, wait until it is running, and link it locally.
 
 ### Input Schema
 ```json
@@ -1132,7 +1142,7 @@ Generated from the MCP registry.
       "type": "string"
     },
     "git_provider": {
-      "description": "Destination Git provider: gitea or github. Optional; defaults to gitea here (pass github on Community or Enterprise Teams).",
+      "description": "Destination Git provider: gitea or github. Optional; the installation chooses a provider when omitted.",
       "enum": [
         "gitea",
         "github"
@@ -1224,7 +1234,7 @@ Generated from the MCP registry.
 **Tier:** meta | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Display full CLI help for a Fibe command path, including usage, flags, and examples.
+Display full CLI help for a Fibe command path, including usage, flags, and examples.
 
 ### Input Schema
 ```json
@@ -1255,7 +1265,7 @@ Generated from the MCP registry.
 **Tier:** greenfield | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:GREENFIELD] Launch from exactly one source: template, template version, Spec, Compose YAML, or GitHub repository config.
+Launch from exactly one source: template, template version, Spec, Compose YAML, or GitHub repository config.
 
 ### Input Schema
 ```json
@@ -1275,10 +1285,6 @@ Generated from the MCP registry.
     },
     "create_playground": {
       "description": "Control Playground creation on Compose or repository launches. When omitted or true, a Host is resolved and a Playground is created; pass false to create only the Spec.",
-      "type": "boolean"
-    },
-    "diagnose_on_failure": {
-      "description": "Accepted for compatibility; unused by fibe_launch. Call fibe_playgrounds_debug to inspect failures.",
       "type": "boolean"
     },
     "env_overrides": {
@@ -1369,14 +1375,6 @@ Generated from the MCP registry.
       "description": "GitHub repository as owner/repo, owner/repo@ref, or https://github.com/owner/repo. Optional alternative to compose_yaml.",
       "type": "string"
     },
-    "response_mode": {
-      "description": "Accepted for compatibility; unused by fibe_launch.",
-      "enum": [
-        "summary",
-        "full"
-      ],
-      "type": "string"
-    },
     "service_subdomains": {
       "description": "Per-service subdomain overrides (not used with spec_id_or_name).",
       "properties": {},
@@ -1408,15 +1406,6 @@ Generated from the MCP registry.
     "version": {
       "description": "Template version number for template_id_or_name. Optional; defaults to the latest available version.",
       "type": "number"
-    },
-    "wait": {
-      "description": "Accepted for compatibility; fibe_launch returns immediately after creation. Call fibe_playgrounds_wait to poll readiness.",
-      "type": "boolean"
-    },
-    "wait_timeout_seconds": {
-      "description": "Accepted for compatibility; unused by fibe_launch. Use fibe_playgrounds_wait to set a readiness timeout.",
-      "minimum": 1,
-      "type": "number"
     }
   },
   "required": [],
@@ -1428,7 +1417,7 @@ Generated from the MCP registry.
 **Tier:** local | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] View one local Codex, Claude Code, or Claude Desktop conversation by UUID or UUID prefix.
+View one local Codex, Claude Code, or Claude Desktop conversation by UUID or UUID prefix.
 
 ### Input Schema
 ```json
@@ -1479,7 +1468,7 @@ Generated from the MCP registry.
 **Tier:** local | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] View one full local conversation message by conversation UUID and message ID.
+View one full local conversation message by conversation UUID and message ID.
 
 ### Input Schema
 ```json
@@ -1513,7 +1502,7 @@ Generated from the MCP registry.
 **Tier:** local | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] List local Codex, Claude Code, and Claude Desktop conversations from this machine.
+List local Codex, Claude Code, and Claude Desktop conversations from this machine.
 
 ### Input Schema
 ```json
@@ -1552,7 +1541,7 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:BROWNFIELD] Inspect local Playground names, current link state, Git repository roots, URLs, mounts, or details from /opt/fibe/playgrounds or HOST_ROOT.
+Inspect local Playground names, current link state, Git repository roots, URLs, mounts, or details from /opt/fibe/playgrounds or HOST_ROOT.
 
 ### Input Schema
 ```json
@@ -1601,7 +1590,7 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** false
 
 ### Description
-[MODE:BROWNFIELD] Link local Playground mounts into a working directory.
+Link local Playground mounts into a working directory.
 
 ### Input Schema
 ```json
@@ -1636,7 +1625,7 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:BROWNFIELD] Stream live Playground or Task logs as progress notifications. Omitting service streams all services.
+Stream live Playground or Task logs as progress notifications. Omitting service streams all services.
 
 ### Input Schema
 ```json
@@ -1695,7 +1684,7 @@ Generated from the MCP registry.
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Create or update an Agent memory grounded in one local source conversation.
+Create or update an Agent memory grounded in one local source conversation.
 
 ### Input Schema
 ```json
@@ -1818,7 +1807,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:OVERSEER] Stream Agent monitor events (message and activity; Enterprise also includes mutter and artefact) as live MCP progress notifications.
+Stream Agent monitor events (message and activity; Enterprise also includes mutter and artefact) as live MCP progress notifications.
 
 ### Input Schema
 ```json
@@ -1879,7 +1868,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:OVERSEER] List Agent monitor events (message and activity; Enterprise also includes mutter and artefact) with pagination.
+List Agent monitor events (message and activity; Enterprise also includes mutter and artefact) with pagination.
 
 ### Input Schema
 ```json
@@ -1937,7 +1926,7 @@ Generated from the MCP registry.
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Create one short mutter for the current Agent (requires FIBE_AGENT_ID): a visible internal note for proof, problem, or blocker updates.
+Create one short mutter for the current Agent (requires FIBE_AGENT_ID): a visible internal note for proof, problem, or blocker updates.
 
 ### Input Schema
 ```json
@@ -1989,7 +1978,7 @@ Generated from the MCP registry.
 **Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:OVERSEER] Retrieve an Agent's mutter stream by id_or_name, with optional Playground, query, status, and severity filters.
+Retrieve an Agent's mutter stream by id_or_name, with optional Playground, query, status, and severity filters.
 
 ### Input Schema
 ```json
@@ -2067,7 +2056,7 @@ Generated from the MCP registry.
 **Tier:** meta | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Execute multiple Fibe tool calls in one round trip and pass results between them with JSONPath bindings.
+Execute multiple Fibe tool calls in one round trip and pass results between them with JSONPath bindings.
 
 ### Input Schema
 ```json
@@ -2097,8 +2086,15 @@ Generated from the MCP registry.
       "type": "string"
     },
     "return": {
-      "description": "Optional JSONPath string to project the response result field (the runtime also accepts an object literal with JSONPath values).",
-      "type": "string"
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object"
+        }
+      ],
+      "description": "Optional JSONPath string or object literal with JSONPath values to project the result."
     },
     "steps": {
       "description": "Ordered list of steps to execute.\n\nEach step is one of:\n  {\"id\": \"step_id\", \"tool\": \"tool_name\", \"args\": {...}}         (single tool call)\n  {\"parallel\": [step, ...]}                                     (independent concurrent steps)\n  {\"id\": \"step_id\", \"for_each\": \"$.list\", \"as\": \"item\",\n    \"steps\": [step, ...], \"collect\": \"$.field\"}                 (fan-out)\n\nArgs may contain JSONPath references starting with \"$.\", resolved against the map of prior step outputs.",
@@ -2262,7 +2258,7 @@ Generated from the MCP registry.
 **Tier:** meta | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Look up a cached result from an earlier fibe_pipeline execution.
+Look up a cached result from an earlier fibe_pipeline execution.
 
 ### Input Schema
 ```json
@@ -2299,7 +2295,7 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** false | **Destructive:** true | **Idempotent:** true | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Run one Playground lifecycle action: rollout, hard_restart, stop, start, retry_compose, enable_maintenance, or disable_maintenance.
+Run one Playground lifecycle action: rollout, hard_restart, stop, start, retry_compose, enable_maintenance, or disable_maintenance.
 
 ### Input Schema
 ```json
@@ -2354,7 +2350,7 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Retrieve Playground service, container, port, path, label, status, URL, and recent-log diagnostics. Defaults to mode=summary and refresh=true.
+Retrieve Playground service, container, port, path, label, status, URL, and recent-log diagnostics. Defaults to mode=summary and refresh=true.
 
 ### Input Schema
 ```json
@@ -2408,7 +2404,7 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Retrieve Playground logs. Omitting service returns all services.
+Retrieve Playground logs. Omitting service returns all services.
 
 ### Input Schema
 ```json
@@ -2450,7 +2446,7 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:BROWNFIELD] Switch a deployed Playground end-to-end: preserve the Playground ID, move it onto a new template shape, provision missing private Gitea or GitHub Repositories for new repositories, roll it out, wait, and diagnose failures. Requires confirm: true in apply mode unless the MCP server runs with --yolo.
+Switch a deployed Playground end-to-end: preserve the Playground ID, move it onto a new template shape, provision missing private Gitea or GitHub Repositories for new repositories, roll it out, wait, and diagnose failures. Requires confirm: true in apply mode unless the MCP server runs with --yolo.
 
 ### Input Schema
 ```json
@@ -2625,7 +2621,7 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Block and poll until a Playground reaches a target status and, for running Playgrounds by default, reported services are ready.
+Block and poll until a Playground reaches a target status and, for running Playgrounds by default, reported services are ready.
 
 ### Input Schema
 ```json
@@ -2675,7 +2671,7 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Verify Repository readiness. Results describe repository access and may include runtime writability or fork and mirror guidance.
+Verify Repository readiness. Results describe repository access and may include runtime writability or fork and mirror guidance.
 
 ### Input Schema
 ```json
@@ -2711,7 +2707,7 @@ Generated from the MCP registry.
 **Tier:** base | **Hidden:** false | **Destructive:** true | **Idempotent:** true | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Delete a supported Fibe resource by ID, by name for named resources, or by key for secrets.
+Delete a supported Fibe resource by ID, by name for named resources, or by key for secrets.
 
 ### Input Schema
 ```json
@@ -2828,7 +2824,7 @@ Generated from the MCP registry.
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Get a supported Fibe resource by ID, by name for named resources, or by key for secrets. Playground reads include service_urls and service runtime status. Secret and job_env reads do not reveal plaintext values; artefact_attachment and agent_attachment return base64-encoded file content.
+Get a supported Fibe resource by ID, by name for named resources, or by key for secrets. Playground reads include service_urls and service runtime status. Secret and job_env reads do not reveal plaintext values; artefact_attachment and agent_attachment return base64-encoded file content.
 
 ### Input Schema
 ```json
@@ -2947,7 +2943,7 @@ Generated from the MCP registry.
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] List a supported Fibe resource. Use fibe_schema with resource=list to discover resource names, aliases, and list parameters.
+List a supported Fibe resource. Use fibe_schema with resource=list to discover resource names, aliases, and list parameters.
 
 ### Input Schema
 ```json
@@ -3056,7 +3052,7 @@ Generated from the MCP registry.
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Create, update, or run a supported resource-scoped mutation with a payload validated locally against fibe_schema before any API request. Pass dry_run=true to validate only, and confirm=true for destructive routed operations (playground.action, playground.switch_template in apply mode, and template.change in apply mode) unless the MCP server runs with --yolo.
+Create, update, or run a supported resource-scoped mutation with a payload validated locally against fibe_schema before any API request. Pass dry_run=true to validate only, and confirm=true for destructive routed operations (playground.action, playground.switch_template in apply mode, and template.change in apply mode) unless the MCP server runs with --yolo.
 
 ### Input Schema
 ```json
@@ -3189,7 +3185,7 @@ Generated from the MCP registry.
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Watch supported Fibe resource events (currently supports agent resources).
+Watch supported Fibe resource events (currently supports agent resources).
 
 ### Input Schema
 ```json
@@ -3235,7 +3231,7 @@ Generated from the MCP registry.
 **Tier:** meta | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:SIDEEFFECTS] Last-resort escape hatch: invoke a Fibe CLI command when no dedicated MCP tool fits. Use sparingly.
+Last-resort escape hatch: invoke a Fibe CLI command when no dedicated MCP tool fits. Use sparingly.
 
 ### Input Schema
 ```json
@@ -3280,7 +3276,7 @@ Generated from the MCP registry.
 **Tier:** meta | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Return JSON Schema definitions and the schema resource catalog. Pass resource=list to discover resources, aliases, and supported operations.
+Return JSON Schema definitions and the schema resource catalog. Pass resource=list to discover resources, aliases, and supported operations.
 
 ### Input Schema
 ```json
@@ -3450,13 +3446,13 @@ Generated from the MCP registry.
 **Tier:** meta | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] Show account resource counts (plus quotas and rate limits on Enterprise Personal accounts; Team keys return Playground and Host counts).
+Show account resource counts (plus quotas and rate limits on Enterprise Personal accounts; Team keys return Playground and Host counts).
 
 ## `fibe_team_git_installation_connect`
 **Tier:** other | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:DIALOG] Connect and verify a Team GitHub organization installation (requires live human GitHub organization-admin authority; never exports tokens).
+Connect and verify a Team GitHub organization installation (requires live human GitHub organization-admin authority; never exports tokens).
 
 ### Input Schema
 ```json
@@ -3503,7 +3499,7 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** true | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:DIALOG] Remove a Team GitHub installation (requires live human authority; reconcile any held Repository operations first).
+Remove a Team GitHub installation (requires live human authority; reconcile any held Repository operations first).
 
 ### Input Schema
 ```json
@@ -3548,7 +3544,7 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] List verified Team GitHub organization installations and their authority status without exporting tokens.
+List verified Team GitHub organization installations and their authority status without exporting tokens.
 
 ### Input Schema
 ```json
@@ -3583,7 +3579,7 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:DIALOG] Create a Team service principal (requires live human Team admin authority).
+Create a Team service principal (requires live human Team admin authority).
 
 ### Input Schema
 ```json
@@ -3624,7 +3620,7 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** true | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:DIALOG] Revoke a Team service principal (requires live human Team admin authority).
+Revoke a Team service principal (requires live human Team admin authority).
 
 ### Input Schema
 ```json
@@ -3669,7 +3665,7 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] List Team service principals.
+List Team service principals.
 
 ### Input Schema
 ```json
@@ -3704,7 +3700,7 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** true | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:DIALOG] Adopt a verified remote GitHub destination from a Team Repository operation into a Fibe Team Repository (requires a live human credential and verified Team GitHub installation; never overwrites or deletes an unknown destination).
+Adopt a verified remote GitHub destination from a Team Repository operation into a Fibe Team Repository (requires a live human credential and verified Team GitHub installation; never overwrites or deletes an unknown destination).
 
 ### Input Schema
 ```json
@@ -3754,7 +3750,7 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:DIALOG] Reconcile a pending or unknown Team Repository operation against its remote GitHub destination (requires a live human credential and verified Team GitHub installation; never overwrites or deletes an unknown destination).
+Reconcile a pending or unknown Team Repository operation against its remote GitHub destination (requires a live human credential and verified Team GitHub installation; never overwrites or deletes an unknown destination).
 
 ### Input Schema
 ```json
@@ -3800,7 +3796,7 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] List Team Repository operation receipts, including pending and unknown outcomes.
+List Team Repository operation receipts, including pending and unknown outcomes.
 
 ### Input Schema
 ```json
@@ -3835,7 +3831,7 @@ Generated from the MCP registry.
 **Tier:** other | **Hidden:** false | **Destructive:** true | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:DIALOG] Recover a revoked Team runtime principal (requires live human Team admin authority). Pass an empty replacement_agent_ids list [] to create a replacement without rebinding Agents; replaying an identical completed selection succeeds, while changing the selection returns a conflict. Returns adoption states without exposing runtime key IDs or tokens.
+Recover a revoked Team runtime principal (requires live human Team admin authority). Pass an empty replacement_agent_ids list [] to create a replacement without rebinding Agents; replaying an identical completed selection succeeds, while changing the selection returns a conflict. Returns adoption states without exposing runtime key IDs or tokens.
 
 ### Input Schema
 ```json
@@ -3891,7 +3887,7 @@ Generated from the MCP registry.
 **Tier:** brownfield | **Hidden:** true | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:BROWNFIELD] Advanced template change tool: preview or apply template patches or full-body replacements (creating a new template version), switch Specs, Playgrounds, or Tasks to existing template versions, and optionally roll out or trigger a fresh Task run. Requires confirm: true in apply mode unless the MCP server runs with --yolo.
+Advanced template change tool: preview or apply template patches or full-body replacements (creating a new template version), switch Specs, Playgrounds, or Tasks to existing template versions, and optionally roll out or trigger a fresh Task run. Requires confirm: true in apply mode unless the MCP server runs with --yolo.
 
 ### Input Schema
 ```json
@@ -4104,7 +4100,7 @@ Generated from the MCP registry.
 **Tier:** greenfield | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:GREENFIELD] Search the template catalog by text (substring, word-prefix, and fuzzy name matching) or case-insensitive regular expression. Regex mode supports up to 160 characters and requires a 3+ character literal token to prefilter candidates.
+Search the template catalog by text (substring, word-prefix, and fuzzy name matching) or case-insensitive regular expression. Regex mode supports up to 160 characters and requires a 3+ character literal token to prefilter candidates.
 
 ### Input Schema
 ```json
@@ -4143,7 +4139,7 @@ Generated from the MCP registry.
 **Tier:** meta | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
 
 ### Description
-[MODE:DIALOG] List every registered Fibe MCP tool, including hidden tools and tools not advertised in the current tier.
+List every registered Fibe MCP tool, including hidden tools and tools not advertised in the current tier.
 
 ### Input Schema
 ```json
@@ -4194,7 +4190,7 @@ Generated from the MCP registry.
 **Tier:** base | **Hidden:** false | **Destructive:** false | **Idempotent:** false | **Read-only:** false
 
 ### Description
-[MODE:DIALOG] Rename the current Agent (identified by FIBE_AGENT_ID), for example when the conversation topic changes.
+Rename the current Agent (identified by FIBE_AGENT_ID), for example when the conversation topic changes.
 
 ### Input Schema
 ```json

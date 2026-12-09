@@ -12,7 +12,6 @@ import (
 )
 
 const (
-	defaultDomain     = "fibe.gg"
 	defaultTimeout    = 30 * time.Second
 	defaultMaxRetries = 3
 )
@@ -62,7 +61,6 @@ type clientConfig struct {
 
 func defaultConfig() *clientConfig {
 	return &clientConfig{
-		domain:         defaultDomain,
 		timeout:        defaultTimeout,
 		userAgent:      defaultUserAgent,
 		maxRetries:     defaultMaxRetries,
@@ -98,7 +96,7 @@ func isLocalDomain(d string) bool {
 func resolveBaseURL(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
-		return "", fmt.Errorf("fibe: base URL is empty")
+		return "", fmt.Errorf("fibe: no API domain configured. Pass --domain, set FIBE_DOMAIN, save a profile with a domain, or use fibe.WithDomain in Go")
 	}
 
 	candidate := raw

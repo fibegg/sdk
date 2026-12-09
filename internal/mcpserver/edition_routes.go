@@ -77,9 +77,10 @@ func (m *routeManifest) offers(routes operationRoutes) bool {
 }
 
 func (m *routeManifest) missingOperationRequirement(id string) string {
-	// These operations use shared Playground routes but require job mode.
-	if m.Edition == "community" && (id == taskTriggerOperation || id == "TaskService.List") {
-		return "requires Enterprise job-mode Specs"
+	// Task operations can share routes with Playgrounds. The route alone does not
+	// establish that a server supports Tasks.
+	if m.Edition == "community" && strings.HasPrefix(id, "TaskService.") {
+		return "requires Enterprise Tasks"
 	}
 	if route := operationRoute(id); route.path != "" && !m.paths[route] {
 		return route.method + " " + route.path

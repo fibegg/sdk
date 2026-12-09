@@ -15,21 +15,25 @@ import (
 	"github.com/fibegg/sdk/internal/mcpserver"
 )
 
-func TestResolveCLIAuthDefaultsToProductionProfile(t *testing.T) {
+func TestResolveCLIAuthRequiresConfiguredDomain(t *testing.T) {
 	setupAuthTest(t)
 
 	got := resolveCLIAuth()
 	if got.Profile != "default" {
 		t.Fatalf("profile = %q, want default", got.Profile)
 	}
-	if got.Domain != "fibe.gg" {
-		t.Fatalf("domain = %q, want fibe.gg", got.Domain)
+	if got.Domain != "" || got.DomainSource != "none" {
+		t.Fatalf("domain = %q from %q, want empty/none", got.Domain, got.DomainSource)
 	}
 	if got.APIKey != "" || got.AuthSource != "none" {
 		t.Fatalf("auth = %q from %q, want empty/none", got.APIKey, got.AuthSource)
 	}
-	if base := effectiveBaseURL(got.Domain); base != "https://fibe.gg" {
-		t.Fatalf("base URL = %q, want https://fibe.gg", base)
+	for _, args := range [][]string{{"agents", "list"}, {"auth", "login"}} {
+		root := RootCmd()
+		root.SetArgs(args)
+		if err := root.Execute(); err == nil || !strings.Contains(err.Error(), "Pass --domain, set FIBE_DOMAIN") {
+			t.Fatalf("%v returned %v, want domain configuration guidance", args, err)
+		}
 	}
 }
 
@@ -296,7 +300,7 @@ func TestResolveCLIAuthDomainFlagKeepsKeysAtTheirInstallation(t *testing.T) {
 			wantWithheld: true,
 		},
 		{
-			name:       "FIBE_API_KEY without FIBE_DOMAIN belongs to fibe.gg",
+			name:       "FIBE_API_KEY may be paired with an explicit --domain",
 			setup:      func(t *testing.T) { t.Setenv("FIBE_API_KEY", "fibe_test_env") },
 			domain:     "https://fibe.gg",
 			wantKey:    "fibe_test_env",

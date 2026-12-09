@@ -13,7 +13,7 @@ import (
 
 func (s *Server) registerAgentActionTools() {
 	s.addTool(&toolImpl{
-		name: "fibe_agents_send_message", routes: "AgentService.ChatByIdentifier", description: "[MODE:OVERSEER] Send one text message to an Agent chat, optionally uploading local attachments first.", tier: tierOverseer,
+		name: "fibe_agents_send_message", routes: "AgentService.ChatByIdentifier", description: "Send one text message to an Agent chat, optionally uploading local attachments first.", tier: tierOverseer,
 		annotations: toolAnnotations{},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			identifier, err := requiredIdentifier(args, "id_or_name", "")
@@ -42,12 +42,12 @@ func (s *Server) registerAgentActionTools() {
 			return c.Agents.ChatByIdentifier(ctx, identifier, &p)
 		},
 	}, mcp.NewTool("fibe_agents_send_message",
-		mcp.WithDescription("[MODE:OVERSEER] Send one text message to an Agent chat, optionally uploading local attachments first."),
+		mcp.WithDescription("Send one text message to an Agent chat, optionally uploading local attachments first."),
 		withRawInputSchema(agentSendMessageInputSchema()),
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_agents_start_chat", routes: "AgentService.StartChatByAgentIdentifier", description: "[MODE:SIDEEFFECTS] Start or reconnect an Agent chat on host_id_or_name, or on the Host from FIBE_HOST_ID when omitted.", tier: tierOverseer,
+		name: "fibe_agents_start_chat", routes: "AgentService.StartChatByAgentIdentifier", description: "Start or reconnect an Agent chat on host_id_or_name, or on the Host from FIBE_HOST_ID when omitted.", tier: tierOverseer,
 		annotations: toolAnnotations{},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			identifier, err := requiredIdentifier(args, "id_or_name", "")
@@ -61,12 +61,12 @@ func (s *Server) registerAgentActionTools() {
 			return c.Agents.StartChatByAgentIdentifier(ctx, identifier, hostIdentifier)
 		},
 	}, mcp.NewTool("fibe_agents_start_chat",
-		mcp.WithDescription("[MODE:SIDEEFFECTS] Start or reconnect an Agent chat on host_id_or_name, or on the Host from FIBE_HOST_ID when omitted."),
+		mcp.WithDescription("Start or reconnect an Agent chat on host_id_or_name, or on the Host from FIBE_HOST_ID when omitted."),
 		withRawInputSchema(agentStartChatInputSchema()),
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_agents_runtime_status", routes: "AgentService.RuntimeStatusByIdentifier", description: "[MODE:OVERSEER] Check Agent reachability, authentication, queue, and processing state.", tier: tierOverseer,
+		name: "fibe_agents_runtime_status", routes: "AgentService.RuntimeStatusByIdentifier", description: "Check Agent reachability, authentication, queue, and processing state.", tier: tierOverseer,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			identifier, err := requiredIdentifier(args, "id_or_name", "")
@@ -76,12 +76,12 @@ func (s *Server) registerAgentActionTools() {
 			return c.Agents.RuntimeStatusByIdentifier(ctx, identifier)
 		},
 	}, mcp.NewTool("fibe_agents_runtime_status",
-		mcp.WithDescription("[MODE:OVERSEER] Check Agent reachability, authentication, queue, and processing state."),
+		mcp.WithDescription("Check Agent reachability, authentication, queue, and processing state."),
 		withRawInputSchema(agentIdentifierOnlyInputSchema("Agent ID or name.")),
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_agents_live_state", routes: "AgentService.LiveStateByIdentifier", description: "[MODE:OVERSEER] Check conversation-scoped Agent live stream state.", tier: tierOverseer,
+		name: "fibe_agents_live_state", routes: "AgentService.LiveStateByIdentifier", description: "Check conversation-scoped Agent live stream state.", tier: tierOverseer,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			identifier, err := requiredIdentifier(args, "id_or_name", "")
@@ -91,12 +91,12 @@ func (s *Server) registerAgentActionTools() {
 			return c.Agents.LiveStateByIdentifier(ctx, identifier, &fibe.AgentDataParams{ConversationID: argString(args, "conversation_id")})
 		},
 	}, mcp.NewTool("fibe_agents_live_state",
-		mcp.WithDescription("[MODE:OVERSEER] Check conversation-scoped Agent live stream state."),
+		mcp.WithDescription("Check conversation-scoped Agent live stream state."),
 		withRawInputSchema(agentConversationInputSchema("Agent ID or name.", false)),
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_agents_messages", routes: "AgentService.GetMessagesByIdentifierWithParams", description: "[MODE:OVERSEER] Read Agent messages, optionally scoped to a conversation.", tier: tierOverseer,
+		name: "fibe_agents_messages", routes: "AgentService.GetMessagesByIdentifierWithParams", description: "Read Agent messages, optionally scoped to a conversation.", tier: tierOverseer,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			identifier, err := requiredIdentifier(args, "id_or_name", "")
@@ -106,12 +106,12 @@ func (s *Server) registerAgentActionTools() {
 			return c.Agents.GetMessagesByIdentifierWithParams(ctx, identifier, &fibe.AgentDataParams{ConversationID: argString(args, "conversation_id")})
 		},
 	}, mcp.NewTool("fibe_agents_messages",
-		mcp.WithDescription("[MODE:OVERSEER] Read Agent messages, optionally scoped to a conversation."),
+		mcp.WithDescription("Read Agent messages, optionally scoped to a conversation."),
 		withRawInputSchema(agentConversationInputSchema("Agent ID or name.", false)),
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_agents_activity", routes: "AgentService.GetActivityByIdentifierWithParams", description: "[MODE:OVERSEER] Read Agent activity, optionally scoped to a conversation.", tier: tierOverseer,
+		name: "fibe_agents_activity", routes: "AgentService.GetActivityByIdentifierWithParams", description: "Read Agent activity, optionally scoped to a conversation.", tier: tierOverseer,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			identifier, err := requiredIdentifier(args, "id_or_name", "")
@@ -121,12 +121,12 @@ func (s *Server) registerAgentActionTools() {
 			return c.Agents.GetActivityByIdentifierWithParams(ctx, identifier, &fibe.AgentDataParams{ConversationID: argString(args, "conversation_id")})
 		},
 	}, mcp.NewTool("fibe_agents_activity",
-		mcp.WithDescription("[MODE:OVERSEER] Read Agent activity, optionally scoped to a conversation."),
+		mcp.WithDescription("Read Agent activity, optionally scoped to a conversation."),
 		withRawInputSchema(agentConversationInputSchema("Agent ID or name.", false)),
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_agents_create_conversation", routes: "AgentService.CreateConversationByIdentifier", description: "[MODE:SIDEEFFECTS] Create or update an Agent conversation.", tier: tierOverseer,
+		name: "fibe_agents_create_conversation", routes: "AgentService.CreateConversationByIdentifier", description: "Create or update an Agent conversation.", tier: tierOverseer,
 		annotations: toolAnnotations{},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			identifier, err := requiredIdentifier(args, "id_or_name", "")
@@ -139,12 +139,12 @@ func (s *Server) registerAgentActionTools() {
 			})
 		},
 	}, mcp.NewTool("fibe_agents_create_conversation",
-		mcp.WithDescription("[MODE:SIDEEFFECTS] Create or update an Agent conversation."),
+		mcp.WithDescription("Create or update an Agent conversation."),
 		withRawInputSchema(agentCreateConversationInputSchema()),
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_agents_delete_conversation", routes: "AgentService.DeleteConversationByIdentifier", description: "[MODE:SIDEEFFECTS] Delete an Agent conversation.", tier: tierOverseer,
+		name: "fibe_agents_delete_conversation", routes: "AgentService.DeleteConversationByIdentifier", description: "Delete an Agent conversation.", tier: tierOverseer,
 		annotations: toolAnnotations{Destructive: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			identifier, err := requiredIdentifier(args, "id_or_name", "")
@@ -157,12 +157,12 @@ func (s *Server) registerAgentActionTools() {
 			return map[string]any{"deleted": true, "conversation_id": argString(args, "conversation_id")}, nil
 		},
 	}, mcp.NewTool("fibe_agents_delete_conversation",
-		mcp.WithDescription("[MODE:SIDEEFFECTS] Delete an Agent conversation."),
+		mcp.WithDescription("Delete an Agent conversation."),
 		withRawInputSchema(agentDeleteConversationInputSchema()),
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_agents_interrupt", routes: "AgentService.InterruptByIdentifier", description: "[MODE:SIDEEFFECTS] Interrupt a running Agent turn.", tier: tierOverseer,
+		name: "fibe_agents_interrupt", routes: "AgentService.InterruptByIdentifier", description: "Interrupt a running Agent turn.", tier: tierOverseer,
 		annotations: toolAnnotations{},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			identifier, err := requiredIdentifier(args, "id_or_name", "")
@@ -172,12 +172,12 @@ func (s *Server) registerAgentActionTools() {
 			return c.Agents.InterruptByIdentifier(ctx, identifier, &fibe.AgentConversationParams{ConversationID: argString(args, "conversation_id")})
 		},
 	}, mcp.NewTool("fibe_agents_interrupt",
-		mcp.WithDescription("[MODE:SIDEEFFECTS] Interrupt a running Agent turn."),
+		mcp.WithDescription("Interrupt a running Agent turn."),
 		withRawInputSchema(agentConversationInputSchema("Agent ID or name.", false)),
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_update_name", routes: "AgentService.Update", description: "[MODE:DIALOG] Rename the current Agent (identified by FIBE_AGENT_ID), for example when the conversation topic changes.", tier: tierBase,
+		name: "fibe_update_name", routes: "AgentService.Update", description: "Rename the current Agent (identified by FIBE_AGENT_ID), for example when the conversation topic changes.", tier: tierBase,
 		annotations: toolAnnotations{Idempotent: false},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			agentIDStr := os.Getenv("FIBE_AGENT_ID")
@@ -200,7 +200,7 @@ func (s *Server) registerAgentActionTools() {
 			return c.Agents.Update(ctx, agentID, params)
 		},
 	}, mcp.NewTool("fibe_update_name",
-		mcp.WithDescription("[MODE:DIALOG] Rename the current Agent (identified by FIBE_AGENT_ID), for example when the conversation topic changes."),
+		mcp.WithDescription("Rename the current Agent (identified by FIBE_AGENT_ID), for example when the conversation topic changes."),
 		mcp.WithString("name", mcp.Required(), mcp.Description("New Agent name.")),
 	))
 }

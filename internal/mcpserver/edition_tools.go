@@ -56,6 +56,9 @@ func resourceOperationRoutes(resource, operation string) operationRoutes {
 	if routes := flatResourceRoutes[key]; routes != "" {
 		return routes
 	}
+	if resource == "task" {
+		return operationRoutes("TaskService." + operation)
+	}
 	return schemaOperationRoutes[key]
 }
 
@@ -109,7 +112,11 @@ func (m *routeManifest) offersTool(t *toolImpl) bool {
 }
 
 func (m *routeManifest) filterToolSchema(name string, schema map[string]any) map[string]any {
-	if m == nil || schema == nil || (!isResourceTool(name) && name != "fibe_schema") {
+	if m == nil || schema == nil {
+		return schema
+	}
+	schema = communitySchema(name, schema)
+	if !isResourceTool(name) && name != "fibe_schema" {
 		return schema
 	}
 	resources := map[string]bool{}
@@ -161,8 +168,8 @@ func (s *Server) editionTools(ctx context.Context, tools []mcp.Tool) []mcp.Tool 
 		if !ok || !manifest.offersTool(t) {
 			continue
 		}
-		if isResourceTool(tool.Name) || tool.Name == "fibe_schema" {
-			schema := manifest.filterToolSchema(tool.Name, schemaForTool(s, tool.Name))
+		tool.Description = communityDescription(tool.Description)
+		if schema := manifest.filterToolSchema(tool.Name, schemaForTool(s, tool.Name)); schema != nil {
 			raw, err := json.Marshal(schema)
 			if err == nil {
 				tool.InputSchema = mcp.ToolInputSchema{}
@@ -190,11 +197,29 @@ func (s *Server) checkToolEdition(manifest *routeManifest, t *toolImpl, args map
 		if ok && resourceToolSupports(t.name, resource, operation) {
 			label = strings.ReplaceAll(resource+" "+operation, "_", " ")
 			routes := resourceOperationRoutes(resource, operation)
-			return manifest.require(label, selectResourceRoutes(resource, operation, payload, routes))
+			if err := manifest.require(label, selectResourceRoutes(resource, operation, payload, routes)); err != nil {
+				return err
+			}
+			if operation == "list" {
+				payload, _ = args["params"].(map[string]any)
+			}
+			return checkCommunityFields(resource+"."+operation, payload)
 		}
 		return nil
 	}
+	if t.name != "fibe_logs_follow" {
+		if err := checkCommunityFields(t.name, args); err != nil {
+			return err
+		}
+	}
 	switch t.name {
+	case "fibe_schema":
+		if resource, ok := resourceschema.CanonicalResource(argString(args, "resource")); ok && resource == "compose" {
+			if resourceschema.NormalizeResource(argString(args, "operation")) == "validate" {
+				payload, _ := args["payload"].(map[string]any)
+				return checkCommunityFields("compose.validate", payload)
+			}
+		}
 	case "fibe_call":
 		if target, ok := s.dispatcher.lookup(argString(args, "tool")); ok && target.name != "fibe_call" && target.name != "fibe_pipeline" {
 			subArgs, _ := args["args"].(map[string]any)
@@ -287,7 +312,7 @@ func (m *routeManifest) schemaRegistry() map[string]map[string]any {
 		if ops := m.resourceOperations("fibe_schema", resource); len(ops) > 0 {
 			out[resource] = map[string]any{}
 			for _, op := range ops {
-				out[resource][op] = schema[op]
+				out[resource][op] = communityResourceSchema(resource, op, schema[op])
 			}
 		}
 	}
@@ -327,5 +352,5 @@ func (m *routeManifest) schemaForResource(resource, operation string) (any, erro
 	if err := m.require(strings.ReplaceAll(resource+" "+op, "_", " "), resourceOperationRoutes(resource, op)); err != nil {
 		return nil, err
 	}
-	return m.schemaNotice(schema), nil
+	return m.schemaNotice(communityResourceSchema(resource, op, schema)), nil
 }

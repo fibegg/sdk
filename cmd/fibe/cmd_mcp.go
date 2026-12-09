@@ -34,7 +34,7 @@ SUBCOMMANDS:
 
 ENV VARS:
   FIBE_API_KEY                       Fallback API key when no local profile is configured
-  FIBE_DOMAIN                        Fallback API domain when no local profile is configured
+  FIBE_DOMAIN                        Fallback API domain when the selected profile lacks a domain
   FIBE_MCP_YOLO=1                    Skip confirm:true gate on destructive tools
   FIBE_MCP_TOOLS                     Tool surface: full, core, or comma tiers (e.g. other,meta)
   FIBE_MCP_EDITION                   Edition filtering: auto (default) or full

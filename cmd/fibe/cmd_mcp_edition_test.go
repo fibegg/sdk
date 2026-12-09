@@ -12,7 +12,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -39,13 +38,13 @@ func TestMCPEditionStdioHelper(t *testing.T) {
 }
 
 func TestMCPEditionReleasedOutput(t *testing.T) {
-	// SHA-256 of the literal JSON-RPC result for tools/list, and the
-	// literal content text for tools/call, captured from main at a3ff8f2
-	// and updated when approved changes affect a surface.
-	raw, err := os.ReadFile("testdata/mcp-edition-v0.3.12.json")
+	// Capture the literal JSON-RPC surfaces that agree across the unfiltered modes.
+	path := filepath.Join("testdata", "mcp-edition-v0.3.12.json")
+	raw, err := os.ReadFile(path)
 	require.NoError(t, err)
 	var snapshots map[string]map[string]string
 	require.NoError(t, json.Unmarshal(raw, &snapshots))
+	update := os.Getenv("UPDATE_CONTRACTS") == "1"
 
 	fixtures := filepath.Join("..", "..", "internal", "mcpserver", "testdata")
 	enterprise, err := os.ReadFile(filepath.Join(fixtures, "enterprise-route-manifest.json"))
@@ -75,14 +74,19 @@ func TestMCPEditionReleasedOutput(t *testing.T) {
 
 			for _, tier := range []string{"full", "core"} {
 				t.Run(tier, func(t *testing.T) {
-					assertMCPReleasedSnapshot(t, api.URL, tier, scenario.mode, snapshots[tier])
+					assertMCPReleasedSnapshot(t, api.URL, tier, scenario.mode, snapshots[tier], update && scenario.name == "enterprise")
 				})
 			}
 		})
 	}
+	if update {
+		data, err := json.MarshalIndent(snapshots, "", "  ")
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(path, append(data, '\n'), 0o644))
+	}
 }
 
-func assertMCPReleasedSnapshot(t *testing.T, domain, tier, mode string, snapshot map[string]string) {
+func assertMCPReleasedSnapshot(t *testing.T, domain, tier, mode string, snapshot map[string]string, update bool) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
@@ -145,30 +149,13 @@ func assertMCPReleasedSnapshot(t *testing.T, domain, tier, mode string, snapshot
 			require.Len(t, result.Content, 1)
 			content = []byte(result.Content[0].Text)
 		}
-		got := sha256.Sum256(normalizeReleasedMCPDescriptions(tc.key, content))
-		require.Equal(t, snapshot[tc.key], hex.EncodeToString(got[:]), tc.key)
+		got := sha256.Sum256(content)
+		hash := hex.EncodeToString(got[:])
+		if update {
+			snapshot[tc.key] = hash
+		}
+		require.Equal(t, snapshot[tc.key], hash, tc.key)
 	}
-}
-
-// Restore the two reviewed v0.3.12
-// descriptions before comparing; every other field keeps its original bytes.
-func normalizeReleasedMCPDescriptions(surface string, content []byte) []byte {
-	const status = "[MODE:DIALOG] Verify repository readiness. Results describe repository access and may include runtime writability or fork and mirror guidance."
-	const previousStatus = "[MODE:DIALOG] Verify repository readiness. Enterprise may include writability and fork/mirror guidance; standalone Core verifies Git read access."
-	const token = "[MODE:SIDEEFFECTS] Request a GitHub credential for the named repository. The server selects the credential."
-	previousToken := "[MODE:SIDEEFFECTS] Get the server-provided GitHub credential for a repository. Enterprise resolves an installation; standalone Core returns its configured credential."
-	switch surface {
-	case "tools":
-		previousToken = "[MODE:SIDEEFFECTS] Get the server-provided GitHub credential for a repository. Enterprise resolves a GitHub App installation; standalone Core returns its configured credential. No installation ID needed."
-	case "catalog":
-	default:
-		return content
-	}
-	replacements := strings.NewReplacer(
-		`"description":`+strconv.Quote(status), `"description":`+strconv.Quote(previousStatus),
-		`"description":`+strconv.Quote(token), `"description":`+strconv.Quote(previousToken),
-	)
-	return []byte(replacements.Replace(string(content)))
 }
 
 func TestMCPEditionFlagAndInstall(t *testing.T) {

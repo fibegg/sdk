@@ -13,7 +13,7 @@ import (
 // giving narrow profiles access to the full dispatcher without advertising every schema.
 func (s *Server) registerDiscoveryTools() {
 	s.addTool(&toolImpl{
-		name: "fibe_tools_catalog", routes: "-", description: "[MODE:DIALOG] List every registered Fibe MCP tool, including hidden tools and tools not advertised in the current tier.", tier: tierMeta,
+		name: "fibe_tools_catalog", routes: "-", description: "List every registered Fibe MCP tool, including hidden tools and tools not advertised in the current tier.", tier: tierMeta,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			tierFilter := strings.ToLower(argString(args, "tier"))
@@ -66,6 +66,9 @@ func (s *Server) registerDiscoveryTools() {
 					Destructive: t.annotations.Destructive,
 					Idempotent:  t.annotations.Idempotent,
 				}
+				if manifest != nil {
+					e.Description = communityDescription(e.Description)
+				}
 				if includeSchema {
 					if schema := schemaForTool(s, name); schema != nil {
 						e.InputSchema = manifest.filterToolSchema(name, schema)
@@ -99,7 +102,7 @@ FILTERS:
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_call", routes: "-", description: "[MODE:SIDEEFFECTS] Invoke any registered Fibe MCP tool by name, including tools hidden by the current tool tier. Prefer direct tool calls when the concrete tool is advertised.", tier: tierMeta,
+		name: "fibe_call", routes: "-", description: "Invoke any registered Fibe MCP tool by name, including tools hidden by the current tool tier. Prefer direct tool calls when the concrete tool is advertised.", tier: tierMeta,
 		annotations: toolAnnotations{},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			name := argString(args, "tool")

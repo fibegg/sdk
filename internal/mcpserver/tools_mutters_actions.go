@@ -17,7 +17,7 @@ func (s *Server) registerMutterActionTools() {
 
 	s.addTool(&toolImpl{
 		name: "fibe_mutter", routes: "MutterService.CreateItemByAgentIdentifier",
-		description: "[MODE:SIDEEFFECTS] Create one short mutter for the current Agent (requires FIBE_AGENT_ID): a visible internal note for proof, problem, or blocker updates.",
+		description: "Create one short mutter for the current Agent (requires FIBE_AGENT_ID): a visible internal note for proof, problem, or blocker updates.",
 		tier:        tierBase,
 		annotations: toolAnnotations{},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
@@ -52,7 +52,7 @@ Use this as the dedicated Agent progress channel. Keep body text concise. Use ty
 
 	s.addTool(&toolImpl{
 		name: "fibe_mutters_get", routes: "GET:/api/agents/{agent}/mutter",
-		description: "[MODE:OVERSEER] Retrieve an Agent's mutter stream by id_or_name, with optional Playground, query, status, and severity filters.",
+		description: "Retrieve an Agent's mutter stream by id_or_name, with optional Playground, query, status, and severity filters.",
 		tier:        tierOverseer,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {

@@ -22,17 +22,17 @@ import (
 // explicit advertised tiers.
 func (s *Server) registerMetaTools() {
 	s.addTool(&toolImpl{
-		name: "fibe_status", routes: "StatusService.Get", description: "[MODE:DIALOG] Show account resource counts (plus quotas and rate limits on Enterprise Personal accounts; Team keys return Playground and Host counts).", tier: tierMeta,
+		name: "fibe_status", routes: "StatusService.Get", description: "Show account resource counts (plus quotas and rate limits on Enterprise Personal accounts; Team keys return Playground and Host counts).", tier: tierMeta,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			return c.Status.Get(ctx)
 		},
 	}, mcp.NewTool("fibe_status",
-		mcp.WithDescription("[MODE:DIALOG] Show account resource counts (plus quotas and rate limits on Enterprise Personal accounts; Team keys return Playground and Host counts)."),
+		mcp.WithDescription("Show account resource counts (plus quotas and rate limits on Enterprise Personal accounts; Team keys return Playground and Host counts)."),
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_doctor", routes: "-", description: "[MODE:DIALOG] Run self-diagnostic checks: verify API key validity, server connectivity, SDK version, and user profile.", tier: tierMeta,
+		name: "fibe_doctor", routes: "-", description: "Run self-diagnostic checks: verify API key validity, server connectivity, SDK version, and user profile.", tier: tierMeta,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			me, err := c.APIKeys.Me(ctx)
@@ -64,12 +64,12 @@ func (s *Server) registerMetaTools() {
 			return result, nil
 		},
 	}, mcp.NewTool("fibe_doctor",
-		mcp.WithDescription("[MODE:DIALOG] Run self-diagnostic checks: verify API key validity, server connectivity, SDK version, and user profile (ID, username, GitHub handle, email, avatar, and API key scopes)."),
+		mcp.WithDescription("Run self-diagnostic checks: verify API key validity, server connectivity, SDK version, and user profile (ID, username, GitHub handle, email, avatar, and API key scopes)."),
 	))
 
 	// Validate before replacing session credentials; validate:false skips the ping.
 	s.addTool(&toolImpl{
-		name: "fibe_auth_set", routes: "-", description: "[MODE:SIDEEFFECTS] Set a session-scoped API key and/or domain override for this MCP session.", tier: tierOther,
+		name: "fibe_auth_set", routes: "-", description: "Set a session-scoped API key and/or domain override for this MCP session.", tier: tierOther,
 		annotations: toolAnnotations{},
 		handler: func(ctx context.Context, _ *fibe.Client, args map[string]any) (any, error) {
 			apiKey := argString(args, "api_key")
@@ -128,7 +128,7 @@ one-off credentials supplied explicitly by the user.`),
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_auth_list", routes: "-", description: "[MODE:DIALOG] List local Fibe auth profiles available to this MCP server without revealing API keys.", tier: tierMeta,
+		name: "fibe_auth_list", routes: "-", description: "List local Fibe auth profiles available to this MCP server without revealing API keys.", tier: tierMeta,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			profiles, err := listMCPAuthProfiles()
@@ -144,7 +144,7 @@ one-off credentials supplied explicitly by the user.`),
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_auth_status", routes: "-", description: "[MODE:DIALOG] Show the current MCP session auth target and selected profile, if any.", tier: tierMeta,
+		name: "fibe_auth_status", routes: "-", description: "Show the current MCP session auth target and selected profile, if any.", tier: tierMeta,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			st := s.sessionFor(ctx)
@@ -174,7 +174,7 @@ one-off credentials supplied explicitly by the user.`),
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_auth_use", routes: "-", description: "[MODE:SIDEEFFECTS] Switch this MCP session to a local Fibe auth profile by name, rebuilding the session client immediately.", tier: tierMeta,
+		name: "fibe_auth_use", routes: "-", description: "Switch this MCP session to a local Fibe auth profile by name, rebuilding the session client immediately.", tier: tierMeta,
 		annotations: toolAnnotations{},
 		handler: func(ctx context.Context, _ *fibe.Client, args map[string]any) (any, error) {
 			profile := strings.TrimSpace(argString(args, "profile"))
@@ -184,6 +184,9 @@ one-off credentials supplied explicitly by the user.`),
 			}
 			if !ok {
 				return nil, fmt.Errorf("auth profile %q does not exist", profile)
+			}
+			if domain == "" {
+				return nil, fmt.Errorf("auth profile %q has no API domain. Save one with fibe auth login --profile %s --domain <host>, or use fibe_auth_set", profile, profile)
 			}
 			validate := true
 			if v, ok := args["validate"]; ok {
@@ -231,7 +234,7 @@ selected profile with /api/me before keeping the new session client.`),
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_local_playgrounds_info", routes: "-", description: "[MODE:BROWNFIELD] Inspect local Playground names, current link state, Git repository roots, URLs, mounts, or details from /opt/fibe/playgrounds or HOST_ROOT.", tier: tierBrownfield,
+		name: "fibe_local_playgrounds_info", routes: "-", description: "Inspect local Playground names, current link state, Git repository roots, URLs, mounts, or details from /opt/fibe/playgrounds or HOST_ROOT.", tier: tierBrownfield,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			view := strings.ToLower(strings.TrimSpace(argString(args, "view")))
@@ -246,7 +249,7 @@ selected profile with /api/me before keeping the new session client.`),
 			if err != nil {
 				return nil, err
 			}
-			return localplaygrounds.View(playgrounds, view, selector, localplaygrounds.RootDomain(), argString(args, "link_dir"))
+			return localplaygrounds.View(playgrounds, view, selector, localplaygrounds.RootDomain(c.BaseURL()), argString(args, "link_dir"))
 		},
 	}, mcp.NewTool("fibe_local_playgrounds_info",
 		mcp.WithDescription(`Inspect local Playgrounds from the Host filesystem without calling the Fibe API.
@@ -266,7 +269,7 @@ Selectors accept local numeric Playground ID, Compose project/name, Spec, or uni
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_local_playgrounds_link", routes: "-", description: "[MODE:BROWNFIELD] Link local Playground mounts into a working directory.", tier: tierBrownfield,
+		name: "fibe_local_playgrounds_link", routes: "-", description: "Link local Playground mounts into a working directory.", tier: tierBrownfield,
 		annotations: toolAnnotations{Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			selector, err := localPlaygroundTargetFromArgs(args)
@@ -280,13 +283,13 @@ Selectors accept local numeric Playground ID, Compose project/name, Spec, or uni
 			return s.runCobra(ctx, map[string]any{"args": cliArgs})
 		},
 	}, mcp.NewTool("fibe_local_playgrounds_link",
-		mcp.WithDescription("[MODE:BROWNFIELD] Link local Playground mounts into a working directory."),
+		mcp.WithDescription("Link local Playground mounts into a working directory."),
 		mcp.WithString("id_or_name", mcp.Description("Required at runtime: local Playground ID, name, Compose project, Spec, or unique Spec prefix.")),
 		mcp.WithString("link_dir", mcp.Description("Target directory for symlinks (default: PLAYGROUNDS_DIR, then /app/playground).")),
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_help", routes: "-", description: "[MODE:DIALOG] Display full CLI help for a Fibe command path, including usage, flags, and examples.", tier: tierMeta,
+		name: "fibe_help", routes: "-", description: "Display full CLI help for a Fibe command path, including usage, flags, and examples.", tier: tierMeta,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			path := argString(args, "path")
@@ -315,12 +318,12 @@ Selectors accept local numeric Playground ID, Compose project/name, Spec, or uni
 			return result, nil
 		},
 	}, mcp.NewTool("fibe_help",
-		mcp.WithDescription("[MODE:DIALOG] Display full CLI help for a Fibe command path, including usage, flags, and examples."),
+		mcp.WithDescription("Display full CLI help for a Fibe command path, including usage, flags, and examples."),
 		mcp.WithString("path", mcp.Description("Space-separated command path, for example \"playgrounds create\". Omit or pass an empty string for root help.")),
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_run", routes: "-", description: "[MODE:SIDEEFFECTS] Last-resort escape hatch: invoke a Fibe CLI command when no dedicated MCP tool fits. Use sparingly.", tier: tierMeta,
+		name: "fibe_run", routes: "-", description: "Last-resort escape hatch: invoke a Fibe CLI command when no dedicated MCP tool fits. Use sparingly.", tier: tierMeta,
 		annotations: toolAnnotations{},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			requiresConfirm, err := s.fibeRunRequiresConfirm(args)
@@ -350,7 +353,7 @@ Use timeout_ms to bound commands that might otherwise outlive the client's tool-
 	schemaResourceSelectors := resourceschema.SchemaResourceSelectors()
 	schemaOperations := resourceschema.OperationNames()
 	s.addTool(&toolImpl{
-		name: "fibe_schema", routes: "-", description: "[MODE:DIALOG] Return JSON Schema definitions and the schema resource catalog. Pass resource=list to discover resources, aliases, and supported operations.", tier: tierMeta,
+		name: "fibe_schema", routes: "-", description: "Return JSON Schema definitions and the schema resource catalog. Pass resource=list to discover resources, aliases, and supported operations.", tier: tierMeta,
 		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			manifest := s.sessionManifest(ctx)
@@ -405,7 +408,7 @@ Use timeout_ms to bound commands that might otherwise outlive the client's tool-
 			return schema, nil
 		},
 	}, mcp.NewTool("fibe_schema",
-		mcp.WithDescription("[MODE:DIALOG] Return JSON Schema definitions and the schema resource catalog. Pass resource=list to discover resources, aliases, and supported operations."),
+		mcp.WithDescription("Return JSON Schema definitions and the schema resource catalog. Pass resource=list to discover resources, aliases, and supported operations."),
 		mcp.WithString("resource", mcp.Enum(schemaResourceSelectors...), mcp.Description("Resource name, alias, or 'list' for the schema resource catalog.")),
 		mcp.WithString("operation", mcp.Enum(schemaOperations...), mcp.Description("Operation name. Supported combinations are resource-dependent; pass resource=list for the catalog.")),
 		mcp.WithObject("payload", mcp.Description("Optional operation payload for side-effect-free schema-backed validations such as compose.validate.")),
@@ -885,7 +888,7 @@ func inferMCPAuthSource(apiKey, profile string) string {
 func inferMCPDomainSource(domain, profile string) string {
 	domain = strings.TrimSpace(domain)
 	if domain == "" {
-		return "default"
+		return "none"
 	}
 	if envDomain := strings.TrimSpace(os.Getenv("FIBE_DOMAIN")); envDomain != "" && normalizeMCPDomain(envDomain) == normalizeMCPDomain(domain) {
 		return "FIBE_DOMAIN env"

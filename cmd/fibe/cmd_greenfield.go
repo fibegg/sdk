@@ -189,7 +189,7 @@ EXAMPLES:
 			result.Playground = pg
 
 			target := greenfieldLocalTarget(result)
-			link, err := localplaygrounds.Link(target, "")
+			link, err := localplaygrounds.Link(target, "", c.BaseURL())
 			if err != nil {
 				return err
 			}

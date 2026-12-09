@@ -84,12 +84,12 @@ export TEST_HOST_ROOT_DOMAIN="${TEST_HOST_ROOT_DOMAIN:-sdk.e2e.fibe.test}"
 export FIBE_TEST_GATEWAY_HOST="${FIBE_TEST_GATEWAY_HOST:-$TEST_HOST_HOST}"
 export FIBE_TEST_GATEWAY_URL="${FIBE_TEST_GATEWAY_URL:-http://${FIBE_TEST_GATEWAY_HOST}:80}"
 fibe-e2e-use-dns
-export FIBE_DOMAIN="${FIBE_DOMAIN:-${FIBE_PACKED_RAILS_URL:-http://fibe-app:3000}}"
+export FIBE_DOMAIN="${FIBE_DOMAIN:-${FIBE_E2E_APP_URL:-${FIBE_PACKED_URL:-${FIBE_PACKED_RAILS_URL:-http://fibe-app:3000}}}}"
 if [ "${FIBE_TEST_EDITION:-full}" != "community" ]; then
   export GITEA_HOST="${GITEA_HOST:-${FIBE_PACKED_GITEA_URL:-http://fibe-app:3001}}"
   export GITEA_ADMIN_TOKEN_FILE="${GITEA_ADMIN_TOKEN_FILE:-/fibe-data/gitea/gitea-admin-token}"
 fi
-wait_for_http "${FIBE_DOMAIN}/up" "Fibe API"
+wait_for_http "${FIBE_DOMAIN%/}/up" "Fibe API"
 wait_for_tcp "$TEST_HOST_HOST" 22 "DinD SSH"
 
 export FIBE_E2E_BOOTSTRAP=1
