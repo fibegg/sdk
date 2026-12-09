@@ -363,9 +363,9 @@ func buildRegistry() map[string]map[string]any {
 	playgroundSwitchTemplate := playgroundSwitchTemplateSchema()
 	out["playground"]["switch_template"] = playgroundSwitchTemplate
 	agentCreate := withPropertyEnum(renameIdentifierFields(paramsSchema[fibe.AgentCreateParams]("name", "provider"), map[string]string{"build_in_public_playground_id": "build_in_public_playground_id_or_name"}), "provider", fibe.ValidProviders)
-	agentCreate = withPropertyEnum(agentCreate, "mode", []string{"oauth", "provider-api-key", "fibe-mana"})
+	agentCreate = withPropertyEnum(agentCreate, "mode", []string{"oauth", "provider-api-key"})
 	withPropertyDescription(agentCreate, "provider", "AI provider name. Creating new cursor Agents is currently disabled by the server.")
-	withPropertyDescription(agentCreate, "mode", "Agent provider authentication mode (oauth or provider-api-key; fibe-mana is rejected by current servers). Creating an Agent does not inherit auth from another Agent; use fibe_agents_duplicate when inherited auth is required.")
+	withPropertyDescription(agentCreate, "mode", "Agent provider authentication mode (oauth or provider-api-key). Creating an Agent does not inherit auth from another Agent; use fibe_agents_duplicate when inherited auth is required.")
 	withPropertyDescription(agentCreate, "provider_api_key_mode", "Boolean toggle for provider authentication mode: true selects provider-api-key and false selects oauth, overriding mode when set. Use fibe_agents_duplicate to inherit existing auth from another Agent.")
 	withPropertyDescription(agentCreate, "api_key_id", "Agent-accessible Fibe API key ID used by the Agent runtime to call the Fibe API (not an LLM provider API key).")
 	out["agent"]["create"] = agentCreate
@@ -509,7 +509,6 @@ func withSpecConfigSchemas(schema map[string]any) map[string]any {
 	}
 	props["schedule_config"] = specScheduleConfigSchema()
 	props["trigger_config"] = specTriggerConfigSchema()
-	props["muti_config"] = specMutiConfigSchema()
 	return schema
 }
 
@@ -540,21 +539,6 @@ func specTriggerConfigSchema() map[string]any {
 			"agent_id":        namedIdentifierSchema("agent_id", "Agent ID or name to notify when a CI trigger job fails."),
 			"max_retries":     map[string]any{"type": "integer", "minimum": 0, "maximum": 10, "description": "Maximum reruns after CI trigger failure."},
 			"prompt_template": map[string]any{"type": "string", "description": "Prompt template sent to the selected Agent on CI failure. Supports {{logs}}."},
-		},
-	}
-}
-
-func specMutiConfigSchema() map[string]any {
-	return map[string]any{
-		"type":                 "object",
-		"additionalProperties": false,
-		"description":          "Muti mutation-cure configuration.",
-		"properties": map[string]any{
-			"enabled":         map[string]any{"type": "boolean", "description": "Whether Muti mutation-cure jobs are enabled."},
-			"language":        map[string]any{"type": "string", "description": "Mutation language, for example ruby."},
-			"repository_id":   namedIdentifierSchema("repository_id", "Repository ID or name whose surviving mutations should be cured."),
-			"agent_id":        namedIdentifierSchema("agent_id", "Agent ID or name to notify for surviving mutations."),
-			"prompt_template": map[string]any{"type": "string", "description": "Prompt template sent to the selected Agent for surviving mutations. Supports {{diff}} and mutation metadata placeholders."},
 		},
 	}
 }
@@ -1701,7 +1685,6 @@ var schemaFieldDescriptions = map[string]string{
 	"template_body":          "Template YAML body.",
 	"tool_filters":           "Webhook tool filter object.",
 	"trigger_config":         "Trigger configuration object.",
-	"muti_config":            "Muti mutation-cure configuration object.",
 	"updated_after":          "Return only items updated at or after this ISO 8601 timestamp.",
 	"updated_before":         "Return only items updated at or before this ISO 8601 timestamp.",
 	"url":                    "Webhook destination HTTP or HTTPS URL.",

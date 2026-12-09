@@ -20,12 +20,6 @@ type specConfigFlags struct {
 	triggerAgentID        string
 	triggerMaxRetries     int
 	triggerPromptTemplate string
-
-	mutiEnabled        bool
-	mutiLanguage       string
-	mutiRepositoryID   string
-	mutiAgentID        string
-	mutiPromptTemplate string
 }
 
 func registerSpecConfigFlags(cmd *cobra.Command, flags *specConfigFlags) {
@@ -41,12 +35,6 @@ func registerSpecConfigFlags(cmd *cobra.Command, flags *specConfigFlags) {
 	cmd.Flags().StringVar(&flags.triggerAgentID, "trigger-agent-id", "", "Agent ID or name to notify when a CI trigger run fails")
 	cmd.Flags().IntVar(&flags.triggerMaxRetries, "trigger-max-retries", 0, "Maximum CI trigger reruns after failure")
 	cmd.Flags().StringVar(&flags.triggerPromptTemplate, "trigger-prompt-template", "", "Failure prompt template text or @file path (supports {{logs}})")
-
-	cmd.Flags().BoolVar(&flags.mutiEnabled, "muti-enabled", false, "Legacy Muti flag (ignored by current servers)")
-	cmd.Flags().StringVar(&flags.mutiLanguage, "muti-language", "", "Legacy Muti language flag (ignored by current servers)")
-	cmd.Flags().StringVar(&flags.mutiRepositoryID, "muti-repository", "", "Legacy Muti Repository ID or name (ignored by current servers)")
-	cmd.Flags().StringVar(&flags.mutiAgentID, "muti-agent-id", "", "Legacy Muti Agent ID or name (ignored by current servers)")
-	cmd.Flags().StringVar(&flags.mutiPromptTemplate, "muti-prompt-template", "", "Legacy Muti prompt template text or @file path (ignored by current servers)")
 }
 
 func applySpecCreateConfigFlags(cmd *cobra.Command, params *fibe.SpecCreateParams, flags specConfigFlags) error {
@@ -60,9 +48,6 @@ func applySpecCreateConfigFlags(cmd *cobra.Command, params *fibe.SpecCreateParam
 	}
 	if specTriggerFlagsChanged(cmd) {
 		params.TriggerConfig = applySpecTriggerFlags(params.TriggerConfig, cmd, flags)
-	}
-	if specMutiFlagsChanged(cmd) {
-		params.MutiConfig = applySpecMutiFlags(params.MutiConfig, cmd, flags)
 	}
 	return nil
 }
@@ -96,20 +81,12 @@ func applySpecUpdateConfigFlags(cmd *cobra.Command, client *fibe.Client, identif
 		}
 		params.TriggerConfig = applySpecTriggerFlags(base, cmd, flags)
 	}
-	if specMutiFlagsChanged(cmd) {
-		base := params.MutiConfig
-		if base == nil && existing != nil {
-			base = existing.MutiConfig
-		}
-		params.MutiConfig = applySpecMutiFlags(base, cmd, flags)
-	}
 	return nil
 }
 
 func specUpdateNeedsExistingConfig(cmd *cobra.Command, params *fibe.SpecUpdateParams) bool {
 	return (specScheduleFlagsChanged(cmd) && params.ScheduleConfig == nil) ||
-		(specTriggerFlagsChanged(cmd) && params.TriggerConfig == nil) ||
-		(specMutiFlagsChanged(cmd) && params.MutiConfig == nil)
+		(specTriggerFlagsChanged(cmd) && params.TriggerConfig == nil)
 }
 
 func applySpecScheduleFlags(base map[string]any, cmd *cobra.Command, flags specConfigFlags) map[string]any {
@@ -155,26 +132,6 @@ func applySpecTriggerFlags(base map[string]any, cmd *cobra.Command, flags specCo
 	return config
 }
 
-func applySpecMutiFlags(base map[string]any, cmd *cobra.Command, flags specConfigFlags) map[string]any {
-	config := cloneStringAnyMap(base)
-	if cmd.Flags().Changed("muti-enabled") {
-		config["enabled"] = flags.mutiEnabled
-	}
-	if cmd.Flags().Changed("muti-language") {
-		config["language"] = flags.mutiLanguage
-	}
-	if cmd.Flags().Changed("muti-repository") {
-		config["repository_id"] = flags.mutiRepositoryID
-	}
-	if cmd.Flags().Changed("muti-agent-id") {
-		config["agent_id"] = flags.mutiAgentID
-	}
-	if cmd.Flags().Changed("muti-prompt-template") {
-		config["prompt_template"] = flags.mutiPromptTemplate
-	}
-	return config
-}
-
 func specScheduleFlagsChanged(cmd *cobra.Command) bool {
 	return cmd.Flags().Changed("schedule-enabled") ||
 		cmd.Flags().Changed("schedule-cron") ||
@@ -192,14 +149,6 @@ func specTriggerFlagsChanged(cmd *cobra.Command) bool {
 		cmd.Flags().Changed("trigger-prompt-template")
 }
 
-func specMutiFlagsChanged(cmd *cobra.Command) bool {
-	return cmd.Flags().Changed("muti-enabled") ||
-		cmd.Flags().Changed("muti-language") ||
-		cmd.Flags().Changed("muti-repository") ||
-		cmd.Flags().Changed("muti-agent-id") ||
-		cmd.Flags().Changed("muti-prompt-template")
-}
-
 func cloneStringAnyMap(in map[string]any) map[string]any {
 	out := make(map[string]any, len(in))
 	for key, value := range in {
@@ -209,19 +158,12 @@ func cloneStringAnyMap(in map[string]any) map[string]any {
 }
 
 func readSpecPromptInputs(cmd *cobra.Command, flags specConfigFlags) (specConfigFlags, error) {
-	for _, input := range []struct {
-		name  string
-		value *string
-	}{
-		{"trigger-prompt-template", &flags.triggerPromptTemplate}, {"muti-prompt-template", &flags.mutiPromptTemplate},
-	} {
-		if cmd.Flags().Changed(input.name) {
-			value, err := readTextValue(*input.value)
-			if err != nil {
-				return flags, fmt.Errorf("--%s: %w", input.name, err)
-			}
-			*input.value = value
+	if cmd.Flags().Changed("trigger-prompt-template") {
+		value, err := readTextValue(flags.triggerPromptTemplate)
+		if err != nil {
+			return flags, fmt.Errorf("--trigger-prompt-template: %w", err)
 		}
+		flags.triggerPromptTemplate = value
 	}
 	return flags, nil
 }

@@ -43,11 +43,6 @@ func TestSpecCreateCommandMapsJobConfigFlags(t *testing.T) {
 		"--trigger-agent-id", "fixer",
 		"--trigger-max-retries", "2",
 		"--trigger-prompt-template", "Fix {{logs}}",
-		"--muti-enabled",
-		"--muti-language", "ruby",
-		"--muti-repository", "api",
-		"--muti-agent-id", "fixer",
-		"--muti-prompt-template", "Fix {{diff}}",
 	})
 	if err := cmd.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
@@ -71,14 +66,6 @@ func TestSpecCreateCommandMapsJobConfigFlags(t *testing.T) {
 		trigger["prompt_template"] != "Fix {{logs}}" ||
 		trigger["max_retries"] != float64(2) {
 		t.Fatalf("unexpected trigger_config: %#v", trigger)
-	}
-	muti := payload["muti_config"].(map[string]any)
-	if muti["enabled"] != true ||
-		muti["language"] != "ruby" ||
-		muti["repository_id"] != "api" ||
-		muti["agent_id"] != "fixer" ||
-		muti["prompt_template"] != "Fix {{diff}}" {
-		t.Fatalf("unexpected muti_config: %#v", muti)
 	}
 }
 

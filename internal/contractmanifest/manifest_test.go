@@ -70,6 +70,20 @@ func TestV03PreservesExistingAPIOutsideApprovedFeatures(t *testing.T) {
 		if declaration.ID == "type.Status" {
 			signature = strings.Replace(signature, "\tSubscription struct {\n\t\tPlan            string `json:\"plan\"`\n\t\tPlaygroundLimit int    `json:\"playground_limit\"`\n\t} `json:\"subscription\"`\n", "", 1)
 		}
+		// D65 removed the Muti fields from Spec reads and writes.
+		switch declaration.ID {
+		case "type.Spec", "type.SpecCreateParams", "type.SpecUpdateParams":
+			var lines []string
+			for _, line := range strings.Split(signature, "\n") {
+				switch strings.Join(strings.Fields(line), " ") {
+				case "MutiMode *bool `json:\"muti_mode\"`",
+					"MutiConfig map[string]any `json:\"muti_config,omitempty\"`":
+					continue
+				}
+				lines = append(lines, line)
+			}
+			signature = strings.Join(lines, "\n")
+		}
 		declaration.Signature = strings.Join(strings.Fields(signature), " ")
 		declarations = append(declarations, declaration)
 	}

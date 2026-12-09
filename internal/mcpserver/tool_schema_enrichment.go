@@ -130,7 +130,7 @@ func enumForToolProperty(toolName, name string) []string {
 	case "mode":
 		switch {
 		case strings.HasPrefix(toolName, "fibe_agents_"):
-			return []string{"oauth", "provider-api-key", "fibe-mana"}
+			return []string{"oauth", "provider-api-key"}
 		case toolName == "fibe_playgrounds_debug":
 			return []string{"summary", "full"}
 		}
@@ -199,7 +199,7 @@ func descriptionForToolProperty(toolName, name string, schema map[string]any) st
 	if strings.HasPrefix(toolName, "fibe_agents_") {
 		switch name {
 		case "mode":
-			return "Agent provider authentication mode (oauth or provider-api-key; fibe-mana is rejected by current servers). Creating an Agent does not inherit auth from another Agent; use fibe_agents_duplicate when inherited auth is required."
+			return "Agent provider authentication mode (oauth or provider-api-key). Creating an Agent does not inherit auth from another Agent; use fibe_agents_duplicate when inherited auth is required."
 		case "provider_api_key_mode":
 			return "Boolean toggle for provider authentication mode: true selects provider-api-key and false selects oauth, overriding mode when set. Use fibe_agents_duplicate to inherit existing auth from another Agent."
 		}

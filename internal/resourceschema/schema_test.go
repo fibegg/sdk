@@ -255,7 +255,11 @@ func TestRegistryCoversConcreteCreateUpdateSchemas(t *testing.T) {
 	if !reflect.DeepEqual(providerEnum, fibe.ValidProviders) {
 		t.Fatalf("agent.create provider enum = %#v, want %#v", providerEnum, fibe.ValidProviders)
 	}
-	modeDescription := createRepositories["mode"].(map[string]any)["description"].(string)
+	mode := createRepositories["mode"].(map[string]any)
+	if !reflect.DeepEqual(mode["enum"], []string{"oauth", "provider-api-key"}) {
+		t.Fatalf("agent.create mode enum = %#v", mode["enum"])
+	}
+	modeDescription := mode["description"].(string)
 	if !strings.Contains(modeDescription, "does not inherit auth") || !strings.Contains(modeDescription, "fibe_agents_duplicate") {
 		t.Fatalf("agent.create mode description should explain auth inheritance, got %q", modeDescription)
 	}
@@ -265,7 +269,7 @@ func TestRegistryCoversConcreteCreateUpdateSchemas(t *testing.T) {
 		t.Fatalf("spec.create schema missing")
 	}
 	specCreateRepositories := specCreate.(map[string]any)["properties"].(map[string]any)
-	for _, field := range []string{"schedule_config", "trigger_config", "muti_config"} {
+	for _, field := range []string{"schedule_config", "trigger_config"} {
 		repository, ok := specCreateRepositories[field].(map[string]any)
 		if !ok {
 			t.Fatalf("spec.create missing %q: %#v", field, specCreateRepositories)
@@ -282,12 +286,6 @@ func TestRegistryCoversConcreteCreateUpdateSchemas(t *testing.T) {
 	}
 	if _, ok := triggerRepositories["event_type"].(map[string]any)["enum"]; !ok {
 		t.Fatalf("spec.trigger_config.event_type enum missing: %#v", triggerRepositories["event_type"])
-	}
-	mutiRepositories := specCreateRepositories["muti_config"].(map[string]any)["properties"].(map[string]any)
-	for _, field := range []string{"enabled", "language", "repository_id", "agent_id", "prompt_template"} {
-		if _, ok := mutiRepositories[field]; !ok {
-			t.Fatalf("spec.muti_config missing %q: %#v", field, mutiRepositories)
-		}
 	}
 	scheduleRepositories := specCreateRepositories["schedule_config"].(map[string]any)["properties"].(map[string]any)
 	for _, field := range []string{"enabled", "cron", "host_id"} {
@@ -314,15 +312,15 @@ func TestRegistryCoversConcreteCreateUpdateSchemas(t *testing.T) {
 			"max_retries":     2,
 			"prompt_template": "Fix {{logs}}",
 		},
-		"muti_config": map[string]any{
-			"enabled":         true,
-			"language":        "ruby",
-			"repository_id":   "api",
-			"agent_id":        "fixer",
-			"prompt_template": "Fix {{diff}}",
-		},
 	}); err != nil {
 		t.Fatalf("spec.create config payload should validate: %v", err)
+	}
+
+	for _, op := range []string{"create", "update"} {
+		schema, _, _, _ := SchemaFor("spec", op)
+		if _, ok := schema.(map[string]any)["properties"].(map[string]any)["muti_config"]; ok {
+			t.Fatalf("spec.%s still exposes retired muti_config", op)
+		}
 	}
 
 	catalog := Catalog()

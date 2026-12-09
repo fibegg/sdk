@@ -19,7 +19,6 @@ type Spec struct {
 	JobMode                   *bool               `json:"job_mode"`
 	PlaygroundCount           *int64              `json:"playground_count"`
 	TriggerEnabled            *bool               `json:"trigger_enabled"`
-	MutiMode                  *bool               `json:"muti_mode"`
 	CreatedAt                 *time.Time          `json:"created_at"`
 	UpdatedAt                 *time.Time          `json:"updated_at"`
 	SourceTemplateVersionID   *int64              `json:"source_template_version_id"`
@@ -32,7 +31,6 @@ type Spec struct {
 	MountedFiles   []MountedFileInfo `json:"mounted_files,omitempty"`
 	Credentials    any               `json:"credentials,omitempty"`
 	TriggerConfig  map[string]any    `json:"trigger_config,omitempty"`
-	MutiConfig     map[string]any    `json:"muti_config,omitempty"`
 	ScheduleConfig map[string]any    `json:"schedule_config,omitempty"`
 }
 
@@ -67,7 +65,6 @@ type SpecCreateParams struct {
 	JobMode            *bool                     `json:"job_mode,omitempty"`
 	Services           []SpecServiceDef          `json:"services,omitempty"`
 	TriggerConfig      map[string]any            `json:"trigger_config,omitempty"`
-	MutiConfig         map[string]any            `json:"muti_config,omitempty"`
 	ScheduleConfig     map[string]any            `json:"schedule_config,omitempty"`
 }
 
@@ -138,7 +135,6 @@ type SpecUpdateParams struct {
 	JobMode            *bool                     `json:"job_mode,omitempty"`
 	Services           []SpecServiceDef          `json:"services,omitempty"`
 	TriggerConfig      map[string]any            `json:"trigger_config,omitempty"`
-	MutiConfig         map[string]any            `json:"muti_config,omitempty"`
 	ScheduleConfig     map[string]any            `json:"schedule_config,omitempty"`
 }
 

@@ -15900,37 +15900,6 @@
           "usage": "Job-mode Spec for Tasks (Enterprise)"
         },
         {
-          "name": "muti-agent-id",
-          "type": "string",
-          "default": "",
-          "usage": "Legacy Muti Agent ID or name (ignored by current servers)"
-        },
-        {
-          "name": "muti-enabled",
-          "type": "bool",
-          "default": "false",
-          "no_opt_default": "true",
-          "usage": "Legacy Muti flag (ignored by current servers)"
-        },
-        {
-          "name": "muti-language",
-          "type": "string",
-          "default": "",
-          "usage": "Legacy Muti language flag (ignored by current servers)"
-        },
-        {
-          "name": "muti-prompt-template",
-          "type": "string",
-          "default": "",
-          "usage": "Legacy Muti prompt template text or @file path (ignored by current servers)"
-        },
-        {
-          "name": "muti-repository",
-          "type": "string",
-          "default": "",
-          "usage": "Legacy Muti Repository ID or name (ignored by current servers)"
-        },
-        {
           "name": "name",
           "type": "string",
           "default": "",
@@ -16710,37 +16679,6 @@
           "default": "false",
           "no_opt_default": "true",
           "usage": "Update job-mode setting"
-        },
-        {
-          "name": "muti-agent-id",
-          "type": "string",
-          "default": "",
-          "usage": "Legacy Muti Agent ID or name (ignored by current servers)"
-        },
-        {
-          "name": "muti-enabled",
-          "type": "bool",
-          "default": "false",
-          "no_opt_default": "true",
-          "usage": "Legacy Muti flag (ignored by current servers)"
-        },
-        {
-          "name": "muti-language",
-          "type": "string",
-          "default": "",
-          "usage": "Legacy Muti language flag (ignored by current servers)"
-        },
-        {
-          "name": "muti-prompt-template",
-          "type": "string",
-          "default": "",
-          "usage": "Legacy Muti prompt template text or @file path (ignored by current servers)"
-        },
-        {
-          "name": "muti-repository",
-          "type": "string",
-          "default": "",
-          "usage": "Legacy Muti Repository ID or name (ignored by current servers)"
         },
         {
           "name": "name",

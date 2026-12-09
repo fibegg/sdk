@@ -34,7 +34,6 @@ func TestCLIInvalidLocalInputsNeverRequest(t *testing.T) {
 		{"greenfield-file", greenfieldCmd, []string{"--name", "fixture", "--template-body", missing}, "read text file"},
 		{"switch-file", pgSwitchTemplateCmd, []string{"fixture", "--template-body", missing}, "read text file"},
 		{"trigger-file", psCreateCmd, []string{"--name", "fixture", "--trigger-prompt-template", missing}, "read text file"},
-		{"muti-file", psUpdateCmd, []string{"fixture", "--muti-prompt-template", missing}, "read text file"},
 		{"missing-map-separator", launchCmd, []string{"--compose", "services: {}", "--repository", "repo"}, "expects REPOSITORY"},
 		{"empty-map-key", launchCmd, []string{"--compose", "services: {}", "--repository", "=repo"}, "expects REPOSITORY"},
 		{"empty-map-target", launchCmd, []string{"--compose", "services: {}", "--repository", "repo="}, "expects REPOSITORY"},

@@ -40,7 +40,8 @@ func TestMCPEditionStdioHelper(t *testing.T) {
 
 func TestMCPEditionReleasedOutput(t *testing.T) {
 	// SHA-256 of the literal JSON-RPC result for tools/list, and the
-	// literal content text for tools/call, captured from main at a3ff8f2.
+	// literal content text for tools/call, captured from main at a3ff8f2
+	// and updated when approved changes affect a surface.
 	raw, err := os.ReadFile("testdata/mcp-edition-v0.3.12.json")
 	require.NoError(t, err)
 	var snapshots map[string]map[string]string
@@ -149,7 +150,7 @@ func assertMCPReleasedSnapshot(t *testing.T, domain, tier, mode string, snapshot
 	}
 }
 
-// Keep the v0.3.12 bytes as a baseline. Restore only the two reviewed
+// Restore the two reviewed v0.3.12
 // descriptions before comparing; every other field keeps its original bytes.
 func normalizeReleasedMCPDescriptions(surface string, content []byte) []byte {
 	const status = "[MODE:DIALOG] Verify repository readiness. Results describe repository access and may include runtime writability or fork and mirror guidance."
