@@ -70,7 +70,7 @@ func (s *Server) registerGreenfieldTools() {
 		mcp.WithString("github_ref", mcp.Description("Git branch, tag, or commit for the config file. Optional.")),
 		mcp.WithString("github_account", mcp.Description("GitHub App installation account owner to use when multiple installations are connected.")),
 		mcp.WithNumber("github_installation_id", mcp.Description("GitHub App installation ID to use when multiple installations are connected.")),
-		mcp.WithString("git_provider", mcp.Description("Destination Git provider: gitea or github. Optional; defaults to gitea here (pass github on Community or Enterprise Teams).")),
+		mcp.WithString("git_provider", mcp.Description("Destination Git provider: gitea or github. Optional; the installation chooses a provider when omitted.")),
 		mcp.WithBoolean("private", mcp.Description("Create the destination repository as private. Optional; Fibe defaults Gitea greenfield repositories to private.")),
 		mcp.WithString("host_id_or_name", mcp.Description("Target Host ID or name. Optional; defaults to FIBE_HOST_ID or the sole launchable Host.")),
 		mcp.WithObject("variables", mcp.Description("Template variables map, for example {\"app_name\":\"Tower\"}. Optional.")),
@@ -89,10 +89,6 @@ func greenfieldArgsWithClient(ctx context.Context, c *fibe.Client, args map[stri
 		return nil, 0, fmt.Errorf("pass only one of template_body or template_body_path")
 	}
 
-	gitProvider := argString(args, "git_provider")
-	if gitProvider == "" {
-		gitProvider = "gitea"
-	}
 	var private *bool
 	if _, ok := args["private"]; ok {
 		value := argBool(args, "private")
@@ -153,7 +149,7 @@ func greenfieldArgsWithClient(ctx context.Context, c *fibe.Client, args map[stri
 		TemplateVersionID:  templateVersionID,
 		Version:            version,
 		TemplateBody:       templateBody,
-		GitProvider:        gitProvider,
+		GitProvider:        argString(args, "git_provider"),
 		Private:            private,
 		HostID:             hostID,
 		HostIdentifier:     hostIdentifier,

@@ -158,7 +158,7 @@ func (s *Server) registerAgentActionTools() {
 		},
 	}, mcp.NewTool("fibe_agents_delete_conversation",
 		mcp.WithDescription("[MODE:SIDEEFFECTS] Delete an Agent conversation."),
-		withRawInputSchema(agentConversationInputSchema("Agent ID or name.", true)),
+		withRawInputSchema(agentDeleteConversationInputSchema()),
 	))
 
 	s.addTool(&toolImpl{
@@ -246,6 +246,15 @@ func agentConversationInputSchema(description string, requireConversation bool) 
 	}
 	if requireConversation {
 		schema["required"] = []string{"id_or_name", "conversation_id"}
+	}
+	return schema
+}
+
+func agentDeleteConversationInputSchema() map[string]any {
+	schema := agentConversationInputSchema("Agent ID or name.", true)
+	schema["properties"].(map[string]any)["confirm"] = map[string]any{
+		"type":        "boolean",
+		"description": "Set true to confirm deletion unless the MCP server runs with --yolo.",
 	}
 	return schema
 }

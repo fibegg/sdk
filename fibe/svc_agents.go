@@ -338,22 +338,13 @@ func (s *AgentService) AddMountedFile(ctx context.Context, id int64, file io.Rea
 }
 
 func (s *AgentService) AddMountedFileByIdentifier(ctx context.Context, identifier string, file io.Reader, fileName string, params *MountedFileParams) (*Agent, error) {
-	fields := map[string]string{
-		"mount_path": params.MountPath,
-	}
-	if params.ReadOnly != nil {
-		if *params.ReadOnly {
-			fields["readonly"] = "true"
-		} else {
-			fields["readonly"] = "false"
-		}
-	}
-	for _, svc := range params.TargetServices {
-		fields["target_services[]"] = svc
+	fields, err := params.multipartFields()
+	if err != nil {
+		return nil, err
 	}
 	path := identifierPath("/api/agents", identifier) + "/mounts"
 	var result Agent
-	err := s.client.doMultipart(ctx, http.MethodPost, path, fields, "file", fileName, file, &result)
+	err = s.client.doMultipart(ctx, http.MethodPost, path, fields, "file", fileName, file, &result)
 	if err != nil {
 		return nil, err
 	}

@@ -30,7 +30,7 @@ func (s *Server) registerTeamTools() {
 				return nil, err
 			}
 			return handler(ctx, c, team, args)
-		}}, mcp.NewTool(name, withRawInputSchema(schema)))
+		}}, mcp.NewTool(name, mcp.WithDescription(description), withRawInputSchema(schema)))
 	}
 	add("fibe_team_principals_list", "List Team service principals.", "Client.TeamServicePrincipals", true, false, map[string]any{}, nil, func(ctx context.Context, c *fibe.Client, team int64, _ map[string]any) (any, error) {
 		return c.TeamServicePrincipals(ctx, team)

@@ -1242,7 +1242,7 @@
             "type": "string"
           },
           "git_provider": {
-            "description": "Destination Git provider: gitea or github. Optional; defaults to gitea here (pass github on Community or Enterprise Teams).",
+            "description": "Destination Git provider: gitea or github. Optional; the installation chooses a provider when omitted.",
             "enum": [
               "gitea",
               "github"
@@ -2215,8 +2215,15 @@
             "type": "string"
           },
           "return": {
-            "description": "Optional JSONPath string to project the response result field (the runtime also accepts an object literal with JSONPath values).",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object"
+              }
+            ],
+            "description": "Optional JSONPath string or object literal with JSONPath values to project the result."
           },
           "steps": {
             "description": "Ordered list of steps to execute.\n\nEach step is one of:\n  {\"id\": \"step_id\", \"tool\": \"tool_name\", \"args\": {...}}         (single tool call)\n  {\"parallel\": [step, ...]}                                     (independent concurrent steps)\n  {\"id\": \"step_id\", \"for_each\": \"$.list\", \"as\": \"item\",\n    \"steps\": [step, ...], \"collect\": \"$.field\"}                 (fan-out)\n\nArgs may contain JSONPath references starting with \"$.\", resolved against the map of prior step outputs.",
@@ -2423,6 +2430,10 @@
             "description": "Inline body for body-only artefacts.",
             "type": "string"
           },
+          "content": {
+            "description": "Alias for body.",
+            "type": "string"
+          },
           "content_base64": {
             "description": "Base64-encoded file content.",
             "type": "string"
@@ -2469,11 +2480,13 @@
           "skill_enabled": {
             "description": "Enable this artefact skill by default.",
             "type": "boolean"
+          },
+          "title": {
+            "description": "Alias for name.",
+            "type": "string"
           }
         },
-        "required": [
-          "name"
-        ],
+        "required": [],
         "type": "object"
       }
     },
@@ -3223,6 +3236,10 @@
       "input_schema": {
         "additionalProperties": false,
         "properties": {
+          "confirm": {
+            "description": "Set true to confirm deletion unless the MCP server runs with --yolo.",
+            "type": "boolean"
+          },
           "conversation_id": {
             "description": "Specific conversation or thread ID.",
             "type": "string"

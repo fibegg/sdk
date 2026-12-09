@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/fibegg/sdk/internal/resourceschema"
@@ -76,7 +77,7 @@ func (s *Server) registerStaticResources() {
 //
 //	fibe://schema/{resource}          (playground, agent, ...)
 //	fibe://schema/{resource}/{op}     (create, update)
-//	fibe://help/{path}                 (e.g., fibe://help/playgrounds/create)
+//	fibe://help/{+path}                 (e.g., fibe://help/playgrounds/create)
 //	fibe://pipelines/{pipeline_id}     (cached pipeline result)
 func (s *Server) registerResourceTemplates() {
 	// Schema per resource and operation. Register the two-segment form
@@ -137,12 +138,16 @@ func (s *Server) registerResourceTemplates() {
 	), schemaHandler)
 
 	s.mcp.AddResourceTemplate(mcp.NewResourceTemplate(
-		"fibe://help/{path}",
+		"fibe://help/{+path}",
 		"Fibe CLI extended help",
 		mcp.WithTemplateDescription("Full CLI help for a fibe command path, including usage, flags, and examples."),
 		mcp.WithTemplateMIMEType("text/plain"),
 	), func(ctx context.Context, req mcp.ReadResourceRequest) ([]mcp.ResourceContents, error) {
-		path, _ := parseURIPath(req.Params.URI, "fibe://help/")
+		escaped, _ := parseURIPath(req.Params.URI, "fibe://help/")
+		path, err := url.PathUnescape(escaped)
+		if err != nil {
+			return nil, fmt.Errorf("invalid help path: %w", err)
+		}
 		if s.cfg.CobraRoot == nil {
 			return nil, fmt.Errorf("help unavailable: server started without CobraRoot")
 		}

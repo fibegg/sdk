@@ -3,6 +3,7 @@ package fibe
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"time"
 )
 
@@ -156,6 +157,21 @@ type MountedFileParams struct {
 	TargetServices []string `json:"target_services,omitempty"`
 	ReadOnly       *bool    `json:"readonly,omitempty"`
 	ArtefactID     *int64   `json:"artefact_id,omitempty"`
+}
+
+func (p *MountedFileParams) multipartFields() (map[string]string, error) {
+	fields := map[string]string{"mount_path": p.MountPath}
+	if p.ReadOnly != nil {
+		fields["readonly"] = strconv.FormatBool(*p.ReadOnly)
+	}
+	if len(p.TargetServices) > 0 {
+		services, err := json.Marshal(p.TargetServices)
+		if err != nil {
+			return nil, err
+		}
+		fields["target_services"] = string(services)
+	}
+	return fields, nil
 }
 
 type MountedFileUpdateParams struct {

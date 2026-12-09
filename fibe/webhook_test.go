@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -110,5 +111,22 @@ func TestVerifyWebhookSignatureWithMaxAge_RejectsFutureTimestamp(t *testing.T) {
 	req := signedWebhookRequest(t, body, "secret")
 	if _, err := VerifyWebhookSignatureWithMaxAge(req, "secret", time.Hour); err == nil || !strings.Contains(err.Error(), "future") {
 		t.Fatalf("error = %v", err)
+	}
+}
+
+func TestVerifyWebhookSignature_NativeTestDelivery(t *testing.T) {
+	now := time.Now().UTC().Truncate(time.Second)
+	body := []byte(`{"message":"Test delivery","timestamp":` + strconv.FormatInt(now.Unix(), 10) + `}`)
+	req := signedWebhookRequest(t, body, "secret")
+	req.Header.Set("X-Webhook-Signature", "sha256="+req.Header.Get("X-Fibe-Signature"))
+	req.Header.Del("X-Fibe-Signature")
+	req.Header.Set("X-Webhook-Event", "webhook.test")
+
+	payload, err := VerifyWebhookSignatureWithMaxAge(req, "secret", time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if payload.Event != "webhook.test" || payload.Timestamp != now.Format(time.RFC3339) || payload.Data["message"] != "Test delivery" {
+		t.Fatalf("unexpected payload: %+v", payload)
 	}
 }

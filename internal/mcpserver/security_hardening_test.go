@@ -165,9 +165,16 @@ func TestHTTPTransportDeniesLocalPlaygroundAndMemoryTools(t *testing.T) {
 
 func TestHTTPTransportDetectsNestedLocalCapabilities(t *testing.T) {
 	tool := &toolImpl{name: "fibe_resource_mutate", tier: tierBase}
-	args := map[string]any{"payload": map[string]any{"content_path": "/tmp/private"}}
-	if !isLocalCapability(tool, args) {
-		t.Fatal("nested content_path was not classified as a local capability")
+	for key, path := range map[string]any{
+		"content_path":       "fixture.txt",
+		"compose_yaml_path":  "compose.yml",
+		"template_body_path": "template.yml",
+		"attachment_paths":   []any{"fixture.txt"},
+	} {
+		args := map[string]any{"payload": map[string]any{key: path}}
+		if !isLocalCapability(tool, args) {
+			t.Errorf("nested %s was not classified as a local capability", key)
+		}
 	}
 }
 

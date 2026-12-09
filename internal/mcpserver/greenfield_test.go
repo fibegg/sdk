@@ -23,8 +23,8 @@ func TestGreenfieldArgsUseEnvHostID(t *testing.T) {
 	if params.HostID == nil || *params.HostID != 88 {
 		t.Fatalf("host_id=%v want 88", params.HostID)
 	}
-	if params.GitProvider != "gitea" {
-		t.Fatalf("git_provider=%q want gitea", params.GitProvider)
+	if params.GitProvider != "" {
+		t.Fatalf("git_provider=%q want server default", params.GitProvider)
 	}
 	if params.Private == nil || *params.Private != true {
 		t.Fatalf("private=%v want true", params.Private)

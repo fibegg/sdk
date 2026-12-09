@@ -228,3 +228,34 @@ func isNilReflectValue(value reflect.Value) bool {
 		return false
 	}
 }
+
+func TestMountedFileUploadsKeepEveryTargetService(t *testing.T) {
+	targets := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		targets <- r.FormValue("target_services")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"id":1}`)
+	}))
+	defer server.Close()
+	client := NewClient(WithDomain(server.URL), WithAPIKey("test"))
+	params := &MountedFileParams{MountPath: "/app/file.txt", TargetServices: []string{"app", "worker"}}
+
+	for _, resource := range []string{"spec", "agent"} {
+		t.Run(resource, func(t *testing.T) {
+			file := strings.NewReader("fixture")
+			var err error
+			switch resource {
+			case "spec":
+				err = client.Specs.AddMountedFile(context.Background(), 1, file, "file.txt", params)
+			case "agent":
+				_, err = client.Agents.AddMountedFile(context.Background(), 1, file, "file.txt", params)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := <-targets; got != `["app","worker"]` {
+				t.Fatalf("target_services = %q", got)
+			}
+		})
+	}
+}

@@ -62,6 +62,13 @@ var WebhookKnownEvents = []string{
 	"webhook_endpoint.updated",
 	"webhook_endpoint.destroyed",
 	"webhook.test",
+	"playground.maintenance.changed",
+	"playground.playguard.compose_retry",
+	"mutter.destroyed",
+	"task.created",
+	"task.updated",
+	"task.completed",
+	"*",
 }
 
 type WebhookEndpoint struct {

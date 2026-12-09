@@ -27,7 +27,7 @@ func (s *Server) registerFeedbackMutationTools() {
 					backendArgs[k] = v
 				}
 			}
-			if playgroundIdentifier := argString(args, "playground_id_or_name"); playgroundIdentifier != "" {
+			if playgroundIdentifier, ok := argIdentifier(args, "playground_id_or_name", ""); ok {
 				backendArgs["playground_id"] = playgroundIdentifier
 			}
 			if err := bindArgs(backendArgs, &p); err != nil {

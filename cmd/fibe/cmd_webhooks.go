@@ -148,8 +148,8 @@ REQUIRED FLAGS:
 OPTIONAL FLAGS:
   --secret          Signing secret (auto-generated when omitted)
   --description     Endpoint description
-  --event-filter    Restrict an event to a resource ID (repeatable, format: event=id)
-  --tool-filter     Restrict an event to an MCP tool name (repeatable, format: event=tool)
+  --event-filter    Restrict an event to a resource ID (repeatable, format: event=id1,id2)
+  --tool-filter     Restrict an event to an MCP tool name (repeatable, format: event=tool1,tool2)
 
 Filter keys must match event names from 'fibe webhooks event-types'. Tool filters
 match payload.tool_name; built-in lifecycle publishers omit it, so tool filters
@@ -183,7 +183,7 @@ EXAMPLES:
 				if params.EventFilters == nil {
 					params.EventFilters = map[string]any{}
 				}
-				for _, ef := range eventFilters {
+				for _, ef := range combineWebhookFilterValues(eventFilters) {
 					eq := strings.Index(ef, "=")
 					if eq < 1 || eq == len(ef)-1 {
 						return fmt.Errorf("invalid --event-filter %q: expected event=id1,id2", ef)
@@ -204,7 +204,7 @@ EXAMPLES:
 				if params.ToolFilters == nil {
 					params.ToolFilters = map[string][]string{}
 				}
-				for _, tf := range toolFilters {
+				for _, tf := range combineWebhookFilterValues(toolFilters) {
 					eq := strings.Index(tf, "=")
 					if eq < 1 || eq == len(tf)-1 {
 						return fmt.Errorf("invalid --tool-filter %q: expected event=tool1,tool2", tf)
@@ -243,8 +243,8 @@ EXAMPLES:
 	cmd.Flags().StringVar(&urlStr, "url", "", "Delivery URL (required)")
 	cmd.Flags().StringVar(&secret, "secret", "", "Signing secret (optional; auto-generated when omitted)")
 	cmd.Flags().StringSliceVar(&events, "event", nil, "Event types (required, repeatable)")
-	cmd.Flags().StringSliceVar(&eventFilters, "event-filter", nil, "Event filter (repeatable, format: event=id; use --from-file for multiple IDs)")
-	cmd.Flags().StringSliceVar(&toolFilters, "tool-filter", nil, "Tool filter (repeatable, format: event=tool; use --from-file for multiple tools)")
+	cmd.Flags().StringSliceVar(&eventFilters, "event-filter", nil, "Event filter (repeatable, format: event=id1,id2)")
+	cmd.Flags().StringSliceVar(&toolFilters, "tool-filter", nil, "Tool filter (repeatable, format: event=tool1,tool2)")
 	cmd.Flags().StringVar(&desc, "description", "", "Description")
 	return cmd
 }
@@ -263,8 +263,8 @@ OPTIONAL FLAGS:
   --enabled         Enable or disable the endpoint (only sent when explicitly set)
   --description     New description
   --event           Subscribed events (repeatable, replaces existing list)
-  --event-filter    Restrict an event to a resource ID (repeatable, format: event=id)
-  --tool-filter     Restrict an event to an MCP tool name (repeatable, format: event=tool)
+  --event-filter    Restrict an event to a resource ID (repeatable, format: event=id1,id2)
+  --tool-filter     Restrict an event to an MCP tool name (repeatable, format: event=tool1,tool2)
 
 Filter keys must match event names from 'fibe webhooks event-types'. Tool filters
 match payload.tool_name; built-in lifecycle publishers omit it, so tool filters
@@ -305,7 +305,7 @@ EXAMPLES:
 				if params.EventFilters == nil {
 					params.EventFilters = map[string]any{}
 				}
-				for _, ef := range eventFilters {
+				for _, ef := range combineWebhookFilterValues(eventFilters) {
 					eq := strings.Index(ef, "=")
 					if eq < 1 || eq == len(ef)-1 {
 						return fmt.Errorf("invalid --event-filter %q: expected event=id1,id2", ef)
@@ -326,7 +326,7 @@ EXAMPLES:
 				if params.ToolFilters == nil {
 					params.ToolFilters = map[string][]string{}
 				}
-				for _, tf := range toolFilters {
+				for _, tf := range combineWebhookFilterValues(toolFilters) {
 					eq := strings.Index(tf, "=")
 					if eq < 1 || eq == len(tf)-1 {
 						return fmt.Errorf("invalid --tool-filter %q: expected event=tool1,tool2", tf)
@@ -359,9 +359,23 @@ EXAMPLES:
 	cmd.Flags().StringVar(&description, "description", "", "New description")
 	cmd.Flags().BoolVar(&enabled, "enabled", true, "Enable or disable the endpoint (only sent when explicitly set)")
 	cmd.Flags().StringSliceVar(&events, "event", nil, "Subscribed event (repeatable)")
-	cmd.Flags().StringSliceVar(&eventFilters, "event-filter", nil, "Event filter (repeatable, format: event=id; use --from-file for multiple IDs)")
-	cmd.Flags().StringSliceVar(&toolFilters, "tool-filter", nil, "Tool filter (repeatable, format: event=tool; use --from-file for multiple tools)")
+	cmd.Flags().StringSliceVar(&eventFilters, "event-filter", nil, "Event filter (repeatable, format: event=id1,id2)")
+	cmd.Flags().StringSliceVar(&toolFilters, "tool-filter", nil, "Tool filter (repeatable, format: event=tool1,tool2)")
 	return cmd
+}
+
+// StringSlice splits comma-separated flag values. A segment with no equals
+// sign continues the previous filter's value list.
+func combineWebhookFilterValues(segments []string) []string {
+	var filters []string
+	for _, segment := range segments {
+		if len(filters) > 0 && !strings.Contains(segment, "=") {
+			filters[len(filters)-1] += "," + segment
+			continue
+		}
+		filters = append(filters, segment)
+	}
+	return filters
 }
 
 func whDeleteCmd() *cobra.Command {

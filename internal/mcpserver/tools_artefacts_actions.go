@@ -18,9 +18,13 @@ func (s *Server) registerArtefactActionTools() {
 		tier:        tierBase,
 		annotations: toolAnnotations{},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
+			name := argString(args, "name")
+			if name == "" {
+				name = argString(args, "title")
+			}
 			filename := argString(args, "filename")
 			if filename == "" {
-				filename = argString(args, "name")
+				filename = name
 			}
 
 			reader, hasFile, err := artefactUploadReader(args)
@@ -31,8 +35,11 @@ func (s *Server) registerArtefactActionTools() {
 			if body == "" {
 				body = argString(args, "content_text")
 			}
+			if body == "" {
+				body = argString(args, "content")
+			}
 			if !hasFile && body == "" {
-				return nil, fmt.Errorf("content_base64, content_path, body, or content_text is required")
+				return nil, fmt.Errorf("content_base64, content_path, body, content_text, or content is required")
 			}
 			if filename == "" {
 				filename = "artefact.md"
@@ -53,6 +60,7 @@ func (s *Server) registerArtefactActionTools() {
 			if err := bindIdentifierArgs(backendArgs, &p, "playground_id"); err != nil {
 				return nil, err
 			}
+			p.Name = name
 			if body != "" {
 				p.Body = body
 			}
@@ -81,7 +89,8 @@ func (s *Server) registerArtefactActionTools() {
 		},
 	}, mcp.NewTool("fibe_artefact_upload",
 		mcp.WithDescription("[MODE:SIDEEFFECTS] Upload and save a Library artefact (file or inline body) for an Agent or the authenticated account."),
-		mcp.WithString("name", mcp.Required(), mcp.Description("Artefact display name. Also used as the filename fallback.")),
+		mcp.WithString("name", mcp.Description("Artefact display name. Also used as the filename fallback.")),
+		mcp.WithString("title", mcp.Description("Alias for name.")),
 		mcp.WithString("agent_id_or_name", mcp.Description("Optional Agent ID or name; defaults to FIBE_AGENT_ID when set, otherwise creates an account-owned artefact.")),
 		mcp.WithString("playground_id_or_name", mcp.Description("Optional Playground ID or name to associate with the artefact.")),
 		mcp.WithString("filename", mcp.Description("Target filename; defaults to name when omitted (or artefact.md).")),
@@ -90,13 +99,14 @@ func (s *Server) registerArtefactActionTools() {
 		mcp.WithString("content_path", mcp.Description("Absolute local file path to read (local MCP only).")),
 		mcp.WithString("body", mcp.Description("Inline body for body-only artefacts.")),
 		mcp.WithString("content_text", mcp.Description("Alias for body.")),
+		mcp.WithString("content", mcp.Description("Alias for body.")),
 		mcp.WithBoolean("skill", mcp.Description("Expose this artefact as a skill.")),
 		mcp.WithBoolean("skill_enabled", mcp.Description("Enable this artefact skill by default.")),
 	))
 }
 
 func artefactUploadReader(args map[string]any) (io.Reader, bool, error) {
-	if argString(args, "content_base64") == "" && argString(args, "content") == "" && argString(args, "content_path") == "" {
+	if argString(args, "content_base64") == "" && argString(args, "content_path") == "" {
 		return nil, false, nil
 	}
 	reader, err := decodeFileSource(args)

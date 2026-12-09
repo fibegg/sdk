@@ -1,6 +1,7 @@
 package integration
 
 import (
+	"bytes"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
@@ -322,6 +323,15 @@ func TestWebhook_TestEndpointDeliversSignedPayload(t *testing.T) {
 	}
 	if len(request.Body) == 0 {
 		t.Error("expected non-empty webhook payload body")
+	}
+
+	callback, err := http.NewRequest(http.MethodPost, "/", bytes.NewReader(request.Body))
+	requireNoError(t, err)
+	callback.Header = request.Headers
+	payload, err := fibe.VerifyWebhookSignature(callback, secret)
+	requireNoError(t, err)
+	if payload.Event != "webhook.test" || payload.Data["message"] != "Test delivery" || payload.Timestamp == "" {
+		t.Errorf("unexpected SDK webhook payload: %#v", payload)
 	}
 
 	historyCtx, cancelHistory := ctxTimeout(webhookTimeout())

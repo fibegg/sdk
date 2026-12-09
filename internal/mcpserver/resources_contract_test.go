@@ -20,7 +20,9 @@ func TestAllMCPResourcesAreReadableThroughJSONRPC(t *testing.T) {
 	defer api.Close()
 
 	root := &cobra.Command{Use: "fibe"}
-	root.AddCommand(&cobra.Command{Use: "playgrounds", Long: "Playground help fixture"})
+	playgrounds := &cobra.Command{Use: "playgrounds", Long: "Playground help fixture"}
+	playgrounds.AddCommand(&cobra.Command{Use: "list", Long: "Playground list help fixture"})
+	root.AddCommand(playgrounds)
 	server := New(Config{
 		APIKey:                "fixture",
 		Domain:                api.URL,
@@ -48,6 +50,8 @@ func TestAllMCPResourcesAreReadableThroughJSONRPC(t *testing.T) {
 		"fibe://schema/playground",
 		"fibe://schema/playground/create",
 		"fibe://help/playgrounds",
+		"fibe://help/playgrounds/list",
+		"fibe://help/playgrounds%2Flist",
 		"fibe://pipelines/" + pipelineID,
 		"fibe://pipelines/missing",
 	} {
@@ -72,6 +76,10 @@ func TestAllMCPResourcesAreReadableThroughJSONRPC(t *testing.T) {
 			encoded, err := json.Marshal(response)
 			if err != nil {
 				t.Fatal(err)
+			}
+			if strings.HasSuffix(uri, "list") && strings.HasPrefix(uri, "fibe://help/") &&
+				!strings.Contains(string(encoded), "Playground list help fixture") {
+				t.Fatalf("nested help response = %s", encoded)
 			}
 			if !strings.Contains(string(encoded), `"result"`) {
 				t.Fatalf("resource %s response = %s", uri, encoded)

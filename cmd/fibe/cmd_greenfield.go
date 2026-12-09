@@ -70,8 +70,6 @@ EXAMPLES:
 			}
 			if cmd.Flags().Changed("git-provider") {
 				params.GitProvider = gitProvider
-			} else if params.GitProvider == "" {
-				params.GitProvider = "gitea"
 			}
 			if cmd.Flags().Changed("private") {
 				params.Private = &private
@@ -204,7 +202,7 @@ EXAMPLES:
 
 	cmd.Flags().SortFlags = false
 	cmd.Flags().StringVar(&name, "name", "", "Repository and app name (optional with github-repo; must be unique)")
-	cmd.Flags().StringVar(&gitProvider, "git-provider", "gitea", "Destination Git provider: gitea or github (use github on Community and Enterprise Teams)")
+	cmd.Flags().StringVar(&gitProvider, "git-provider", "", "Destination Git provider: gitea or github (defaults to the installation setting)")
 	cmd.Flags().BoolVar(&private, "private", false, "Create destination repository as private")
 	cmd.Flags().StringVar(&templateID, "template", "", "Template ID or name to use (optional; defaults to base template)")
 	cmd.Flags().Int64Var(&templateVersionID, "template-version", 0, "Exact template version ID to use (optional)")

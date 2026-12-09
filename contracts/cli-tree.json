@@ -710,7 +710,7 @@
           "name": "provider",
           "type": "string",
           "default": "gemini",
-          "usage": "Provider: gemini, antigravity, claude-code, openai-codex, opencode (pass explicitly; cursor disabled for creation)"
+          "usage": "Provider: gemini, antigravity, claude-code, openai-codex, opencode (cursor disabled for creation)"
         },
         {
           "name": "provider-api-key-mode",
@@ -7567,8 +7567,8 @@
         {
           "name": "git-provider",
           "type": "string",
-          "default": "gitea",
-          "usage": "Destination Git provider: gitea or github (use github on Community and Enterprise Teams)"
+          "default": "",
+          "usage": "Destination Git provider: gitea or github (defaults to the installation setting)"
         },
         {
           "name": "private",
@@ -7941,7 +7941,7 @@
           "name": "port",
           "type": "int",
           "default": "22",
-          "usage": "SSH port (pass explicitly, e.g. 22)"
+          "usage": "SSH port"
         },
         {
           "name": "ssh-key",
@@ -21046,7 +21046,7 @@
           "name": "event-filter",
           "type": "stringSlice",
           "default": "[]",
-          "usage": "Event filter (repeatable, format: event=id; use --from-file for multiple IDs)"
+          "usage": "Event filter (repeatable, format: event=id1,id2)"
         },
         {
           "name": "secret",
@@ -21058,7 +21058,7 @@
           "name": "tool-filter",
           "type": "stringSlice",
           "default": "[]",
-          "usage": "Tool filter (repeatable, format: event=tool; use --from-file for multiple tools)"
+          "usage": "Tool filter (repeatable, format: event=tool1,tool2)"
         },
         {
           "name": "url",
@@ -21629,7 +21629,7 @@
           "name": "event-filter",
           "type": "stringSlice",
           "default": "[]",
-          "usage": "Event filter (repeatable, format: event=id; use --from-file for multiple IDs)"
+          "usage": "Event filter (repeatable, format: event=id1,id2)"
         },
         {
           "name": "secret",
@@ -21641,7 +21641,7 @@
           "name": "tool-filter",
           "type": "stringSlice",
           "default": "[]",
-          "usage": "Tool filter (repeatable, format: event=tool; use --from-file for multiple tools)"
+          "usage": "Tool filter (repeatable, format: event=tool1,tool2)"
         },
         {
           "name": "url",

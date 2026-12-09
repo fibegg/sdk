@@ -43,7 +43,7 @@ LIMITS:
 RETURN:
   Returns an envelope {steps, result, status, pipeline_id}, where steps maps each step ID to
   its output and result mirrors steps by default. Set "return" to a JSONPath string to project
-  result (the runtime also accepts an object literal with JSONPath values).
+  result, or pass an object literal with JSONPath values. Dry runs return the planned steps.
 
 CACHING:
   The full result envelope is cached per session for 5 minutes under pipeline_id, including
@@ -70,7 +70,10 @@ Args may contain JSONPath references starting with "$.", resolved against the ma
 			// shape (tool / parallel / for_each) itself.
 			withObjectItems(stepSchema()),
 		),
-		mcp.WithString("return", mcp.Description("Optional JSONPath string to project the response result field (the runtime also accepts an object literal with JSONPath values).")),
+		mcp.WithString("return", mcp.Description("Optional JSONPath string or object literal with JSONPath values to project the result."), func(property map[string]any) {
+			delete(property, "type")
+			property["anyOf"] = []map[string]string{{"type": "string"}, {"type": "object"}}
+		}),
 		mcp.WithBoolean("dry_run", mcp.Description("Validate step structure, tool names, and edition availability without executing tools. JSONPath references to prior step outputs are not evaluated during dry runs.")),
 		mcp.WithBoolean("cache", mcp.Description("Set false to skip caching this pipeline's result (default: true).")),
 		mcp.WithString("idempotency_key", mcp.Description("Optional key threaded through destructive steps for retry safety.")),
@@ -262,7 +265,11 @@ func (s *Server) runPipeline(ctx context.Context, raw map[string]any) (any, erro
 
 	var final any
 	if failure == nil {
-		projected, err := projectReturn(runner.bindings, req.Return)
+		projection := req.Return
+		if req.DryRun {
+			projection = nil
+		}
+		projected, err := projectReturn(runner.bindings, projection)
 		if err != nil {
 			return nil, err
 		}
@@ -602,6 +609,18 @@ func (r *pipelineRunner) execTool(stepPath string, step pipelineStep, scope map[
 		return errors.New("nested fibe_pipeline is not allowed")
 	}
 
+	if r.dryRun {
+		if err := r.state.claimStep(); err != nil {
+			return err
+		}
+		if step.ID != "" {
+			r.mu.Lock()
+			r.bindings[step.ID] = map[string]any{"dry_run": true, "tool": step.Tool, "args": step.Args}
+			r.mu.Unlock()
+		}
+		return nil
+	}
+
 	resolved, err := resolveArgs(step.Args, scope)
 	if err != nil {
 		return fmt.Errorf("resolve args for %q: %w", step.ID, err)
@@ -620,20 +639,6 @@ func (r *pipelineRunner) execTool(stepPath string, step pipelineStep, scope map[
 	}
 	if err := r.state.claimStep(); err != nil {
 		return err
-	}
-
-	if r.dryRun {
-		if tool, ok := r.srv.dispatcher.lookup(step.Tool); ok {
-			if err := r.srv.checkToolEdition(r.srv.sessionManifest(r.ctx), tool, resolved); err != nil {
-				return err
-			}
-		}
-		r.mu.Lock()
-		if step.ID != "" {
-			r.bindings[step.ID] = map[string]any{"dry_run": true, "tool": step.Tool, "args": resolved}
-		}
-		r.mu.Unlock()
-		return nil
 	}
 
 	// If the pipeline carries an idempotency_key, derive a stable per-step
@@ -733,6 +738,17 @@ func (r *pipelineRunner) execParallel(path string, steps []pipelineStep, scope m
 }
 
 func (r *pipelineRunner) execForEach(path string, step pipelineStep, scope map[string]any) error {
+	if r.dryRun {
+		// validatePipeline already checked the loop body. Its iteration
+		// count and bindings depend on actual tool outputs.
+		if step.ID != "" {
+			r.mu.Lock()
+			r.bindings[step.ID] = map[string]any{"dry_run": true, "for_each": step.ForEach}
+			r.mu.Unlock()
+		}
+		return nil
+	}
+
 	if step.As == "" {
 		return errors.New("for_each requires 'as'")
 	}

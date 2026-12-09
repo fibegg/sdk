@@ -39,7 +39,7 @@ EXAMPLES:
   fibe pg switch-template staging --template-body @template.yml --template-name my-app-branch --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			params := &fibe.PlaygroundTemplateSwitchParams{PlaygroundIdentifier: args[0]}
+			params := &fibe.PlaygroundTemplateSwitchParams{PlaygroundIdentifier: args[0], Wait: wait}
 			if err := applyFromFile(params); err != nil {
 				return err
 			}
@@ -77,7 +77,9 @@ EXAMPLES:
 			if cmd.Flags().Changed("confirm-warnings") {
 				params.ConfirmWarnings = confirmWarnings
 			}
-			params.Wait = wait
+			if cmd.Flags().Changed("wait") {
+				params.Wait = wait
+			}
 			if cmd.Flags().Changed("wait-timeout") {
 				params.WaitTimeoutSeconds = int64(waitTimeout / time.Second)
 			}

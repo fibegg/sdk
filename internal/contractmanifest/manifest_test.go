@@ -90,7 +90,19 @@ func TestV03PreservesExistingAPIOutsideApprovedFeatures(t *testing.T) {
 	baseline.Declarations = declarations
 	for i := range current.Declarations {
 		declaration := &current.Declarations[i]
-		declaration.Signature = strings.Join(strings.Fields(withoutApprovedFeatureFields(*declaration)), " ")
+		signature := withoutApprovedFeatureFields(*declaration)
+		if declaration.ID == "var.WebhookKnownEvents" {
+			// The Enterprise event catalogue added six events and accepts a wildcard.
+			const additions = "\t\"playground.maintenance.changed\",\n" +
+				"\t\"playground.playguard.compose_retry\",\n" +
+				"\t\"mutter.destroyed\",\n" +
+				"\t\"task.created\",\n\t\"task.updated\",\n\t\"task.completed\",\n" +
+				"\t\"*\",\n}"
+			if original, ok := strings.CutSuffix(signature, additions); ok {
+				signature = original + "}"
+			}
+		}
+		declaration.Signature = strings.Join(strings.Fields(signature), " ")
 	}
 	if problems := CompatibilityErrors(baseline, current); len(problems) > 0 {
 		t.Fatalf("unexpected changes outside the approved v0.3 features:\n%s", strings.Join(problems, "\n"))

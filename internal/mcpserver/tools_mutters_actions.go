@@ -61,8 +61,10 @@ Use this as the dedicated Agent progress channel. Keep body text concise. Use ty
 				return nil, err
 			}
 			var p fibe.MutterListParams
-			_ = bindArgs(args, &p)
-			if playgroundIdentifier := argString(args, "playground_id_or_name"); playgroundIdentifier != "" {
+			if err := bindArgs(args, &p); err != nil {
+				return nil, err
+			}
+			if playgroundIdentifier, ok := argIdentifier(args, "playground_id_or_name", ""); ok {
 				p.PlaygroundID = playgroundIdentifier
 			}
 			return c.Mutters.GetByAgentIdentifier(ctx, agentIdentifier, &p)

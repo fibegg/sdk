@@ -136,15 +136,9 @@ func (s *SpecService) AddMountedFile(ctx context.Context, id int64, file io.Read
 }
 
 func (s *SpecService) AddMountedFileByIdentifier(ctx context.Context, identifier string, file io.Reader, fileName string, params *MountedFileParams) error {
-	fields := map[string]string{
-		"mount_path": params.MountPath,
-	}
-	if params.ReadOnly != nil {
-		if *params.ReadOnly {
-			fields["readonly"] = "true"
-		} else {
-			fields["readonly"] = "false"
-		}
+	fields, err := params.multipartFields()
+	if err != nil {
+		return err
 	}
 	path := identifierPath("/api/specs", identifier) + "/mounts"
 	return s.client.doMultipart(ctx, http.MethodPost, path, fields, "file", fileName, file, nil)

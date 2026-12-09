@@ -750,7 +750,7 @@ func hostAutoconnectTokenSchema() map[string]any {
 	props["domain"].(map[string]any)["description"] = "Base domain name for the Host in the autoconnect script."
 	props["ip"].(map[string]any)["description"] = "Public IPv4 address or hostname for SSH access to the Host."
 	if sslMode, ok := props["ssl_mode"].(map[string]any); ok {
-		sslMode["enum"] = []string{"http", "dns"}
+		sslMode["enum"] = []string{"http", "https"}
 		sslMode["description"] = "SSL setup mode for the generated connect script."
 	}
 	props["dns_provider"].(map[string]any)["description"] = "DNS provider name for wildcard TLS challenges."

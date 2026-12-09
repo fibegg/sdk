@@ -142,11 +142,11 @@ func hostCreateCmd() *cobra.Command {
 REQUIRED FLAGS:
   --name                     Host name
   --host                     SSH hostname or IP address
-  --port                     SSH port (pass explicitly, e.g. 22)
   --user                     SSH username
   --ssh-key                  SSH private key content
 
 OPTIONAL FLAGS:
+  --port                     SSH port (defaults to 22)
   --status                   Initial status: active, disabled, or error
   --https-enabled            Enable or disable HTTPS routing
   --tls-certificate-source   TLS certificate source: automatic or provided
@@ -158,7 +158,7 @@ EXAMPLES:
   fibe hosts create --name prod --host 10.0.1.5 --port 22 --user deploy --ssh-key "$(cat ~/.ssh/id_ed25519)"` + generateSchemaDoc(&fibe.HostCreateParams{}),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
-			params := &fibe.HostCreateParams{}
+			params := &fibe.HostCreateParams{Port: port}
 			if err := applyFromFile(params); err != nil {
 				return err
 			}
@@ -223,7 +223,7 @@ EXAMPLES:
 	}
 	cmd.Flags().StringVar(&name, "name", "", "Host name (required)")
 	cmd.Flags().StringVar(&host, "host", "", "SSH hostname or IP address (required)")
-	cmd.Flags().IntVar(&port, "port", 22, "SSH port (pass explicitly, e.g. 22)")
+	cmd.Flags().IntVar(&port, "port", 22, "SSH port")
 	cmd.Flags().StringVar(&user, "user", "", "SSH username (required)")
 	cmd.Flags().StringVar(&sshKey, "ssh-key", "", "SSH private key content (required)")
 	cmd.Flags().StringVar(&status, "status", "", "Initial status (active, disabled, error)")

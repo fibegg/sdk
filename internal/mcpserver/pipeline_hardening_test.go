@@ -216,3 +216,34 @@ func TestPipelineProjectionErrorsAreNotSilentlyIgnored(t *testing.T) {
 		t.Fatalf("response = %#v", response)
 	}
 }
+
+func TestPipelineDryRunLeavesToolOutputReferencesUnevaluated(t *testing.T) {
+	srv := newPipelineHardeningServer(t, Config{})
+	srv.dispatcher.register(&toolImpl{name: "test_dry_run", handler: func(context.Context, *fibe.Client, map[string]any) (any, error) {
+		t.Fatal("dry run executed a tool")
+		return nil, nil
+	}})
+	response, err := srv.runPipeline(context.Background(), map[string]any{
+		"dry_run": true,
+		"steps": []any{
+			map[string]any{"id": "list", "tool": "test_dry_run"},
+			map[string]any{"id": "get", "tool": "test_dry_run", "args": map[string]any{"id": "$.list.data[0].id"}},
+			map[string]any{"id": "each", "for_each": "$.list.data", "as": "item", "steps": []any{
+				map[string]any{"tool": "test_dry_run", "args": map[string]any{"id": "$.item.id"}},
+			}},
+		},
+		"return": map[string]any{"name": "$.get.name"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	envelope := response.(map[string]any)
+	if envelope["status"] != "completed" || envelope["dry_run"] != true {
+		t.Fatalf("unexpected dry run envelope: %#v", envelope)
+	}
+	steps := envelope["steps"].(map[string]any)
+	args := steps["get"].(map[string]any)["args"].(map[string]any)
+	if args["id"] != "$.list.data[0].id" {
+		t.Fatalf("dry run lost the planned reference: %#v", args)
+	}
+}

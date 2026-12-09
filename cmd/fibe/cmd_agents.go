@@ -255,14 +255,13 @@ func agCreateCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "create",
 		Short: "Create a new Agent",
-		Long: `Create a new AI Agent with the specified provider.
+		Long: `Create a new AI Agent.
 
 REQUIRED FLAGS:
-  --name       Agent name
-  --provider   Provider type: gemini, antigravity, claude-code, openai-codex, opencode
-               (cursor is temporarily disabled for new Agents; pass --provider explicitly)
+  --name                      Agent name
 
 OPTIONAL FLAGS:
+  --provider                  Provider type (defaults to gemini)
   --sync                      Enable sync
   --syscheck                  Enable system checks
   --provider-api-key-mode     Use provider API key authentication instead of subscription/OAuth mode
@@ -289,7 +288,7 @@ EXAMPLES:
   fibe ag create --name builder --provider opencode --provider-api-key-mode --model-options openai/gpt-4.1` + generateSchemaDoc(&fibe.AgentCreateParams{}),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
-			params := &fibe.AgentCreateParams{}
+			params := &fibe.AgentCreateParams{Provider: provider}
 			if err := applyFromFile(params); err != nil {
 				return err
 			}
@@ -384,7 +383,7 @@ EXAMPLES:
 	}
 
 	cmd.Flags().StringVar(&name, "name", "", "Agent name (required)")
-	cmd.Flags().StringVar(&provider, "provider", "gemini", "Provider: gemini, antigravity, claude-code, openai-codex, opencode (pass explicitly; cursor disabled for creation)")
+	cmd.Flags().StringVar(&provider, "provider", "gemini", "Provider: gemini, antigravity, claude-code, openai-codex, opencode (cursor disabled for creation)")
 	cmd.Flags().BoolVar(&syncEnabled, "sync", false, "Enable sync")
 	cmd.Flags().BoolVar(&syscheckEnabled, "syscheck", false, "Enable system checks")
 	cmd.Flags().BoolVar(&buildInPublic, "build-in-public", false, "Show this Agent on the public profile (Enterprise)")
@@ -1302,13 +1301,17 @@ func agSetMessagesCmd() *cobra.Command {
 		Short: "Replace Agent messages content",
 		Long: `Replace the stored messages content for an Agent.
 
-Reads JSON content from stdin or --from-file (-f).
+Reads a JSON array from stdin or --from-file (-f). Each record needs a string id.
 
 EXAMPLES:
-  echo '[{"role":"user","content":"hi"}]' | fibe agents set-messages my-agent -f -
+  echo '[{"id":"message-1","role":"user","body":"hi"}]' | fibe agents set-messages my-agent -f -
   fibe agents set-messages my-agent -f messages.json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			var payload any
+			if err := applyFromFile(&payload); err != nil {
+				return err
+			}
 			c := newClient()
 			if len(rawPayload) == 0 {
 				return fmt.Errorf("provide content via --from-file or STDIN")
@@ -1329,13 +1332,17 @@ func agSetActivityCmd() *cobra.Command {
 		Short: "Replace Agent activity content",
 		Long: `Replace the stored activity log content for an Agent.
 
-Reads JSON content from stdin or --from-file (-f).
+Reads a JSON array from stdin or --from-file (-f). Each record needs a string id.
 
 EXAMPLES:
   cat activity.json | fibe agents set-activity my-agent -f -
   fibe agents set-activity my-agent -f activity.json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			var payload any
+			if err := applyFromFile(&payload); err != nil {
+				return err
+			}
 			c := newClient()
 			if len(rawPayload) == 0 {
 				return fmt.Errorf("provide content via --from-file or STDIN")
