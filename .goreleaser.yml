@@ -61,8 +61,8 @@ homebrew_casks:
     name: fibe
     binaries:
       - fibe
-    homepage: https://github.com/fibegg/sdk
-    description: Official Go SDK, CLI, and MCP server for the Fibe platform
+    homepage: https://whats.fibe.gg/sdk/intro/
+    description: Official Go SDK, CLI, and MCP server for self-hosted Fibe Playgrounds and 24/7 Cloud Agents
     repository:
       owner: fibegg
       name: homebrew-sdk
