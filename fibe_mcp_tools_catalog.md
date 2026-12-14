@@ -2215,14 +2215,14 @@ Look up a cached result from an earlier fibe_pipeline execution.
 **Tier:** brownfield | **Hidden:** false | **Destructive:** true | **Idempotent:** true | **Read-only:** false
 
 ### Description
-Run one Playground lifecycle action: rollout, hard_restart, stop, start, retry_compose, enable_maintenance, or disable_maintenance.
+Run one Playground lifecycle action: cancel, rollout, hard_restart, stop, start, retry_compose, enable_maintenance, or disable_maintenance.
 
 ### Input Schema
 ```json
 {
   "properties": {
     "action_type": {
-      "description": "Lifecycle action to perform: rollout, hard_restart, stop, start, retry_compose, enable_maintenance, or disable_maintenance.",
+      "description": "Lifecycle action to perform: cancel, rollout, hard_restart, stop, start, retry_compose, enable_maintenance, or disable_maintenance.",
       "enum": [
         "rollout",
         "hard_restart",
@@ -2248,6 +2248,10 @@ Run one Playground lifecycle action: rollout, hard_restart, stop, start, retry_c
     },
     "id_or_name": {
       "description": "Playground numeric ID or slug-safe name.",
+      "type": "string"
+    },
+    "operation_id": {
+      "description": "Required for cancel. Use runtime_operation.id from Playground status.",
       "type": "string"
     },
     "readiness": {

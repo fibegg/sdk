@@ -55,7 +55,7 @@ Generated from the MCP registry.
 | `fibe_mutters_get` | overseer | yes | Retrieve an Agent's mutter stream by id_or_name, with optional Playground, query, status, and severity filters. |
 | `fibe_pipeline` | meta | yes | Execute multiple Fibe tool calls in one round trip and pass results between them with JSONPath bindings. |
 | `fibe_pipeline_result` | meta | yes | Look up a cached result from an earlier fibe_pipeline execution. |
-| `fibe_playgrounds_action` | brownfield | yes | Run one Playground lifecycle action: rollout, hard_restart, stop, start, retry_compose, enable_maintenance, or disable_maintenance. |
+| `fibe_playgrounds_action` | brownfield | yes | Run one Playground lifecycle action: cancel, rollout, hard_restart, stop, start, retry_compose, enable_maintenance, or disable_maintenance. |
 | `fibe_playgrounds_debug` | brownfield | yes | Retrieve Playground service, container, port, path, label, status, URL, and recent-log diagnostics. Defaults to mode=summary and refresh=true. |
 | `fibe_playgrounds_logs` | brownfield | yes | Retrieve Playground logs. Omitting service returns all services. |
 | `fibe_playgrounds_switch_template` | brownfield | yes | Switch a deployed Playground end-to-end: preserve the Playground ID, move it onto a new template shape, provision missing private Gitea or GitHub Repositories for new repositories, roll it out, wait, and diagnose failures. Requires confirm: true in apply mode unless the MCP server runs with --yolo. |

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-14
+
+### Added
+
+- Inspect Playground deployment progress, observation age and failure evidence. Request cancellation of a specific operation through the SDK, CLI or MCP.
+- Preview a Template switch with an inline draft. Request timestamps when reading Playground logs.
+
+### Fixed
+
+- A failed rollout wait now preserves the switch receipt, returns a typed `RolloutWaitError` and exits the CLI with a nonzero status.
+- Public server information requests omit credentials.
+
 ## [0.4.0] - 2026-12-14
 
 ### Added
