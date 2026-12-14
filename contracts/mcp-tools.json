@@ -53,59 +53,22 @@
             "type": "object"
           },
           "resource": {
-            "description": "Resource to mutate. Accepts canonical singular snake_case names and explicit aliases.",
+            "description": "Canonical singular snake_case resource to mutate (aliases are also accepted at runtime).",
             "enum": [
               "agent",
-              "agent-poke",
-              "agent-pokes",
               "agent_poke",
-              "agent_pokes",
-              "agents",
-              "api-key",
-              "api-keys",
               "api_key",
-              "api_keys",
-              "env-pack",
-              "env-packs",
               "env_pack",
-              "env_packs",
               "host",
-              "hosts",
-              "import-template",
-              "import-templates",
-              "import_template",
-              "import_templates",
-              "job-env",
-              "job-environment",
-              "job-environments",
-              "job-envs",
               "job_env",
-              "job_environment",
-              "job_environments",
-              "job_envs",
               "playground",
-              "playgrounds",
-              "pokes",
-              "repositories",
               "repository",
               "secret",
-              "secrets",
               "spec",
-              "specs",
               "task",
-              "tasks",
               "template",
-              "template-version",
-              "template-versions",
               "template_version",
-              "template_versions",
-              "templates",
-              "webhook",
-              "webhook-endpoint",
-              "webhook-endpoints",
-              "webhook_endpoint",
-              "webhook_endpoints",
-              "webhooks"
+              "webhook"
             ],
             "type": "string"
           }
@@ -547,74 +510,24 @@
             "description": "Canonical resource name or explicit alias, for example playground, spec, repository, or api_key.",
             "enum": [
               "agent",
-              "agent-poke",
-              "agent-pokes",
               "agent_poke",
-              "agent_pokes",
-              "agents",
-              "api-key",
-              "api-keys",
               "api_key",
-              "api_keys",
               "artefact",
-              "artefacts",
-              "audit-log",
-              "audit-logs",
               "audit_log",
-              "audit_logs",
-              "categories",
               "category",
-              "env-pack",
-              "env-packs",
               "env_pack",
-              "env_packs",
               "host",
-              "hosts",
-              "import-template",
-              "import-templates",
-              "import_template",
-              "import_templates",
-              "job-env",
-              "job-environment",
-              "job-environments",
-              "job-envs",
               "job_env",
-              "job_environment",
-              "job_environments",
-              "job_envs",
-              "memories",
               "memory",
               "playground",
-              "playgrounds",
-              "pokes",
-              "repositories",
               "repository",
               "secret",
-              "secrets",
               "spec",
-              "specs",
               "task",
-              "tasks",
               "template",
-              "template-categories",
-              "template-category",
-              "template-version",
-              "template-versions",
-              "template_categories",
-              "template_category",
               "template_version",
-              "template_versions",
-              "templates",
               "webhook",
-              "webhook-deliveries",
-              "webhook-delivery",
-              "webhook-endpoint",
-              "webhook-endpoints",
-              "webhook_deliveries",
-              "webhook_delivery",
-              "webhook_endpoint",
-              "webhook_endpoints",
-              "webhooks"
+              "webhook_delivery"
             ],
             "type": "string"
           }
@@ -654,10 +567,9 @@
             "type": "string"
           },
           "resource": {
-            "description": "Canonical resource name or explicit alias.",
+            "description": "Canonical resource name (aliases also accepted at runtime).",
             "enum": [
-              "agent",
-              "agents"
+              "agent"
             ],
             "type": "string"
           }
@@ -716,64 +628,21 @@
             "description": "Canonical resource name or explicit alias, for example playground, artefact, artefact_attachment, spec, repository, or webhook.",
             "enum": [
               "agent",
-              "agent-attachment",
-              "agent-attachments",
-              "agent-poke",
-              "agent-pokes",
-              "agent-upload",
-              "agent-uploads",
               "agent_attachment",
-              "agent_attachments",
               "agent_poke",
-              "agent_pokes",
-              "agent_upload",
-              "agent_uploads",
-              "agents",
               "artefact",
-              "artefact-attachment",
-              "artefact-attachments",
               "artefact_attachment",
-              "artefact_attachments",
-              "artefacts",
-              "env-pack",
-              "env-packs",
               "env_pack",
-              "env_packs",
               "host",
-              "hosts",
-              "import-template",
-              "import-templates",
-              "import_template",
-              "import_templates",
-              "job-env",
-              "job-environment",
-              "job-environments",
-              "job-envs",
               "job_env",
-              "job_environment",
-              "job_environments",
-              "job_envs",
-              "memories",
               "memory",
               "playground",
-              "playgrounds",
-              "pokes",
-              "repositories",
               "repository",
               "secret",
-              "secrets",
               "spec",
-              "specs",
               "task",
-              "tasks",
               "template",
-              "templates",
-              "webhook",
-              "webhook-endpoint",
-              "webhook-endpoints",
-              "webhook_endpoint",
-              "webhook_endpoints",
-              "webhooks"
+              "webhook"
             ],
             "type": "string"
           },
@@ -821,62 +690,21 @@
             "description": "Canonical resource name or explicit alias, for example playground, spec, repository, or api_key.",
             "enum": [
               "agent",
-              "agent-poke",
-              "agent-pokes",
               "agent_poke",
-              "agent_pokes",
-              "agents",
-              "api-key",
-              "api-keys",
               "api_key",
-              "api_keys",
-              "env-pack",
-              "env-packs",
               "env_pack",
-              "env_packs",
               "host",
-              "hosts",
-              "import-template",
-              "import-templates",
-              "import_template",
-              "import_templates",
-              "job-env",
-              "job-environment",
-              "job-environments",
-              "job-envs",
               "job_env",
-              "job_environment",
-              "job_environments",
-              "job_envs",
-              "memories",
               "memory",
               "playground",
-              "playgrounds",
-              "pokes",
-              "repositories",
               "repository",
               "secret",
-              "secrets",
               "spec",
-              "specs",
               "task",
-              "tasks",
               "template",
-              "template-source",
-              "template-sources",
-              "template-version",
-              "template-versions",
               "template_source",
-              "template_sources",
               "template_version",
-              "template_versions",
-              "templates",
-              "webhook",
-              "webhook-endpoint",
-              "webhook-endpoints",
-              "webhook_endpoint",
-              "webhook_endpoints",
-              "webhooks"
+              "webhook"
             ],
             "type": "string"
           },
@@ -1599,7 +1427,7 @@
     },
     {
       "name": "fibe_local_playgrounds_link",
-      "description": "Link local Playground mounts into a working directory.",
+      "description": "Link local Playground mounts into a working directory and return structured link state (current, repos, urls, mounts).",
       "tier": "brownfield",
       "idempotent": true,
       "input_schema": {
@@ -1742,97 +1570,30 @@
             "description": "Resource name, alias, or 'list' for the schema resource catalog.",
             "enum": [
               "agent",
-              "agent-attachment",
-              "agent-attachments",
-              "agent-poke",
-              "agent-pokes",
-              "agent-upload",
-              "agent-uploads",
               "agent_attachment",
-              "agent_attachments",
               "agent_poke",
-              "agent_pokes",
-              "agent_upload",
-              "agent_uploads",
-              "agents",
-              "api-key",
-              "api-keys",
               "api_key",
-              "api_keys",
               "artefact",
-              "artefact-attachment",
-              "artefact-attachments",
               "artefact_attachment",
-              "artefact_attachments",
-              "artefacts",
-              "audit-log",
-              "audit-logs",
               "audit_log",
-              "audit_logs",
-              "categories",
               "category",
               "compose",
-              "composes",
-              "docker-compose",
-              "docker_compose",
-              "env-pack",
-              "env-packs",
               "env_pack",
-              "env_packs",
               "host",
-              "hosts",
-              "import-template",
-              "import-templates",
-              "import_template",
-              "import_templates",
-              "job-env",
-              "job-environment",
-              "job-environments",
-              "job-envs",
               "job_env",
-              "job_environment",
-              "job_environments",
-              "job_envs",
               "list",
-              "memories",
               "memory",
               "mutter",
-              "mutters",
               "playground",
-              "playgrounds",
-              "pokes",
-              "repositories",
               "repository",
               "secret",
-              "secrets",
               "spec",
-              "specs",
               "task",
-              "tasks",
               "template",
-              "template-categories",
-              "template-category",
-              "template-source",
-              "template-sources",
-              "template-version",
-              "template-versions",
-              "template_categories",
-              "template_category",
               "template_source",
-              "template_sources",
               "template_version",
-              "template_versions",
-              "templates",
               "webhook",
-              "webhook-deliveries",
-              "webhook-delivery",
-              "webhook-endpoint",
-              "webhook-endpoints",
-              "webhook_deliveries",
-              "webhook_delivery",
-              "webhook_endpoint",
-              "webhook_endpoints",
-              "webhooks"
+              "webhook_delivery"
             ],
             "type": "string"
           }
@@ -1901,11 +1662,11 @@
             "type": "string"
           },
           "format": {
-            "description": "Output fields to include: both (default), lines (compact log lines only), or events (raw stream events only).",
+            "description": "Output fields to include: lines (default, compact log lines only), events (raw stream events only), or both.",
             "enum": [
-              "both",
               "lines",
-              "events"
+              "events",
+              "both"
             ],
             "type": "string"
           },
@@ -2077,7 +1838,7 @@
             "type": "boolean"
           },
           "compact": {
-            "description": "Omit duplicate/intermediate fields from the response (when return is set, omits steps; when return is omitted, omits result). Full outputs remain cached.",
+            "description": "Omit duplicate/intermediate fields from the response (default: true; when return is set, omits steps; when return is omitted, omits result). Pass false for both. Full outputs remain cached.",
             "type": "boolean"
           },
           "dry_run": {
@@ -2908,7 +2669,7 @@
             ]
           },
           "limit": {
-            "description": "Maximum number of items to return (from the end when tail is omitted).",
+            "description": "Maximum number of items to return.",
             "minimum": 1,
             "type": "integer"
           },
@@ -2921,6 +2682,10 @@
           },
           "output_path": {
             "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
+            "type": "string"
+          },
+          "since": {
+            "description": "Only return items at or after this RFC3339 or Unix timestamp.",
             "type": "string"
           },
           "tail": {
@@ -2962,7 +2727,7 @@
             ]
           },
           "limit": {
-            "description": "Maximum number of items to return (from the end when tail is omitted).",
+            "description": "Maximum number of items to return.",
             "minimum": 1,
             "type": "integer"
           },
@@ -2977,10 +2742,74 @@
             "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
             "type": "string"
           },
+          "since": {
+            "description": "Only return items at or after this RFC3339 or Unix timestamp.",
+            "type": "string"
+          },
           "tail": {
             "description": "Return only the last N items.",
             "minimum": 1,
             "type": "integer"
+          }
+        },
+        "required": [
+          "id_or_name"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "fibe_agents_wait",
+      "description": "Wait until an Agent turn settles (idle) or its chat runtime becomes reachable, emitting MCP progress notifications.",
+      "tier": "overseer",
+      "read_only": true,
+      "idempotent": true,
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "conversation_id": {
+            "description": "Specific conversation or thread ID.",
+            "type": "string"
+          },
+          "id_or_name": {
+            "description": "Agent ID or name.",
+            "oneOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "minLength": 1,
+                "type": "string"
+              }
+            ]
+          },
+          "interval": {
+            "description": "Polling interval (default: 2s for idle, 3s for reachable).",
+            "type": "string"
+          },
+          "only": {
+            "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "output_path": {
+            "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
+            "type": "string"
+          },
+          "target": {
+            "description": "Wait target: idle (default, wait until current turn and queue finish) or reachable (wait until chat runtime is reachable).",
+            "enum": [
+              "idle",
+              "reachable"
+            ],
+            "type": "string"
+          },
+          "timeout": {
+            "description": "Maximum wait duration (default: 5m for idle, 3m for reachable).",
+            "type": "string"
           }
         },
         "required": [

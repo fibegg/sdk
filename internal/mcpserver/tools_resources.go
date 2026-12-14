@@ -22,9 +22,9 @@ type flatResourceTool struct {
 
 func (s *Server) registerResourceTools() {
 	resources := flatResourceTools()
-	listResourceSelectors := resourceschema.ResourceSelectorsForOperation("list")
-	getResourceSelectors := resourceschema.ResourceSelectorsForOperation("get")
-	deleteResourceSelectors := resourceschema.ResourceSelectorsForOperation("delete")
+	listResourceSelectors := resourceschema.CanonicalResourcesForOperation("list")
+	getResourceSelectors := resourceschema.CanonicalResourcesForOperation("get")
+	deleteResourceSelectors := resourceschema.CanonicalResourcesForOperation("delete")
 
 	s.addTool(&toolImpl{
 		name: "fibe_resource_list", routes: "-",
@@ -72,7 +72,7 @@ func (s *Server) registerResourceTools() {
 		},
 	}, mcp.NewTool("fibe_resource_watch",
 		mcp.WithDescription("Watch supported Fibe resource events (currently supports agent resources)."),
-		mcp.WithString("resource", mcp.Required(), mcp.Enum(resourceschema.ResourceSelectorsForOperation("watch")...), mcp.Description("Canonical resource name or explicit alias.")),
+		mcp.WithString("resource", mcp.Required(), mcp.Enum(resourceschema.CanonicalResourcesForOperation("watch")...), mcp.Description("Canonical resource name (aliases also accepted at runtime).")),
 		mcp.WithNumber("max_events", mcp.Description("Stop after this many events (default: 25).")),
 		mcp.WithString("duration", mcp.Description("Maximum watch duration such as 30s or 5m (default: 30s, max: 30m).")),
 	))

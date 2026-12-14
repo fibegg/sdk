@@ -59,10 +59,11 @@ func (s *Server) registerAgentActionTools() {
 			}
 			if msgs, msgErr := c.Agents.GetMessagesByIdentifierWithParams(ctx, identifier, &fibe.AgentDataParams{
 				ConversationID: p.ConversationID,
+				Tail:           1,
 			}); msgErr == nil && msgs != nil {
 				if sliced := sliceAgentData(msgs, 1, 0); sliced != nil {
 					if items, ok := sliced.Content.([]any); ok && len(items) > 0 {
-						out["last_message"] = items[len(items)-1]
+						out["last_message"] = items[0]
 					}
 				}
 			}
@@ -147,16 +148,20 @@ func (s *Server) registerAgentActionTools() {
 				return nil, err
 			}
 			tail, limit := agentDataSliceArgs(args)
+			since := argString(args, "since")
 			data, err := c.Agents.GetMessagesByIdentifierWithParams(ctx, identifier, &fibe.AgentDataParams{
 				ConversationID: argString(args, "conversation_id"),
+				Tail:           tail,
+				Limit:          limit,
+				Since:          since,
 			})
 			if err != nil {
 				return nil, err
 			}
-			return sliceAgentData(data, tail, limit), nil
+			return sliceAgentDataNewestFirst(data, tail, limit), nil
 		},
 	}, mcp.NewTool("fibe_agents_messages",
-		mcp.WithDescription("Read Agent messages, optionally scoped to a conversation. Pass tail or limit to bound response size."),
+		mcp.WithDescription("Read Agent messages, optionally scoped to a conversation. Pass tail, limit, or since to bound response size."),
 		withRawInputSchema(agentDataInputSchema("Agent ID or name.")),
 	))
 
@@ -169,8 +174,12 @@ func (s *Server) registerAgentActionTools() {
 				return nil, err
 			}
 			tail, limit := agentDataSliceArgs(args)
+			since := argString(args, "since")
 			data, err := c.Agents.GetActivityByIdentifierWithParams(ctx, identifier, &fibe.AgentDataParams{
 				ConversationID: argString(args, "conversation_id"),
+				Tail:           tail,
+				Limit:          limit,
+				Since:          since,
 			})
 			if err != nil {
 				return nil, err
@@ -178,8 +187,56 @@ func (s *Server) registerAgentActionTools() {
 			return sliceAgentData(data, tail, limit), nil
 		},
 	}, mcp.NewTool("fibe_agents_activity",
-		mcp.WithDescription("Read Agent activity, optionally scoped to a conversation. Pass tail or limit to bound response size."),
+		mcp.WithDescription("Read Agent activity, optionally scoped to a conversation. Pass tail, limit, or since to bound response size."),
 		withRawInputSchema(agentDataInputSchema("Agent ID or name.")),
+	))
+
+	s.addTool(&toolImpl{
+		name: "fibe_agents_wait", routes: "AgentService.LiveStateByIdentifier AgentService.RuntimeStatusByIdentifier", description: "Wait until an Agent turn settles (idle) or its chat runtime becomes reachable, emitting MCP progress notifications.", tier: tierOverseer,
+		annotations: toolAnnotations{ReadOnly: true, Idempotent: true},
+		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
+			identifier, err := requiredIdentifier(args, "id_or_name", "")
+			if err != nil {
+				return nil, err
+			}
+			target := strings.ToLower(strings.TrimSpace(argString(args, "target")))
+			if target == "" {
+				target = "idle"
+			}
+			switch target {
+			case "reachable":
+				timeout := parseDuration(argString(args, "timeout"), 3*time.Minute)
+				interval := parseDuration(argString(args, "interval"), 3*time.Second)
+				return s.waitForAgentReachable(ctx, c, identifier, timeout, interval)
+			case "idle":
+				conversationID := argString(args, "conversation_id")
+				timeout := parseDuration(argString(args, "timeout"), 5*time.Minute)
+				interval := parseDuration(argString(args, "interval"), 2*time.Second)
+				liveState, err := s.waitForAgentTurn(ctx, c, identifier, conversationID, timeout, interval)
+				if err != nil {
+					return nil, err
+				}
+				out := map[string]any{
+					"live_state": liveState,
+				}
+				if msgs, msgErr := c.Agents.GetMessagesByIdentifierWithParams(ctx, identifier, &fibe.AgentDataParams{
+					ConversationID: conversationID,
+					Tail:           1,
+				}); msgErr == nil && msgs != nil {
+					if sliced := sliceAgentDataNewestFirst(msgs, 1, 0); sliced != nil {
+						if items, ok := sliced.Content.([]any); ok && len(items) > 0 {
+							out["last_message"] = items[0]
+						}
+					}
+				}
+				return out, nil
+			default:
+				return nil, fmt.Errorf("target must be idle or reachable")
+			}
+		},
+	}, mcp.NewTool("fibe_agents_wait",
+		mcp.WithDescription("Wait until an Agent turn settles (target=idle, default) or its chat runtime becomes reachable (target=reachable), emitting MCP progress notifications."),
+		withRawInputSchema(agentWaitInputSchema()),
 	))
 
 	s.addTool(&toolImpl{
@@ -331,7 +388,30 @@ func agentDataInputSchema(description string) map[string]any {
 	props["limit"] = map[string]any{
 		"type":        "integer",
 		"minimum":     1,
-		"description": "Maximum number of items to return (from the end when tail is omitted).",
+		"description": "Maximum number of items to return.",
+	}
+	props["since"] = map[string]any{
+		"type":        "string",
+		"description": "Only return items at or after this RFC3339 or Unix timestamp.",
+	}
+	return schema
+}
+
+func agentWaitInputSchema() map[string]any {
+	schema := agentConversationInputSchema("Agent ID or name.", false)
+	props := schema["properties"].(map[string]any)
+	props["target"] = map[string]any{
+		"type":        "string",
+		"enum":        []string{"idle", "reachable"},
+		"description": "Wait target: idle (default, wait until current turn and queue finish) or reachable (wait until chat runtime is reachable).",
+	}
+	props["timeout"] = map[string]any{
+		"type":        "string",
+		"description": "Maximum wait duration (default: 5m for idle, 3m for reachable).",
+	}
+	props["interval"] = map[string]any{
+		"type":        "string",
+		"description": "Polling interval (default: 2s for idle, 3s for reachable).",
 	}
 	return schema
 }
@@ -410,6 +490,26 @@ func agentDataSliceArgs(args map[string]any) (tail, limit int) {
 		limit = int(v)
 	}
 	return tail, limit
+}
+
+func sliceAgentDataNewestFirst(data *fibe.AgentData, tail, limit int) *fibe.AgentData {
+	if data == nil || (tail <= 0 && limit <= 0) {
+		return data
+	}
+	items, ok := data.Content.([]any)
+	if !ok {
+		return data
+	}
+	n := tail
+	if n <= 0 || (limit > 0 && limit < n) {
+		n = limit
+	}
+	if n > 0 && len(items) > n {
+		cp := *data
+		cp.Content = items[:n]
+		return &cp
+	}
+	return data
 }
 
 func sliceAgentData(data *fibe.AgentData, tail, limit int) *fibe.AgentData {

@@ -2,8 +2,8 @@
 
 Generated from the MCP registry.
 
-- Registered tools: 71
-- Advertised with `FIBE_MCP_TOOLS=full`: 70
+- Registered tools: 72
+- Advertised with `FIBE_MCP_TOOLS=full`: 71
 - Advertised with `FIBE_MCP_TOOLS=core`: 40
 - Hidden dispatcher-only tools: 1
 
@@ -73,7 +73,7 @@ Read Agent activity, optionally scoped to a conversation.
       ]
     },
     "limit": {
-      "description": "Maximum number of items to return (from the end when tail is omitted).",
+      "description": "Maximum number of items to return.",
       "minimum": 1,
       "type": "integer"
     },
@@ -86,6 +86,10 @@ Read Agent activity, optionally scoped to a conversation.
     },
     "output_path": {
       "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
+      "type": "string"
+    },
+    "since": {
+      "description": "Only return items at or after this RFC3339 or Unix timestamp.",
       "type": "string"
     },
     "tail": {
@@ -327,7 +331,7 @@ Read Agent messages, optionally scoped to a conversation.
       ]
     },
     "limit": {
-      "description": "Maximum number of items to return (from the end when tail is omitted).",
+      "description": "Maximum number of items to return.",
       "minimum": 1,
       "type": "integer"
     },
@@ -340,6 +344,10 @@ Read Agent messages, optionally scoped to a conversation.
     },
     "output_path": {
       "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
+      "type": "string"
+    },
+    "since": {
+      "description": "Only return items at or after this RFC3339 or Unix timestamp.",
       "type": "string"
     },
     "tail": {
@@ -525,6 +533,69 @@ Start or reconnect an Agent chat on host_id_or_name, or on the Host from FIBE_HO
     "wait": {
       "description": "Wait until the Agent runtime reports reachable (default: false).",
       "type": "boolean"
+    }
+  },
+  "required": [
+    "id_or_name"
+  ],
+  "type": "object"
+}
+```
+
+## `fibe_agents_wait`
+**Tier:** overseer | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** true
+
+### Description
+Wait until an Agent turn settles (idle) or its chat runtime becomes reachable, emitting MCP progress notifications.
+
+### Input Schema
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "conversation_id": {
+      "description": "Specific conversation or thread ID.",
+      "type": "string"
+    },
+    "id_or_name": {
+      "description": "Agent ID or name.",
+      "oneOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "minLength": 1,
+          "type": "string"
+        }
+      ]
+    },
+    "interval": {
+      "description": "Polling interval (default: 2s for idle, 3s for reachable).",
+      "type": "string"
+    },
+    "only": {
+      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "output_path": {
+      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
+      "type": "string"
+    },
+    "target": {
+      "description": "Wait target: idle (default, wait until current turn and queue finish) or reachable (wait until chat runtime is reachable).",
+      "enum": [
+        "idle",
+        "reachable"
+      ],
+      "type": "string"
+    },
+    "timeout": {
+      "description": "Maximum wait duration (default: 5m for idle, 3m for reachable).",
+      "type": "string"
     }
   },
   "required": [
@@ -1459,7 +1530,7 @@ Inspect local Playground names, current link state, Git repository roots, URLs, 
 **Tier:** brownfield | **Hidden:** false | **Destructive:** false | **Idempotent:** true | **Read-only:** false
 
 ### Description
-Link local Playground mounts into a working directory.
+Link local Playground mounts into a working directory and return structured link state (current, repos, urls, mounts).
 
 ### Input Schema
 ```json
@@ -1494,11 +1565,11 @@ Stream live Playground or Task logs as progress notifications. Omitting service 
       "type": "string"
     },
     "format": {
-      "description": "Output fields to include: both (default), lines (compact log lines only), or events (raw stream events only).",
+      "description": "Output fields to include: lines (default, compact log lines only), events (raw stream events only), or both.",
       "enum": [
-        "both",
         "lines",
-        "events"
+        "events",
+        "both"
       ],
       "type": "string"
     },
@@ -1923,7 +1994,7 @@ Execute multiple Fibe tool calls in one round trip and pass results between them
       "type": "boolean"
     },
     "compact": {
-      "description": "Omit duplicate/intermediate fields from the response (when return is set, omits steps; when return is omitted, omits result). Full outputs remain cached.",
+      "description": "Omit duplicate/intermediate fields from the response (default: true; when return is set, omits steps; when return is omitted, omits result). Pass false for both. Full outputs remain cached.",
       "type": "boolean"
     },
     "dry_run": {
@@ -2585,62 +2656,21 @@ Delete a supported Fibe resource by ID, by name for named resources, or by key f
       "description": "Canonical resource name or explicit alias, for example playground, spec, repository, or api_key.",
       "enum": [
         "agent",
-        "agent-poke",
-        "agent-pokes",
         "agent_poke",
-        "agent_pokes",
-        "agents",
-        "api-key",
-        "api-keys",
         "api_key",
-        "api_keys",
-        "env-pack",
-        "env-packs",
         "env_pack",
-        "env_packs",
         "host",
-        "hosts",
-        "import-template",
-        "import-templates",
-        "import_template",
-        "import_templates",
-        "job-env",
-        "job-environment",
-        "job-environments",
-        "job-envs",
         "job_env",
-        "job_environment",
-        "job_environments",
-        "job_envs",
-        "memories",
         "memory",
         "playground",
-        "playgrounds",
-        "pokes",
-        "repositories",
         "repository",
         "secret",
-        "secrets",
         "spec",
-        "specs",
         "task",
-        "tasks",
         "template",
-        "template-source",
-        "template-sources",
-        "template-version",
-        "template-versions",
         "template_source",
-        "template_sources",
         "template_version",
-        "template_versions",
-        "templates",
-        "webhook",
-        "webhook-endpoint",
-        "webhook-endpoints",
-        "webhook_endpoint",
-        "webhook_endpoints",
-        "webhooks"
+        "webhook"
       ],
       "type": "string"
     },
@@ -2706,64 +2736,21 @@ Get a supported Fibe resource by ID, by name for named resources, or by key for 
       "description": "Canonical resource name or explicit alias, for example playground, artefact, artefact_attachment, spec, repository, or webhook.",
       "enum": [
         "agent",
-        "agent-attachment",
-        "agent-attachments",
-        "agent-poke",
-        "agent-pokes",
-        "agent-upload",
-        "agent-uploads",
         "agent_attachment",
-        "agent_attachments",
         "agent_poke",
-        "agent_pokes",
-        "agent_upload",
-        "agent_uploads",
-        "agents",
         "artefact",
-        "artefact-attachment",
-        "artefact-attachments",
         "artefact_attachment",
-        "artefact_attachments",
-        "artefacts",
-        "env-pack",
-        "env-packs",
         "env_pack",
-        "env_packs",
         "host",
-        "hosts",
-        "import-template",
-        "import-templates",
-        "import_template",
-        "import_templates",
-        "job-env",
-        "job-environment",
-        "job-environments",
-        "job-envs",
         "job_env",
-        "job_environment",
-        "job_environments",
-        "job_envs",
-        "memories",
         "memory",
         "playground",
-        "playgrounds",
-        "pokes",
-        "repositories",
         "repository",
         "secret",
-        "secrets",
         "spec",
-        "specs",
         "task",
-        "tasks",
         "template",
-        "templates",
-        "webhook",
-        "webhook-endpoint",
-        "webhook-endpoints",
-        "webhook_endpoint",
-        "webhook_endpoints",
-        "webhooks"
+        "webhook"
       ],
       "type": "string"
     },
@@ -2809,74 +2796,24 @@ List a supported Fibe resource. Use fibe_schema with resource=list to discover r
       "description": "Canonical resource name or explicit alias, for example playground, spec, repository, or api_key.",
       "enum": [
         "agent",
-        "agent-poke",
-        "agent-pokes",
         "agent_poke",
-        "agent_pokes",
-        "agents",
-        "api-key",
-        "api-keys",
         "api_key",
-        "api_keys",
         "artefact",
-        "artefacts",
-        "audit-log",
-        "audit-logs",
         "audit_log",
-        "audit_logs",
-        "categories",
         "category",
-        "env-pack",
-        "env-packs",
         "env_pack",
-        "env_packs",
         "host",
-        "hosts",
-        "import-template",
-        "import-templates",
-        "import_template",
-        "import_templates",
-        "job-env",
-        "job-environment",
-        "job-environments",
-        "job-envs",
         "job_env",
-        "job_environment",
-        "job_environments",
-        "job_envs",
-        "memories",
         "memory",
         "playground",
-        "playgrounds",
-        "pokes",
-        "repositories",
         "repository",
         "secret",
-        "secrets",
         "spec",
-        "specs",
         "task",
-        "tasks",
         "template",
-        "template-categories",
-        "template-category",
-        "template-version",
-        "template-versions",
-        "template_categories",
-        "template_category",
         "template_version",
-        "template_versions",
-        "templates",
         "webhook",
-        "webhook-deliveries",
-        "webhook-delivery",
-        "webhook-endpoint",
-        "webhook-endpoints",
-        "webhook_deliveries",
-        "webhook_delivery",
-        "webhook_endpoint",
-        "webhook_endpoints",
-        "webhooks"
+        "webhook_delivery"
       ],
       "type": "string"
     }
@@ -2944,59 +2881,22 @@ Create, update, or run a supported resource-scoped mutation with a payload valid
       "type": "object"
     },
     "resource": {
-      "description": "Resource to mutate. Accepts canonical singular snake_case names and explicit aliases.",
+      "description": "Canonical singular snake_case resource to mutate (aliases are also accepted at runtime).",
       "enum": [
         "agent",
-        "agent-poke",
-        "agent-pokes",
         "agent_poke",
-        "agent_pokes",
-        "agents",
-        "api-key",
-        "api-keys",
         "api_key",
-        "api_keys",
-        "env-pack",
-        "env-packs",
         "env_pack",
-        "env_packs",
         "host",
-        "hosts",
-        "import-template",
-        "import-templates",
-        "import_template",
-        "import_templates",
-        "job-env",
-        "job-environment",
-        "job-environments",
-        "job-envs",
         "job_env",
-        "job_environment",
-        "job_environments",
-        "job_envs",
         "playground",
-        "playgrounds",
-        "pokes",
-        "repositories",
         "repository",
         "secret",
-        "secrets",
         "spec",
-        "specs",
         "task",
-        "tasks",
         "template",
-        "template-version",
-        "template-versions",
         "template_version",
-        "template_versions",
-        "templates",
-        "webhook",
-        "webhook-endpoint",
-        "webhook-endpoints",
-        "webhook_endpoint",
-        "webhook_endpoints",
-        "webhooks"
+        "webhook"
       ],
       "type": "string"
     }
@@ -3041,10 +2941,9 @@ Watch supported Fibe resource events (currently supports agent resources).
       "type": "string"
     },
     "resource": {
-      "description": "Canonical resource name or explicit alias.",
+      "description": "Canonical resource name (aliases also accepted at runtime).",
       "enum": [
-        "agent",
-        "agents"
+        "agent"
       ],
       "type": "string"
     }
@@ -3160,97 +3059,30 @@ Return JSON Schema definitions and the schema resource catalog. Pass resource=li
       "description": "Resource name, alias, or 'list' for the schema resource catalog.",
       "enum": [
         "agent",
-        "agent-attachment",
-        "agent-attachments",
-        "agent-poke",
-        "agent-pokes",
-        "agent-upload",
-        "agent-uploads",
         "agent_attachment",
-        "agent_attachments",
         "agent_poke",
-        "agent_pokes",
-        "agent_upload",
-        "agent_uploads",
-        "agents",
-        "api-key",
-        "api-keys",
         "api_key",
-        "api_keys",
         "artefact",
-        "artefact-attachment",
-        "artefact-attachments",
         "artefact_attachment",
-        "artefact_attachments",
-        "artefacts",
-        "audit-log",
-        "audit-logs",
         "audit_log",
-        "audit_logs",
-        "categories",
         "category",
         "compose",
-        "composes",
-        "docker-compose",
-        "docker_compose",
-        "env-pack",
-        "env-packs",
         "env_pack",
-        "env_packs",
         "host",
-        "hosts",
-        "import-template",
-        "import-templates",
-        "import_template",
-        "import_templates",
-        "job-env",
-        "job-environment",
-        "job-environments",
-        "job-envs",
         "job_env",
-        "job_environment",
-        "job_environments",
-        "job_envs",
         "list",
-        "memories",
         "memory",
         "mutter",
-        "mutters",
         "playground",
-        "playgrounds",
-        "pokes",
-        "repositories",
         "repository",
         "secret",
-        "secrets",
         "spec",
-        "specs",
         "task",
-        "tasks",
         "template",
-        "template-categories",
-        "template-category",
-        "template-source",
-        "template-sources",
-        "template-version",
-        "template-versions",
-        "template_categories",
-        "template_category",
         "template_source",
-        "template_sources",
         "template_version",
-        "template_versions",
-        "templates",
         "webhook",
-        "webhook-deliveries",
-        "webhook-delivery",
-        "webhook-endpoint",
-        "webhook-endpoints",
-        "webhook_deliveries",
-        "webhook_delivery",
-        "webhook_endpoint",
-        "webhook_endpoints",
-        "webhooks"
+        "webhook_delivery"
       ],
       "type": "string"
     }

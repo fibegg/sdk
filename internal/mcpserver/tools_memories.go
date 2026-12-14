@@ -2,7 +2,6 @@ package mcpserver
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"strconv"
@@ -114,7 +113,6 @@ func localConversationArchivePayload(detail *localconversations.ConversationDeta
 		"raw_events_complete":         true,
 		"messages":                    messages,
 		"raw_events":                  detail.RawEvents,
-		"raw_content":                 localConversationRawContent(detail),
 		"metadata":                    metadata,
 	}
 	return payload
@@ -133,12 +131,4 @@ func localConversationMessagePayload(message localconversations.ConversationMess
 		"token_count":           message.TokenCount,
 		"metadata":              message.Metadata,
 	}
-}
-
-func localConversationRawContent(detail *localconversations.ConversationDetail) string {
-	data, err := json.Marshal(detail)
-	if err != nil {
-		return ""
-	}
-	return string(data)
 }

@@ -101,7 +101,7 @@ func TestServiceContractSmoke(t *testing.T) {
 		}
 	}
 
-	if called != 319 {
+	if called != 320 {
 		t.Fatalf("called %d exported service methods; update the contract count and REST manifest together", called)
 	}
 }

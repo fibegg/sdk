@@ -764,6 +764,11 @@
       "response_type": "\u003c-chan LogStreamEvent, \u003c-chan error"
     },
     {
+      "name": "CableService.SubscribePlayground",
+      "codec": "delegated",
+      "response_type": "\u003c-chan CableEvent, \u003c-chan error"
+    },
+    {
       "name": "CableService.SubscribeResource",
       "codec": "delegated",
       "response_type": "\u003c-chan CableEvent, \u003c-chan error"

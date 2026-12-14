@@ -146,7 +146,7 @@ func MutationSchemaFor(rawResource, rawOperation string) (map[string]any, string
 	return nil, resource, op, false
 }
 
-func MutationResourceNamesString() string {
+func CanonicalMutationResources() []string {
 	names := map[string]bool{}
 	for _, key := range mutationCaseKeys {
 		names[key.resource] = true
@@ -156,7 +156,11 @@ func MutationResourceNamesString() string {
 		out = append(out, name)
 	}
 	sort.Strings(out)
-	return strings.Join(out, ", ")
+	return out
+}
+
+func MutationResourceNamesString() string {
+	return strings.Join(CanonicalMutationResources(), ", ")
 }
 
 func MutationToolInputSchema() map[string]any {
@@ -167,8 +171,8 @@ func MutationToolInputSchema() map[string]any {
 		"properties": map[string]any{
 			"resource": map[string]any{
 				"type":        "string",
-				"enum":        stringSliceToAny(MutationResourceSelectors()),
-				"description": "Resource to mutate. Accepts canonical singular snake_case names and explicit aliases.",
+				"enum":        stringSliceToAny(CanonicalMutationResources()),
+				"description": "Canonical singular snake_case resource to mutate (aliases are also accepted at runtime).",
 			},
 			"operation": map[string]any{
 				"type":        "string",

@@ -334,9 +334,14 @@ func TestImportantToolEnumsAreAdvertised(t *testing.T) {
 	}
 
 	mutateResources := schemaPropertyEnum(t, srv.toolSchemas["fibe_resource_mutate"], "resource")
-	for _, want := range []string{"agent", "agents", "api-key", "api-keys", "template-version", "template-versions"} {
+	for _, want := range []string{"agent", "api_key", "template_version"} {
 		if !containsString(mutateResources, want) {
 			t.Fatalf("fibe_resource_mutate.resource enum missing %q: %#v", want, mutateResources)
+		}
+	}
+	for _, alias := range []string{"agents", "api-key", "template-version"} {
+		if containsString(mutateResources, alias) {
+			t.Fatalf("fibe_resource_mutate.resource enum should advertise canonical names only, found alias %q", alias)
 		}
 	}
 

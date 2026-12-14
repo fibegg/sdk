@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
+### Added
+
+- `fibe_agents_wait` MCP tool (`target: "idle" | "reachable"`) with live MCP progress notifications.
+- `CableService.SubscribePlayground` (`ResourceChannel`, `resource: "Playground"`) and ActionCable push wakeups in `fibe_playgrounds_wait` (falling back automatically to polling when `/cable` is unavailable).
+- `Tail`, `Limit`, and `Since` query fields on `fibe.AgentDataParams`, wired into `fibe_agents_messages` and `fibe_agents_activity` for server-side history pagination.
+- Scope-based MCP tool advertisement filtering via `/api/me` (`api_key_scopes`) or `FIBE_MCP_SCOPES`, hiding tools and resource enum entries not permitted by the bound API key.
+- Loopback `/healthz` endpoint and bound listener URL log line on `fibe mcp serve --http --streamable` for container daemon supervision.
+
+### Changed (Breaking)
+
+- Canonical-only `resource` JSON Schema enums on `fibe_schema`, `fibe_resource_list`, `fibe_resource_get`, `fibe_resource_delete`, `fibe_resource_watch`, and `fibe_resource_mutate` (aliases remain accepted at runtime).
+- `fibe_pipeline` now defaults `compact` to `true` (omits `steps` when `return` is set, omits duplicate `result` when `return` is omitted; pass `compact: false` for both). Full outputs remain cached for `fibe_pipeline_result`.
+- `fibe_logs_follow` now defaults `format` to `"lines"` instead of `"both"` (pass `format: "both"` or `"events"` for raw events).
+- `fibe_local_playgrounds_link` now executes in-process and returns structured `{linked, link_dir, playground, state_file, links, current, repos, urls, mounts}` instead of a CLI `{stdout, stderr, execution_mode}` wrapper.
+- `fibe_memorize` no longer duplicates the conversation JSON into `raw_content` on ingest.
+
 ## [0.3.28] - 2026-12-14
 
 ### Added

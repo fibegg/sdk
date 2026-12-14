@@ -52,8 +52,8 @@ func TestToolContractSmoke(t *testing.T) {
 	server.httpMode = true
 
 	names := server.dispatcher.names()
-	if len(names) != 71 {
-		t.Fatalf("registered tools = %d, want frozen contract count 71 (61 existing plus 10 Team tools)", len(names))
+	if len(names) != 72 {
+		t.Fatalf("registered tools = %d, want frozen contract count 72 (62 existing plus 10 Team tools)", len(names))
 	}
 	teamContracts := map[string][]string{
 		"fibe_team_principals_list":                {"team_id"},

@@ -151,6 +151,10 @@ func withoutApprovedFeatureFields(declaration Declaration) string {
 		allowed["ProviderUsage *AgentProviderUsage `json:\"provider_usage,omitempty\"`"] = true
 	case "type.Host", "type.HostCreateParams", "type.HostUpdateParams":
 		allowed["AcmeHttpPassthrough *bool `json:\"acme_http_passthrough,omitempty\"`"] = true
+	case "type.AgentDataParams":
+		allowed["Limit int `url:\"limit,omitempty\"`"] = true
+		allowed["Tail int `url:\"tail,omitempty\"`"] = true
+		allowed["Since string `url:\"since,omitempty\"`"] = true
 	}
 	var lines []string
 	for _, line := range strings.Split(declaration.Signature, "\n") {

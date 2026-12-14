@@ -113,6 +113,7 @@ type Server struct {
 	mcp      *mcpserver.MCPServer
 	baseCli  *fibe.Client // lazily built at Serve() time
 	editions *editionDiscovery
+	scopes   *scopeDiscovery
 
 	// cache is the per-server pipeline result store (multi-tenant keyed).
 	cache *pipelineCache
@@ -173,6 +174,7 @@ func New(cfg Config) *Server {
 	// This server uses mcp-go's default unpaginated tool list.
 	hooks.AddAfterListTools(func(ctx context.Context, _ any, _ *mcp.ListToolsRequest, result *mcp.ListToolsResult) {
 		result.Tools = s.editionTools(ctx, result.Tools)
+		result.Tools = s.scopeTools(ctx, result.Tools)
 	})
 	hooks.AddOnUnregisterSession(func(_ context.Context, session mcpserver.ClientSession) {
 		s.sessions.drop(session.SessionID())
@@ -215,6 +217,8 @@ func (s *Server) ServeStdio(ctx context.Context) error {
 	s.baseCli = s.buildBaseClient()
 	stopDiscovery := s.startEditionDiscovery(ctx)
 	defer stopDiscovery()
+	stopScopes := s.startScopeDiscovery(ctx)
+	defer stopScopes()
 	if s.audit != nil {
 		defer s.audit.Close()
 	}

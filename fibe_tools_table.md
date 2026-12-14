@@ -2,8 +2,8 @@
 
 Generated from the MCP registry.
 
-- Registered tools: 71
-- Advertised with `FIBE_MCP_TOOLS=full`: 70
+- Registered tools: 72
+- Advertised with `FIBE_MCP_TOOLS=full`: 71
 - Advertised with `FIBE_MCP_TOOLS=core`: 40
 - Hidden dispatcher-only tools: 1
 
@@ -24,6 +24,7 @@ Generated from the MCP registry.
 | `fibe_agents_runtime_status` | overseer | yes | Check Agent reachability, authentication, queue, and processing state. |
 | `fibe_agents_send_message` | overseer | yes | Send one text message to an Agent chat, optionally uploading local attachments first. |
 | `fibe_agents_start_chat` | overseer | yes | Start or reconnect an Agent chat on host_id_or_name, or on the Host from FIBE_HOST_ID when omitted. |
+| `fibe_agents_wait` | overseer | yes | Wait until an Agent turn settles (idle) or its chat runtime becomes reachable, emitting MCP progress notifications. |
 | `fibe_artefact_upload` | base | yes | Upload and save a Library artefact (file or inline body) for an Agent or the authenticated account. |
 | `fibe_auth_list` | meta | yes | List local Fibe auth profiles available to this MCP server without revealing API keys. |
 | `fibe_auth_set` | other | yes | Set a session-scoped API key and/or domain override for this MCP session. |
@@ -45,7 +46,7 @@ Generated from the MCP registry.
 | `fibe_local_conversations_get_message` | local | yes | View one full local conversation message by conversation UUID and message ID. |
 | `fibe_local_conversations_list` | local | yes | List local Codex, Claude Code, and Claude Desktop conversations from this machine. |
 | `fibe_local_playgrounds_info` | brownfield | yes | Inspect local Playground names, current link state, Git repository roots, URLs, mounts, or details from /opt/fibe/playgrounds or HOST_ROOT. |
-| `fibe_local_playgrounds_link` | brownfield | yes | Link local Playground mounts into a working directory. |
+| `fibe_local_playgrounds_link` | brownfield | yes | Link local Playground mounts into a working directory and return structured link state (current, repos, urls, mounts). |
 | `fibe_logs_follow` | brownfield | yes | Stream live Playground or Task logs as progress notifications. Omitting service streams all services. |
 | `fibe_memorize` | base | yes | Create or update an Agent memory grounded in one local source conversation. |
 | `fibe_monitor_follow` | overseer | yes | Stream Agent monitor events (message and activity; Enterprise also includes mutter and artefact) as live MCP progress notifications. |

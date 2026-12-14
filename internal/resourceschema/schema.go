@@ -119,8 +119,26 @@ func ResourceSelectorsForOperation(operation string) []string {
 	})
 }
 
+func CanonicalResourcesForOperation(operation string) []string {
+	op := NormalizeResource(operation)
+	var names []string
+	for _, r := range flatResources {
+		if _, ok := registry[r.name][op]; ok {
+			names = append(names, r.name)
+		}
+	}
+	sort.Strings(names)
+	return names
+}
+
 func SchemaResourceSelectors() []string {
 	values := append([]string{"list"}, resourceSelectorsFor(schemaResources(), func(resourceDef) bool { return true })...)
+	sort.Strings(values)
+	return values
+}
+
+func CanonicalSchemaResources() []string {
+	values := append([]string{"list"}, ResourceNames()...)
 	sort.Strings(values)
 	return values
 }

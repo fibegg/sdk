@@ -312,6 +312,9 @@ type AgentConversationParams struct {
 
 type AgentDataParams struct {
 	ConversationID string `url:"conversation_id,omitempty"`
+	Limit          int    `url:"limit,omitempty"`
+	Tail           int    `url:"tail,omitempty"`
+	Since          string `url:"since,omitempty"`
 }
 
 type AgentConversationLiveState struct {

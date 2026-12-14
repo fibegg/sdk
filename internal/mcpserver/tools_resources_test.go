@@ -602,46 +602,42 @@ func TestResourceToolSchemasUseOperationSpecificEnums(t *testing.T) {
 	tools := srv.mcp.ListTools()
 
 	listEnum := toolPropertyEnum(t, tools["fibe_resource_list"].Tool, "resource")
-	for _, want := range []string{"category", "categories", "audit-log"} {
+	for _, want := range []string{"category", "audit_log", "artefact", "template_version", "webhook_delivery"} {
 		if !containsString(listEnum, want) {
 			t.Fatalf("list enum missing %q: %#v", want, listEnum)
 		}
 	}
-	for _, want := range []string{"artefact", "artefacts", "template-version", "template-versions", "webhook-delivery"} {
-		if !containsString(listEnum, want) {
-			t.Fatalf("list enum missing %q: %#v", want, listEnum)
+	for _, alias := range []string{"categories", "audit-log", "artefacts", "template-version"} {
+		if containsString(listEnum, alias) {
+			t.Fatalf("list enum should advertise canonical names only, found %q", alias)
 		}
 	}
 
 	getEnum := toolPropertyEnum(t, tools["fibe_resource_get"].Tool, "resource")
-	for _, want := range []string{"agent-attachment", "agent-attachments"} {
-		if !containsString(getEnum, want) {
-			t.Fatalf("get enum missing %q: %#v", want, getEnum)
-		}
+	if !containsString(getEnum, "agent_attachment") {
+		t.Fatalf("get enum missing agent_attachment: %#v", getEnum)
 	}
-	for _, disallowed := range []string{"api-key", "api-keys", "category", "audit-log"} {
+	for _, disallowed := range []string{"api_key", "api-key", "category", "audit_log"} {
 		if containsString(getEnum, disallowed) {
 			t.Fatalf("get enum should not include %q: %#v", disallowed, getEnum)
 		}
 	}
 
 	watchEnum := toolPropertyEnum(t, tools["fibe_resource_watch"].Tool, "resource")
-	for _, want := range []string{"agent", "agents"} {
-		if !containsString(watchEnum, want) {
-			t.Fatalf("watch enum missing %q: %#v", want, watchEnum)
-		}
+	if !containsString(watchEnum, "agent") {
+		t.Fatalf("watch enum missing agent: %#v", watchEnum)
 	}
 	if containsString(watchEnum, "playground") {
 		t.Fatalf("watch enum should be operation-specific: %#v", watchEnum)
 	}
 
 	deleteEnum := toolPropertyEnum(t, tools["fibe_resource_delete"].Tool, "resource")
-	for _, want := range []string{"api-key", "api-keys", "playground", "playgrounds"} {
+	for _, want := range []string{"api_key", "playground"} {
 		if !containsString(deleteEnum, want) {
 			t.Fatalf("delete enum missing %q: %#v", want, deleteEnum)
 		}
 	}
-	for _, disallowed := range []string{"category", "categories", "audit-log"} {
+	for _, disallowed := range []string{"category", "categories", "audit_log", "audit-log"} {
 		if containsString(deleteEnum, disallowed) {
 			t.Fatalf("delete enum should not include %q: %#v", disallowed, deleteEnum)
 		}
@@ -656,9 +652,14 @@ func TestSchemaToolAdvertisesResourceAndOperationEnums(t *testing.T) {
 	tool := srv.mcp.ListTools()["fibe_schema"].Tool
 
 	resourceEnum := toolPropertyEnum(t, tool, "resource")
-	for _, want := range []string{"list", "agent", "agents", "agent-attachment", "api-key", "api-keys", "artefact", "artefacts", "template-version", "template-versions"} {
+	for _, want := range []string{"list", "agent", "agent_attachment", "api_key", "artefact", "template_version"} {
 		if !containsString(resourceEnum, want) {
 			t.Fatalf("fibe_schema resource enum missing %q: %#v", want, resourceEnum)
+		}
+	}
+	for _, alias := range []string{"agents", "agent-attachment", "api-key", "template-version"} {
+		if containsString(resourceEnum, alias) {
+			t.Fatalf("fibe_schema resource enum should advertise canonical names only, found %q", alias)
 		}
 	}
 

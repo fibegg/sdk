@@ -446,8 +446,11 @@ func TestMutationToolSchemaIsCompactAndRuntimeValidated(t *testing.T) {
 	}
 	repositories := schema["properties"].(map[string]any)
 	resourceEnum := repositories["resource"].(map[string]any)["enum"].([]any)
-	if !containsAnySelector(resourceEnum, "template-version") {
-		t.Fatalf("mutation resource enum missing template-version: %#v", resourceEnum)
+	if !containsAnySelector(resourceEnum, "template_version") {
+		t.Fatalf("mutation resource enum missing template_version: %#v", resourceEnum)
+	}
+	if containsAnySelector(resourceEnum, "template-version") {
+		t.Fatalf("mutation resource enum should advertise canonical names only: %#v", resourceEnum)
 	}
 	operationEnum := repositories["operation"].(map[string]any)["enum"].([]any)
 	if containsAnySelector(operationEnum, "patch_create") {

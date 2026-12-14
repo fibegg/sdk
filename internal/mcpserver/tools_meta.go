@@ -105,6 +105,7 @@ func (s *Server) registerMetaTools() {
 			}
 
 			s.refreshEdition(ctx, previousManifest)
+			s.refreshScopes(ctx)
 			return map[string]any{
 				"ok":          true,
 				"api_key_set": apiKey != "",
@@ -214,6 +215,7 @@ one-off credentials supplied explicitly by the user.`),
 				}
 			}
 			s.refreshEdition(ctx, previousManifest)
+			s.refreshScopes(ctx)
 			return map[string]any{
 				"ok":         true,
 				"profile":    profile,
@@ -270,21 +272,35 @@ Selectors accept local numeric Playground ID, Compose project/name, Spec, or uni
 	))
 
 	s.addTool(&toolImpl{
-		name: "fibe_local_playgrounds_link", routes: "-", description: "Link local Playground mounts into a working directory.", tier: tierBrownfield,
+		name: "fibe_local_playgrounds_link", routes: "-", description: "Link local Playground mounts into a working directory and return structured link state (current, repos, urls, mounts).", tier: tierBrownfield,
 		annotations: toolAnnotations{Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			selector, err := localPlaygroundTargetFromArgs(args)
 			if err != nil {
 				return nil, err
 			}
-			cliArgs := []any{"local", "playgrounds", "link", selector}
-			if linkDir := argString(args, "link_dir"); linkDir != "" {
-				cliArgs = append(cliArgs, "--link-dir", linkDir)
+			linkDir := argString(args, "link_dir")
+			linked, err := localplaygrounds.Link(selector, linkDir, c.BaseURL())
+			if err != nil {
+				return nil, err
 			}
-			return s.runCobra(ctx, map[string]any{"args": cliArgs})
+			out := map[string]any{
+				"linked":     linked,
+				"link_dir":   linked.LinkDir,
+				"playground": linked.Playground,
+				"state_file": linked.StateFile,
+				"links":      linked.Links,
+			}
+			if state, stateErr := localplaygrounds.LoadCurrentState(linked.LinkDir); stateErr == nil && state != nil {
+				out["current"] = state
+				out["repos"] = state.Repos
+				out["urls"] = state.URLs
+				out["mounts"] = state.Mounts
+			}
+			return out, nil
 		},
 	}, mcp.NewTool("fibe_local_playgrounds_link",
-		mcp.WithDescription("Link local Playground mounts into a working directory."),
+		mcp.WithDescription("Link local Playground mounts into a working directory and return structured link state (current, repos, urls, mounts)."),
 		mcp.WithString("id_or_name", mcp.Description("Required at runtime: local Playground ID, name, Compose project, Spec, or unique Spec prefix.")),
 		mcp.WithString("link_dir", mcp.Description("Target directory for symlinks (default: PLAYGROUNDS_DIR, then /app/playground).")),
 	))
@@ -351,7 +367,7 @@ Use timeout_ms to bound commands that might otherwise outlive the client's tool-
 	// Returns the shared resource schema registry. Generic resource tools
 	// validate against this registry before dispatch, so fibe_schema is the
 	// authoritative source for resource-operation payload shapes.
-	schemaResourceSelectors := resourceschema.SchemaResourceSelectors()
+	schemaResourceSelectors := resourceschema.CanonicalSchemaResources()
 	schemaOperations := resourceschema.OperationNames()
 	s.addTool(&toolImpl{
 		name: "fibe_schema", routes: "-", description: "Return JSON Schema definitions and the schema resource catalog. Pass resource=list to discover resources, aliases, and supported operations.", tier: tierMeta,

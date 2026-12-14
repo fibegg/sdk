@@ -51,6 +51,28 @@ func (s *CableService) SubscribeResource(ctx context.Context, resource string) (
 	return events, errs
 }
 
+func (s *CableService) SubscribePlayground(ctx context.Context, playgroundID int64) (<-chan CableEvent, <-chan error) {
+	events := make(chan CableEvent, 16)
+	errs := make(chan error, 1)
+	go func() {
+		defer close(events)
+		defer close(errs)
+		if playgroundID <= 0 {
+			errs <- fmt.Errorf("playground id is required")
+			return
+		}
+		identifier := map[string]any{
+			"channel":     "ResourceChannel",
+			"resource":    "Playground",
+			"resource_id": playgroundID,
+		}
+		if err := s.subscribeCable(ctx, "Playground", identifier, 0, events); err != nil && ctx.Err() == nil {
+			errs <- err
+		}
+	}()
+	return events, errs
+}
+
 func (s *CableService) SubscribeLogStream(ctx context.Context, playgroundID int64, service string, opts *LogsStreamOptions) (<-chan LogStreamEvent, <-chan error) {
 	events := make(chan LogStreamEvent, 64)
 	errs := make(chan error, 1)

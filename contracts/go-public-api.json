@@ -1058,6 +1058,11 @@
       "signature": "func (s *CableService) SubscribeLogStream(ctx context.Context, playgroundID int64, service string, opts *LogsStreamOptions) (\u003c-chan LogStreamEvent, \u003c-chan error)"
     },
     {
+      "id": "method.CableService.SubscribePlayground",
+      "kind": "method",
+      "signature": "func (s *CableService) SubscribePlayground(ctx context.Context, playgroundID int64) (\u003c-chan CableEvent, \u003c-chan error)"
+    },
+    {
       "id": "method.CableService.SubscribeResource",
       "kind": "method",
       "signature": "func (s *CableService) SubscribeResource(ctx context.Context, resource string) (\u003c-chan CableEvent, \u003c-chan error)"
@@ -2585,7 +2590,7 @@
     {
       "id": "type.AgentDataParams",
       "kind": "type",
-      "signature": "type AgentDataParams struct {\n\tConversationID string `url:\"conversation_id,omitempty\"`\n}"
+      "signature": "type AgentDataParams struct {\n\tConversationID string `url:\"conversation_id,omitempty\"`\n\tLimit          int    `url:\"limit,omitempty\"`\n\tTail           int    `url:\"tail,omitempty\"`\n\tSince          string `url:\"since,omitempty\"`\n}"
     },
     {
       "id": "type.AgentDefaults",

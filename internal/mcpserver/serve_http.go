@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 
@@ -44,6 +45,8 @@ func (s *Server) ServeHTTP(ctx context.Context, addr string, streamable bool) er
 	s.baseCli = s.buildBaseClient()
 	stopDiscovery := s.startEditionDiscovery(ctx)
 	defer stopDiscovery()
+	stopScopes := s.startScopeDiscovery(ctx)
+	defer stopScopes()
 	if s.audit != nil {
 		defer s.audit.Close()
 	}
@@ -69,6 +72,11 @@ func (s *Server) ServeHTTP(ctx context.Context, addr string, streamable bool) er
 	listener, err := net.Listen("tcp", addr)
 	if err != nil {
 		return err
+	}
+	if streamable {
+		fmt.Fprintf(os.Stderr, "fibe-mcp listening on http://%s/mcp\n", listener.Addr().String())
+	} else {
+		fmt.Fprintf(os.Stderr, "fibe-mcp listening on http://%s/sse\n", listener.Addr().String())
 	}
 	httpServer := &http.Server{
 		Addr:              addr,
@@ -101,6 +109,12 @@ func (s *Server) ServeHTTP(ctx context.Context, addr string, streamable bool) er
 
 func (s *Server) secureHTTPHandler(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && r.URL.Path == "/healthz" {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte(`{"ok":true}`))
+			return
+		}
 		if origin := r.Header.Get("Origin"); origin != "" {
 			if !s.browserOriginAllowed(origin, r.Host) {
 				http.Error(w, "cross-origin MCP requests are not allowed", http.StatusForbidden)

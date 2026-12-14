@@ -56,7 +56,15 @@ func (s *Server) runWait(ctx context.Context, c *fibe.Client, args map[string]an
 	// with a progress token so hosts that track it can correlate updates.
 	progressToken := progressTokenFromCtx(ctx)
 
-	deadline := time.After(timeout)
+	waitCtx, cancelWait := context.WithTimeout(ctx, timeout)
+	defer cancelWait()
+
+	var (
+		cableEvents <-chan fibe.CableEvent
+		cableErrs   <-chan error
+		cableSub    bool
+	)
+
 	tick := 0
 	for {
 		tick++
@@ -68,7 +76,7 @@ func (s *Server) runWait(ctx context.Context, c *fibe.Client, args map[string]an
 			terminal  bool
 			terminalE string
 		)
-		pg, err := c.Playgrounds.RuntimeStatusByIdentifier(ctx, identifier)
+		pg, err := c.Playgrounds.RuntimeStatusByIdentifier(waitCtx, identifier)
 		fetchErr = err
 		if err == nil {
 			payload = pg
@@ -82,6 +90,9 @@ func (s *Server) runWait(ctx context.Context, c *fibe.Client, args map[string]an
 		}
 
 		if fetchErr != nil {
+			if ctx.Err() == nil && waitCtx.Err() != nil {
+				return nil, fmt.Errorf("timeout after %s", timeout)
+			}
 			return nil, fetchErr
 		}
 
@@ -97,18 +108,62 @@ func (s *Server) runWait(ctx context.Context, c *fibe.Client, args map[string]an
 			return nil, fmt.Errorf("%s", terminalE)
 		}
 
-		select {
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		case <-deadline:
-			if pending == "" {
-				pending = fmt.Sprintf("last status: %s", status)
+		// Subscribe to ActionCable ResourceChannel for instant status transition
+		// wakeups on the first wait iteration; falls back silently to polling if
+		// the server rejects or closes /cable.
+		if !cableSub && pg.ID > 0 {
+			cableSub = true
+			cableEvents, cableErrs = c.Cable.SubscribePlayground(waitCtx, pg.ID)
+		}
+
+		// When ActionCable push is active and interval is the default (>= 1s),
+		// use a safety poll interval of max(interval, 15s) to cut HTTP load
+		// while still reacting instantly to push events. Preserve short test
+		// intervals (< 1s) unchanged.
+		sleep := interval
+		if cableEvents != nil && interval >= time.Second && sleep < 15*time.Second {
+			sleep = 15 * time.Second
+		}
+		timer := time.NewTimer(sleep)
+	waitLoop:
+		for {
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return nil, ctx.Err()
+			case <-waitCtx.Done():
+				timer.Stop()
+				if pending == "" {
+					pending = fmt.Sprintf("last status: %s", status)
+				}
+				if len(pg.Services) > 0 {
+					pending = fmt.Sprintf("%s; services: %s", pending, fibe.PlaygroundServiceReadinessSummary(pg.Services))
+				}
+				return nil, fmt.Errorf("timeout after %s: %s", timeout, pending)
+			case _, ok := <-cableEvents:
+				timer.Stop()
+				if !ok {
+					cableEvents = nil
+				}
+				break waitLoop
+			case _, ok := <-cableErrs:
+				if !ok {
+					cableErrs = nil
+				}
+				cableEvents = nil
+				if sleep > interval {
+					if !timer.Stop() {
+						select {
+						case <-timer.C:
+						default:
+						}
+					}
+					sleep = interval
+					timer.Reset(sleep)
+				}
+			case <-timer.C:
+				break waitLoop
 			}
-			if len(pg.Services) > 0 {
-				pending = fmt.Sprintf("%s; services: %s", pending, fibe.PlaygroundServiceReadinessSummary(pg.Services))
-			}
-			return nil, fmt.Errorf("timeout after %s: %s", timeout, pending)
-		case <-time.After(interval):
 		}
 	}
 }

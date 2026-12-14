@@ -32,7 +32,7 @@ func (s *Server) registerPipelineTools() {
 		mcp.WithDescription(`Execute multiple Fibe tool calls in one round trip and pass results between them with JSONPath ("$.step_id.field") bindings.
 
 Steps: {id, tool, args}, {parallel: [...]}, or {for_each: "$.list", as, steps, collect}. Limits: 25 steps, 50 for_each iterations; no nested pipelines.
-Returns {steps, result, status, pipeline_id} and caches full step outputs for 5 minutes (re-query via fibe_pipeline_result). Pass compact:true with return to omit intermediate steps from the response while keeping them cached.`),
+Compact by default (when return is set, omits steps; when return is omitted, omits duplicate result; pass compact:false for both). Full step outputs are cached for 5 minutes (re-query via fibe_pipeline_result).`),
 		mcp.WithArray("steps", mcp.Required(),
 			mcp.Description(`Ordered steps: {id, tool, args}, {parallel: [...]}, or {id, for_each, as, steps, collect}. String args starting with "$." resolve via JSONPath.`),
 			// Gemini's schema validator requires items to be declared on
@@ -45,7 +45,7 @@ Returns {steps, result, status, pipeline_id} and caches full step outputs for 5 
 			delete(property, "type")
 			property["anyOf"] = []map[string]string{{"type": "string"}, {"type": "object"}}
 		}),
-		mcp.WithBoolean("compact", mcp.Description("Omit duplicate/intermediate fields from the response (when return is set, omits steps; when return is omitted, omits result). Full outputs remain cached.")),
+		mcp.WithBoolean("compact", mcp.Description("Omit duplicate/intermediate fields from the response (default: true; when return is set, omits steps; when return is omitted, omits result). Pass false for both. Full outputs remain cached.")),
 		mcp.WithBoolean("dry_run", mcp.Description("Validate steps, tool names, and edition availability without executing.")),
 		mcp.WithBoolean("cache", mcp.Description("Cache result for 5 minutes (default: true).")),
 		mcp.WithString("idempotency_key", mcp.Description("Optional key threaded through destructive steps.")),
@@ -149,8 +149,8 @@ func stepSchema() map[string]any {
 // pipelineRequest is the DSL envelope.
 type pipelineRequest struct {
 	Steps          []pipelineStep `json:"steps"`
-	Return         any            `json:"return,omitempty"` // string (JSONPath) or object literal
-	Compact        bool           `json:"compact,omitempty"`
+	Return         any            `json:"return,omitempty"`  // string (JSONPath) or object literal
+	Compact        *bool          `json:"compact,omitempty"` // defaults to true
 	DryRun         bool           `json:"dry_run,omitempty"`
 	Cache          *bool          `json:"cache,omitempty"` // defaults to true
 	IdempotencyKey string         `json:"idempotency_key,omitempty"`
@@ -279,7 +279,8 @@ func (s *Server) runPipeline(ctx context.Context, raw map[string]any) (any, erro
 			}
 		}
 	}
-	if req.Compact && failure == nil && !req.DryRun {
+	compact := req.Compact == nil || *req.Compact
+	if compact && failure == nil && !req.DryRun {
 		if req.Return != nil {
 			delete(resp, "steps")
 		} else {

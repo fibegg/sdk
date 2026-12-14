@@ -168,8 +168,11 @@ func TestMonitorLogsFollowStopsAfterDuration(t *testing.T) {
 		t.Fatalf("logs follow dispatch: %v", err)
 	}
 	result := out.(map[string]any)
-	if result["line_count"] != 0 || result["count"] != 0 {
-		t.Fatalf("expected duration stop without events, got %#v", result)
+	if result["line_count"] != 0 {
+		t.Fatalf("expected duration stop without lines, got %#v", result)
+	}
+	if _, hasEvents := result["events"]; hasEvents {
+		t.Fatalf("expected default format=lines to omit events, got %#v", result)
 	}
 }
 
