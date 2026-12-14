@@ -64,7 +64,7 @@ type editionDiscovery struct {
 }
 
 func (s *Server) startEditionDiscovery(ctx context.Context) context.CancelFunc {
-	if s.cfg.Edition == "full" {
+	if s.cfg.Edition == "full" || s.cfg.Edition == "enterprise" {
 		return func() {}
 	}
 	ctx, cancel := context.WithCancel(ctx)

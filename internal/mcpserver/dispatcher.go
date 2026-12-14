@@ -179,7 +179,7 @@ func containsLocalCapabilityArg(value any) bool {
 	case map[string]any:
 		for key, child := range typed {
 			switch strings.ToLower(key) {
-			case "content_path", "workspace", "workspace_dir", "file_path",
+			case "content_path", "save_to_path", "workspace", "workspace_dir", "file_path",
 				"compose_yaml_path", "template_body_path", "attachment_paths":
 				return true
 			}

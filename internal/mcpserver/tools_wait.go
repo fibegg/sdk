@@ -170,17 +170,25 @@ func (s *Server) sendProgress(ctx context.Context, token any, progress float64, 
 	_ = s.mcp.SendNotificationToClient(ctx, "notifications/progress", params)
 }
 
+type ctxKeyProgressToken struct{}
+
+func withProgressToken(ctx context.Context, token any) context.Context {
+	if token == nil {
+		return ctx
+	}
+	return context.WithValue(ctx, ctxKeyProgressToken{}, token)
+}
+
 // progressTokenFromCtx retrieves the progress token the client passed in the
-// _meta field of the original CallToolRequest. mcp-go stores it on the
-// session context.
+// _meta field of the original CallToolRequest.
 func progressTokenFromCtx(ctx context.Context) any {
+	if token := ctx.Value(ctxKeyProgressToken{}); token != nil {
+		return token
+	}
 	sess := mcpserver.ClientSessionFromContext(ctx)
 	if sess == nil {
 		return nil
 	}
-	// mcp-go v0.48.0 does not expose the meta directly on the base session
-	// interface; we read it from the request meta via a typed cast where
-	// available. Returning nil disables progress notifications gracefully.
 	type metaHolder interface {
 		RequestMeta() map[string]any
 	}

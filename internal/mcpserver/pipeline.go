@@ -29,54 +29,26 @@ func (s *Server) registerPipelineTools() {
 			return s.runPipeline(ctx, args)
 		},
 	}, mcp.NewTool("fibe_pipeline",
-		mcp.WithDescription(`Execute multiple Fibe tool calls in one round trip and pass results between them with JSONPath bindings.
+		mcp.WithDescription(`Execute multiple Fibe tool calls in one round trip and pass results between them with JSONPath ("$.step_id.field") bindings.
 
-STEPS:
-  Each step is {id, tool, args}, {parallel: [...]}, or {for_each: "$.list", as, steps, collect}.
-  Args may contain JSONPath expressions beginning with "$."; they resolve against a map of
-  prior step outputs. Example: "$.pg.id" references the "pg" step's result field "id".
-
-LIMITS:
-  Default max 25 steps per pipeline (configurable via FIBE_MCP_PIPELINE_MAX_STEPS).
-  Default max 50 total iterations inside for_each blocks.
-
-RETURN:
-  Returns an envelope {steps, result, status, pipeline_id}, where steps maps each step ID to
-  its output and result mirrors steps by default. Set "return" to a JSONPath string to project
-  result, or pass an object literal with JSONPath values. Dry runs return the planned steps.
-
-CACHING:
-  The full result envelope is cached per session for 5 minutes under pipeline_id, including
-  partial results from pipelines that fail mid-run. Use fibe_pipeline_result to re-query fields
-  without rerunning. Successful runs have status:"completed"; mid-run failures have
-  status:"partial" with an "error" block and a "completed_step_ids" array for cleanup.
-
-SAFETY:
-  Destructive tools inside a pipeline still require confirm:true unless the MCP server runs
-  with --yolo. fibe_pipeline cannot be nested inside another pipeline.`),
+Steps: {id, tool, args}, {parallel: [...]}, or {for_each: "$.list", as, steps, collect}. Limits: 25 steps, 50 for_each iterations; no nested pipelines.
+Returns {steps, result, status, pipeline_id} and caches full step outputs for 5 minutes (re-query via fibe_pipeline_result). Pass compact:true with return to omit intermediate steps from the response while keeping them cached.`),
 		mcp.WithArray("steps", mcp.Required(),
-			mcp.Description(`Ordered list of steps to execute.
-
-Each step is one of:
-  {"id": "step_id", "tool": "tool_name", "args": {...}}         (single tool call)
-  {"parallel": [step, ...]}                                     (independent concurrent steps)
-  {"id": "step_id", "for_each": "$.list", "as": "item",
-    "steps": [step, ...], "collect": "$.field"}                 (fan-out)
-
-Args may contain JSONPath references starting with "$.", resolved against the map of prior step outputs.`),
+			mcp.Description(`Ordered steps: {id, tool, args}, {parallel: [...]}, or {id, for_each, as, steps, collect}. String args starting with "$." resolve via JSONPath.`),
 			// Gemini's schema validator requires items to be declared on
 			// every array; other MCP hosts are looser. We describe steps as
 			// a permissive object: the runtime validates the polymorphic
 			// shape (tool / parallel / for_each) itself.
 			withObjectItems(stepSchema()),
 		),
-		mcp.WithString("return", mcp.Description("Optional JSONPath string or object literal with JSONPath values to project the result."), func(property map[string]any) {
+		mcp.WithString("return", mcp.Description("JSONPath string or object with JSONPath values to project result."), func(property map[string]any) {
 			delete(property, "type")
 			property["anyOf"] = []map[string]string{{"type": "string"}, {"type": "object"}}
 		}),
-		mcp.WithBoolean("dry_run", mcp.Description("Validate step structure, tool names, and edition availability without executing tools. JSONPath references to prior step outputs are not evaluated during dry runs.")),
-		mcp.WithBoolean("cache", mcp.Description("Set false to skip caching this pipeline's result (default: true).")),
-		mcp.WithString("idempotency_key", mcp.Description("Optional key threaded through destructive steps for retry safety.")),
+		mcp.WithBoolean("compact", mcp.Description("Omit duplicate/intermediate fields from the response (when return is set, omits steps; when return is omitted, omits result). Full outputs remain cached.")),
+		mcp.WithBoolean("dry_run", mcp.Description("Validate steps, tool names, and edition availability without executing.")),
+		mcp.WithBoolean("cache", mcp.Description("Cache result for 5 minutes (default: true).")),
+		mcp.WithString("idempotency_key", mcp.Description("Optional key threaded through destructive steps.")),
 	))
 
 	s.addTool(&toolImpl{
@@ -133,43 +105,43 @@ func stepSchema() map[string]any {
 	// One nested level satisfies Gemini without an unbounded recursive schema.
 	innerStep := map[string]any{
 		"type":        "object",
-		"description": "A nested pipeline step.",
+		"description": "Nested pipeline step.",
 		"properties": map[string]any{
-			"id":          map[string]any{"type": "string", "description": "Optional step ID used to reference this step's output in later JSONPath expressions."},
-			"tool":        map[string]any{"type": "string", "description": "Registered Fibe MCP tool name (fibe_pipeline cannot be nested)."},
-			"args":        map[string]any{"type": "object", "description": "Arguments object for the tool call; string values starting with \"$.\" resolve via JSONPath."},
-			"for_each":    map[string]any{"type": "string", "description": "JSONPath expression producing an array to iterate over."},
-			"as":          map[string]any{"type": "string", "description": "Loop variable name bound to each item in a for_each step."},
-			"collect":     map[string]any{"type": "string", "description": "Optional JSONPath expression projecting each for_each iteration's final scope."},
-			"on_error":    map[string]any{"type": "string", "enum": []string{"abort", "continue"}, "description": "Error handling mode for this step: abort (default) or continue."},
-			"input_path":  map[string]any{"type": "string", "description": "Optional JSONPath expression to narrow resolved args before dispatch."},
-			"output_path": map[string]any{"type": "string", "description": "Optional JSONPath expression to project step output before storing it in bindings."},
+			"id":          map[string]any{"type": "string", "description": "Step ID for $.id references."},
+			"tool":        map[string]any{"type": "string", "description": "Registered tool name."},
+			"args":        map[string]any{"type": "object", "description": "Tool args (strings starting with \"$.\" resolve via JSONPath)."},
+			"for_each":    map[string]any{"type": "string", "description": "JSONPath array to iterate."},
+			"as":          map[string]any{"type": "string", "description": "Loop item variable name."},
+			"collect":     map[string]any{"type": "string", "description": "JSONPath projected per iteration."},
+			"on_error":    map[string]any{"type": "string", "enum": []string{"abort", "continue"}, "description": "abort (default) or continue."},
+			"input_path":  map[string]any{"type": "string", "description": "JSONPath to narrow args."},
+			"output_path": map[string]any{"type": "string", "description": "JSONPath to project output."},
 		},
 	}
 
 	return map[string]any{
 		"type":        "object",
-		"description": "A pipeline step: tool call, parallel block, or for_each fan-out.",
+		"description": "Pipeline step: tool call, parallel block, or for_each fan-out.",
 		"properties": map[string]any{
-			"id":   map[string]any{"type": "string", "description": "Optional step ID used to reference this step's output in later JSONPath expressions."},
-			"tool": map[string]any{"type": "string", "description": "Registered Fibe MCP tool name (fibe_pipeline cannot be nested)."},
-			"args": map[string]any{"type": "object", "description": "Arguments object for the tool call; string values starting with \"$.\" resolve via JSONPath."},
+			"id":   map[string]any{"type": "string", "description": "Step ID for $.id references."},
+			"tool": map[string]any{"type": "string", "description": "Registered tool name."},
+			"args": map[string]any{"type": "object", "description": "Tool args (strings starting with \"$.\" resolve via JSONPath)."},
 			"parallel": map[string]any{
 				"type":        "array",
-				"description": "Sub-steps to execute concurrently.",
+				"description": "Concurrent sub-steps.",
 				"items":       innerStep,
 			},
-			"for_each": map[string]any{"type": "string", "description": "JSONPath expression producing an array to iterate over."},
-			"as":       map[string]any{"type": "string", "description": "Loop variable name bound to each item in a for_each step."},
+			"for_each": map[string]any{"type": "string", "description": "JSONPath array to iterate."},
+			"as":       map[string]any{"type": "string", "description": "Loop item variable name."},
 			"steps": map[string]any{
 				"type":        "array",
-				"description": "Sub-steps executed per for_each iteration.",
+				"description": "Sub-steps per for_each iteration.",
 				"items":       innerStep,
 			},
-			"collect":     map[string]any{"type": "string", "description": "Optional JSONPath expression projecting each for_each iteration's final scope."},
-			"on_error":    map[string]any{"type": "string", "enum": []string{"abort", "continue"}, "description": "Error handling mode for this step: abort (default) or continue."},
-			"input_path":  map[string]any{"type": "string", "description": "Optional JSONPath expression to narrow resolved args before dispatch."},
-			"output_path": map[string]any{"type": "string", "description": "Optional JSONPath expression to project step output before storing it in bindings."},
+			"collect":     map[string]any{"type": "string", "description": "JSONPath projected per iteration."},
+			"on_error":    map[string]any{"type": "string", "enum": []string{"abort", "continue"}, "description": "abort (default) or continue."},
+			"input_path":  map[string]any{"type": "string", "description": "JSONPath to narrow args."},
+			"output_path": map[string]any{"type": "string", "description": "JSONPath to project output."},
 		},
 	}
 }
@@ -178,6 +150,7 @@ func stepSchema() map[string]any {
 type pipelineRequest struct {
 	Steps          []pipelineStep `json:"steps"`
 	Return         any            `json:"return,omitempty"` // string (JSONPath) or object literal
+	Compact        bool           `json:"compact,omitempty"`
 	DryRun         bool           `json:"dry_run,omitempty"`
 	Cache          *bool          `json:"cache,omitempty"` // defaults to true
 	IdempotencyKey string         `json:"idempotency_key,omitempty"`
@@ -304,6 +277,13 @@ func (s *Server) runPipeline(ctx context.Context, raw map[string]any) (any, erro
 			if truncated {
 				resp["truncated"] = true
 			}
+		}
+	}
+	if req.Compact && failure == nil && !req.DryRun {
+		if req.Return != nil {
+			delete(resp, "steps")
+		} else {
+			delete(resp, "result")
 		}
 	}
 	if req.DryRun {

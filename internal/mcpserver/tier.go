@@ -2,6 +2,7 @@ package mcpserver
 
 import (
 	"fmt"
+	"os"
 	"sort"
 	"strings"
 )
@@ -52,12 +53,33 @@ var confirmForwardingTools = map[string]bool{
 	"fibe_run":                         true,
 }
 
+var agentProfileExcludedTools = map[string]bool{
+	"fibe_auth_list":             true,
+	"fibe_auth_status":           true,
+	"fibe_auth_use":              true,
+	"fibe_agent_defaults_get":    true,
+	"fibe_agent_defaults_reset":  true,
+	"fibe_agent_defaults_update": true,
+	"fibe_resource_watch":        true,
+}
+
+func isAgentProfileSelection(toolSet string) bool {
+	if normalizeToolTierToken(toolSet) == "agent" {
+		return true
+	}
+	return normalizeToolTierToken(os.Getenv("FIBE_MCP_TOOL_PROFILE")) == "agent" &&
+		(strings.TrimSpace(toolSet) == "" || normalizeToolTierToken(toolSet) == "core")
+}
+
 // includeTool decides whether a tool should be advertised on the mcp-go
 // server given the configured tool surface. Dispatcher registration is
 // always unconditional so fibe_call and fibe_pipeline can still reach tools
 // that are not currently advertised.
 func (s *Server) includeTool(t *toolImpl) bool {
 	if t.hidden {
+		return false
+	}
+	if isAgentProfileSelection(s.cfg.ToolSet) && agentProfileExcludedTools[t.name] {
 		return false
 	}
 	tiers, err := parseToolTierSelection(s.cfg.ToolSet)
@@ -85,7 +107,7 @@ func parseToolTierSelection(raw string) (map[toolTier]bool, error) {
 		switch token {
 		case "full", "all":
 			return tierSet(allToolTiers...), nil
-		case "core":
+		case "core", "agent":
 			addTiers(selected, coreToolTiers...)
 		default:
 			tier, ok := toolTierByName[token]
@@ -102,7 +124,7 @@ func parseToolTierSelection(raw string) (map[toolTier]bool, error) {
 }
 
 func toolTierSelectionNames() []string {
-	names := []string{"core", "full", "all"}
+	names := []string{"agent", "core", "full", "all"}
 	for _, tier := range allToolTiers {
 		names = append(names, toolTierNames[tier])
 	}

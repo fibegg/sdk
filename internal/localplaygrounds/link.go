@@ -31,7 +31,7 @@ func ResolveLinkDir(linkDir string) string {
 	return defaultLinkDir
 }
 
-var Views = []string{"names", "current", "repos", "urls", "mounts", "details"}
+var Views = []string{"names", "current", "repos", "urls", "mounts", "details", "summary"}
 
 type Service struct {
 	Name       string `json:"name" yaml:"name"`
@@ -372,6 +372,37 @@ func View(playgrounds []Playground, view, selector, rootDomain, linkDir string) 
 			return nil, err
 		}
 		return pg, nil
+	case "summary":
+		if strings.TrimSpace(selector) != "" {
+			pg, err := Find(playgrounds, selector)
+			if err != nil {
+				return nil, err
+			}
+			urls, _ := URLs(pg, rootDomain)
+			mounts := Mounts(pg)
+			out := map[string]any{
+				"playground": pg,
+				"urls":       urls,
+				"mounts":     mounts,
+			}
+			if state, err := LoadCurrentState(linkDir); err == nil && state != nil {
+				out["current"] = state
+				if state.DirName == pg.DirName || (state.ID != "" && state.ID == pg.ID) {
+					out["repos"] = state.Repos
+				}
+			}
+			return out, nil
+		}
+		out := map[string]any{
+			"names": Names(playgrounds),
+		}
+		if state, err := LoadCurrentState(linkDir); err == nil && state != nil {
+			out["current"] = state
+			out["repos"] = state.Repos
+			out["urls"] = state.URLs
+			out["mounts"] = state.Mounts
+		}
+		return out, nil
 	default:
 		return nil, fmt.Errorf("unknown local playground view %q (valid: %s)", view, strings.Join(Views, ", "))
 	}

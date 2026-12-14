@@ -431,9 +431,11 @@ func resolveMCPEdition(cmd *cobra.Command, value string) (string, error) {
 			return "", nil
 		}
 	}
-	switch value {
+	switch strings.ToLower(strings.TrimSpace(value)) {
 	case "auto", "full":
-		return value, nil
+		return strings.ToLower(strings.TrimSpace(value)), nil
+	case "enterprise":
+		return "full", nil
 	default:
 		return "", fmt.Errorf("invalid MCP edition mode; use auto or full for --edition or FIBE_MCP_EDITION")
 	}

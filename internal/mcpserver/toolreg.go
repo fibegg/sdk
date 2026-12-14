@@ -39,7 +39,7 @@ func (s *Server) addTool(t *toolImpl, tool mcp.Tool) {
 	mcp.WithReadOnlyHintAnnotation(t.annotations.ReadOnly)(&tool)
 	mcp.WithDestructiveHintAnnotation(t.annotations.Destructive)(&tool)
 	mcp.WithIdempotentHintAnnotation(t.annotations.Idempotent)(&tool)
-	enrichToolInputSchema(t.name, &tool)
+	enrichToolInputSchema(t.name, t.annotations.ReadOnly, &tool)
 	makeToolInputSchemaClientCompatible(&tool)
 	if schema, ok := toolInputSchemaToMap(tool).(map[string]any); ok {
 		s.toolSchemas[t.name] = schema
@@ -52,6 +52,9 @@ func (s *Server) addTool(t *toolImpl, tool mcp.Tool) {
 		args := req.GetArguments()
 		if args == nil {
 			args = map[string]any{}
+		}
+		if req.Params.Meta != nil && req.Params.Meta.ProgressToken != nil {
+			ctx = withProgressToken(ctx, req.Params.Meta.ProgressToken)
 		}
 
 		start := time.Now()

@@ -35,17 +35,6 @@ Replace the authenticated account's Agent default overrides using the same agent
       "description": "Account Agent defaults object; use provider_overrides.{provider}.cli_version for per-provider CLI pins and default_mounted_files for runtime files.",
       "properties": {},
       "type": "object"
-    },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
-      "type": "string"
     }
   },
   "required": [
@@ -83,6 +72,11 @@ Read Agent activity, optionally scoped to a conversation.
         }
       ]
     },
+    "limit": {
+      "description": "Maximum number of items to return (from the end when tail is omitted).",
+      "minimum": 1,
+      "type": "integer"
+    },
     "only": {
       "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
@@ -93,6 +87,11 @@ Read Agent activity, optionally scoped to a conversation.
     "output_path": {
       "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
+    },
+    "tail": {
+      "description": "Return only the last N items.",
+      "minimum": 1,
+      "type": "integer"
     }
   },
   "required": [
@@ -129,17 +128,6 @@ Create or update an Agent conversation.
           "type": "string"
         }
       ]
-    },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
-      "type": "string"
     },
     "title": {
       "description": "Optional human-readable conversation title.",
@@ -185,17 +173,6 @@ Delete an Agent conversation.
           "type": "string"
         }
       ]
-    },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
-      "type": "string"
     }
   },
   "required": [
@@ -229,17 +206,6 @@ Duplicate an Agent configuration, including inherited authentication.
           "type": "string"
         }
       ]
-    },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
-      "type": "string"
     }
   },
   "required": [
@@ -276,17 +242,6 @@ Interrupt a running Agent turn.
           "type": "string"
         }
       ]
-    },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
-      "type": "string"
     }
   },
   "required": [
@@ -371,6 +326,11 @@ Read Agent messages, optionally scoped to a conversation.
         }
       ]
     },
+    "limit": {
+      "description": "Maximum number of items to return (from the end when tail is omitted).",
+      "minimum": 1,
+      "type": "integer"
+    },
     "only": {
       "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
       "items": {
@@ -381,6 +341,11 @@ Read Agent messages, optionally scoped to a conversation.
     "output_path": {
       "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
+    },
+    "tail": {
+      "description": "Return only the last N items.",
+      "minimum": 1,
+      "type": "integer"
     }
   },
   "required": [
@@ -486,21 +451,22 @@ Send one text message to an Agent chat, optionally uploading local attachments f
       },
       "type": "array"
     },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
+    "interval": {
+      "description": "Polling interval when wait=true (default: 2s).",
       "type": "string"
     },
     "text": {
       "description": "Text message to send to the Agent.",
       "minLength": 1,
       "type": "string"
+    },
+    "timeout": {
+      "description": "Maximum wait duration when wait=true (default: 5m).",
+      "type": "string"
+    },
+    "wait": {
+      "description": "Wait until the Agent finishes processing this turn and return the live state and last message (default: false).",
+      "type": "boolean"
     }
   },
   "required": [
@@ -548,16 +514,17 @@ Start or reconnect an Agent chat on host_id_or_name, or on the Host from FIBE_HO
         }
       ]
     },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
+    "interval": {
+      "description": "Polling interval when wait=true (default: 3s).",
       "type": "string"
+    },
+    "timeout": {
+      "description": "Maximum wait duration when wait=true (default: 3m).",
+      "type": "string"
+    },
+    "wait": {
+      "description": "Wait until the Agent runtime reports reachable (default: false).",
+      "type": "boolean"
     }
   },
   "required": [
@@ -613,17 +580,6 @@ Upload and save a Library artefact (file or inline body) for an Agent or the aut
       "description": "Artefact display name. Also used as the filename fallback.",
       "type": "string"
     },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
-      "type": "string"
-    },
     "playground_id_or_name": {
       "description": "Optional Playground ID or name to associate with the artefact.",
       "type": "string"
@@ -670,17 +626,6 @@ Set a session-scoped API key and/or domain override for this MCP session.
       "description": "API domain override. When omitted, keeps the current session or server default domain.",
       "type": "string"
     },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
-      "type": "string"
-    },
     "validate": {
       "description": "Ping /api/me with the new credentials before saving (default: true).",
       "type": "boolean"
@@ -707,17 +652,6 @@ Switch this MCP session to a local Fibe auth profile by name, rebuilding the ses
 ```json
 {
   "properties": {
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
-      "type": "string"
-    },
     "profile": {
       "description": "Local Fibe auth profile name, for example default, staging, local, or a feature-env profile.",
       "type": "string"
@@ -752,17 +686,6 @@ Invoke any registered Fibe MCP tool by name, including tools hidden by the curre
     "confirm": {
       "description": "Forwarded as args.confirm for destructive tools.",
       "type": "boolean"
-    },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
-      "type": "string"
     },
     "tool": {
       "description": "Target tool name, for example fibe_playgrounds_debug.",
@@ -989,17 +912,6 @@ Request a GitHub credential for the named repository. The server selects the cre
 ```json
 {
   "properties": {
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
-      "type": "string"
-    },
     "repo": {
       "description": "Full GitHub repository name, for example owner/repo.",
       "type": "string"
@@ -1039,17 +951,6 @@ Create a managed Gitea repository and matching Fibe Repository. For multi-servic
     },
     "name": {
       "description": "Resource name.",
-      "type": "string"
-    },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "private": {
@@ -1099,17 +1000,6 @@ Create and connect a new GitHub repository and matching Fibe Repository.
     },
     "name": {
       "description": "Resource name.",
-      "type": "string"
-    },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "private": {
@@ -1168,17 +1058,6 @@ Create one or more Git repositories and Fibe Repositories, an app-owned template
     },
     "name": {
       "description": "Repository/app name; must be unique. Optional when repository_url is provided (inferred from the repository name).",
-      "type": "string"
-    },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "private": {
@@ -1349,17 +1228,6 @@ Launch from exactly one source: template, template version, Spec, Compose YAML, 
     },
     "name": {
       "description": "Launch name. Optional when repository_url is provided (inferred from the repository name).",
-      "type": "string"
-    },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "persist_volumes": {
@@ -1548,7 +1416,7 @@ Inspect local Playground names, current link state, Git repository roots, URLs, 
 {
   "properties": {
     "id_or_name": {
-      "description": "Local Playground ID, name, Compose project, Spec, or unique Spec prefix. Omit for view=names, view=current, or view=repos; required for view=urls, view=mounts, and view=details.",
+      "description": "Local Playground ID, name, Compose project, Spec, or unique Spec prefix. Omit for view=names, view=current, or view=repos; optional for view=summary; required for view=urls, view=mounts, and view=details.",
       "type": "string"
     },
     "link_dir": {
@@ -1567,14 +1435,15 @@ Inspect local Playground names, current link state, Git repository roots, URLs, 
       "type": "string"
     },
     "view": {
-      "description": "Output view: names, current, repos, urls, mounts, or details.",
+      "description": "Output view: names, current, repos, urls, mounts, details, or summary.",
       "enum": [
         "names",
         "current",
         "repos",
         "urls",
         "mounts",
-        "details"
+        "details",
+        "summary"
       ],
       "type": "string"
     }
@@ -1603,17 +1472,6 @@ Link local Playground mounts into a working directory.
     "link_dir": {
       "description": "Target directory for symlinks (default: PLAYGROUNDS_DIR, then /app/playground).",
       "type": "string"
-    },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
-      "type": "string"
     }
   },
   "required": [],
@@ -1633,6 +1491,15 @@ Stream live Playground or Task logs as progress notifications. Omitting service 
   "properties": {
     "duration": {
       "description": "Maximum follow duration such as 30s or 5m (default: 30s).",
+      "type": "string"
+    },
+    "format": {
+      "description": "Output fields to include: both (default), lines (compact log lines only), or events (raw stream events only).",
+      "enum": [
+        "both",
+        "lines",
+        "events"
+      ],
       "type": "string"
     },
     "id_or_name": {
@@ -1937,17 +1804,6 @@ Create one short mutter for the current Agent (requires FIBE_AGENT_ID): a visibl
       "description": "Mutter body text.",
       "type": "string"
     },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
-      "type": "string"
-    },
     "playground_id_or_name": {
       "description": "Optional Playground ID or slug-safe name to associate with the mutter.",
       "oneOf": [
@@ -2063,26 +1919,19 @@ Execute multiple Fibe tool calls in one round trip and pass results between them
 {
   "properties": {
     "cache": {
-      "description": "Set false to skip caching this pipeline's result (default: true).",
+      "description": "Cache result for 5 minutes (default: true).",
+      "type": "boolean"
+    },
+    "compact": {
+      "description": "Omit duplicate/intermediate fields from the response (when return is set, omits steps; when return is omitted, omits result). Full outputs remain cached.",
       "type": "boolean"
     },
     "dry_run": {
-      "description": "Validate step structure, tool names, and edition availability without executing tools. JSONPath references to prior step outputs are not evaluated during dry runs.",
+      "description": "Validate steps, tool names, and edition availability without executing.",
       "type": "boolean"
     },
     "idempotency_key": {
-      "description": "Optional key threaded through destructive steps for retry safety.",
-      "type": "string"
-    },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
+      "description": "Optional key threaded through destructive steps.",
       "type": "string"
     },
     "return": {
@@ -2094,39 +1943,39 @@ Execute multiple Fibe tool calls in one round trip and pass results between them
           "type": "object"
         }
       ],
-      "description": "Optional JSONPath string or object literal with JSONPath values to project the result."
+      "description": "JSONPath string or object with JSONPath values to project result."
     },
     "steps": {
-      "description": "Ordered list of steps to execute.\n\nEach step is one of:\n  {\"id\": \"step_id\", \"tool\": \"tool_name\", \"args\": {...}}         (single tool call)\n  {\"parallel\": [step, ...]}                                     (independent concurrent steps)\n  {\"id\": \"step_id\", \"for_each\": \"$.list\", \"as\": \"item\",\n    \"steps\": [step, ...], \"collect\": \"$.field\"}                 (fan-out)\n\nArgs may contain JSONPath references starting with \"$.\", resolved against the map of prior step outputs.",
+      "description": "Ordered steps: {id, tool, args}, {parallel: [...]}, or {id, for_each, as, steps, collect}. String args starting with \"$.\" resolve via JSONPath.",
       "items": {
-        "description": "A pipeline step: tool call, parallel block, or for_each fan-out.",
+        "description": "Pipeline step: tool call, parallel block, or for_each fan-out.",
         "properties": {
           "args": {
-            "description": "Arguments object for the tool call; string values starting with \"$.\" resolve via JSONPath.",
+            "description": "Tool args (strings starting with \"$.\" resolve via JSONPath).",
             "type": "object"
           },
           "as": {
-            "description": "Loop variable name bound to each item in a for_each step.",
+            "description": "Loop item variable name.",
             "type": "string"
           },
           "collect": {
-            "description": "Optional JSONPath expression projecting each for_each iteration's final scope.",
+            "description": "JSONPath projected per iteration.",
             "type": "string"
           },
           "for_each": {
-            "description": "JSONPath expression producing an array to iterate over.",
+            "description": "JSONPath array to iterate.",
             "type": "string"
           },
           "id": {
-            "description": "Optional step ID used to reference this step's output in later JSONPath expressions.",
+            "description": "Step ID for $.id references.",
             "type": "string"
           },
           "input_path": {
-            "description": "Optional JSONPath expression to narrow resolved args before dispatch.",
+            "description": "JSONPath to narrow args.",
             "type": "string"
           },
           "on_error": {
-            "description": "Error handling mode for this step: abort (default) or continue.",
+            "description": "abort (default) or continue.",
             "enum": [
               "abort",
               "continue"
@@ -2134,40 +1983,40 @@ Execute multiple Fibe tool calls in one round trip and pass results between them
             "type": "string"
           },
           "output_path": {
-            "description": "Optional JSONPath expression to project step output before storing it in bindings.",
+            "description": "JSONPath to project output.",
             "type": "string"
           },
           "parallel": {
-            "description": "Sub-steps to execute concurrently.",
+            "description": "Concurrent sub-steps.",
             "items": {
-              "description": "A nested pipeline step.",
+              "description": "Nested pipeline step.",
               "properties": {
                 "args": {
-                  "description": "Arguments object for the tool call; string values starting with \"$.\" resolve via JSONPath.",
+                  "description": "Tool args (strings starting with \"$.\" resolve via JSONPath).",
                   "type": "object"
                 },
                 "as": {
-                  "description": "Loop variable name bound to each item in a for_each step.",
+                  "description": "Loop item variable name.",
                   "type": "string"
                 },
                 "collect": {
-                  "description": "Optional JSONPath expression projecting each for_each iteration's final scope.",
+                  "description": "JSONPath projected per iteration.",
                   "type": "string"
                 },
                 "for_each": {
-                  "description": "JSONPath expression producing an array to iterate over.",
+                  "description": "JSONPath array to iterate.",
                   "type": "string"
                 },
                 "id": {
-                  "description": "Optional step ID used to reference this step's output in later JSONPath expressions.",
+                  "description": "Step ID for $.id references.",
                   "type": "string"
                 },
                 "input_path": {
-                  "description": "Optional JSONPath expression to narrow resolved args before dispatch.",
+                  "description": "JSONPath to narrow args.",
                   "type": "string"
                 },
                 "on_error": {
-                  "description": "Error handling mode for this step: abort (default) or continue.",
+                  "description": "abort (default) or continue.",
                   "enum": [
                     "abort",
                     "continue"
@@ -2175,11 +2024,11 @@ Execute multiple Fibe tool calls in one round trip and pass results between them
                   "type": "string"
                 },
                 "output_path": {
-                  "description": "Optional JSONPath expression to project step output before storing it in bindings.",
+                  "description": "JSONPath to project output.",
                   "type": "string"
                 },
                 "tool": {
-                  "description": "Registered Fibe MCP tool name (fibe_pipeline cannot be nested).",
+                  "description": "Registered tool name.",
                   "type": "string"
                 }
               },
@@ -2188,36 +2037,36 @@ Execute multiple Fibe tool calls in one round trip and pass results between them
             "type": "array"
           },
           "steps": {
-            "description": "Sub-steps executed per for_each iteration.",
+            "description": "Sub-steps per for_each iteration.",
             "items": {
-              "description": "A nested pipeline step.",
+              "description": "Nested pipeline step.",
               "properties": {
                 "args": {
-                  "description": "Arguments object for the tool call; string values starting with \"$.\" resolve via JSONPath.",
+                  "description": "Tool args (strings starting with \"$.\" resolve via JSONPath).",
                   "type": "object"
                 },
                 "as": {
-                  "description": "Loop variable name bound to each item in a for_each step.",
+                  "description": "Loop item variable name.",
                   "type": "string"
                 },
                 "collect": {
-                  "description": "Optional JSONPath expression projecting each for_each iteration's final scope.",
+                  "description": "JSONPath projected per iteration.",
                   "type": "string"
                 },
                 "for_each": {
-                  "description": "JSONPath expression producing an array to iterate over.",
+                  "description": "JSONPath array to iterate.",
                   "type": "string"
                 },
                 "id": {
-                  "description": "Optional step ID used to reference this step's output in later JSONPath expressions.",
+                  "description": "Step ID for $.id references.",
                   "type": "string"
                 },
                 "input_path": {
-                  "description": "Optional JSONPath expression to narrow resolved args before dispatch.",
+                  "description": "JSONPath to narrow args.",
                   "type": "string"
                 },
                 "on_error": {
-                  "description": "Error handling mode for this step: abort (default) or continue.",
+                  "description": "abort (default) or continue.",
                   "enum": [
                     "abort",
                     "continue"
@@ -2225,11 +2074,11 @@ Execute multiple Fibe tool calls in one round trip and pass results between them
                   "type": "string"
                 },
                 "output_path": {
-                  "description": "Optional JSONPath expression to project step output before storing it in bindings.",
+                  "description": "JSONPath to project output.",
                   "type": "string"
                 },
                 "tool": {
-                  "description": "Registered Fibe MCP tool name (fibe_pipeline cannot be nested).",
+                  "description": "Registered tool name.",
                   "type": "string"
                 }
               },
@@ -2238,7 +2087,7 @@ Execute multiple Fibe tool calls in one round trip and pass results between them
             "type": "array"
           },
           "tool": {
-            "description": "Registered Fibe MCP tool name (fibe_pipeline cannot be nested).",
+            "description": "Registered tool name.",
             "type": "string"
           }
         },
@@ -2318,6 +2167,10 @@ Run one Playground lifecycle action: rollout, hard_restart, stop, start, retry_c
       "description": "Must be true unless the MCP server runs with --yolo.",
       "type": "boolean"
     },
+    "diagnose_on_failure": {
+      "description": "When wait=true and waiting fails, fetch summary Playground diagnostics instead of failing blind (default: true).",
+      "type": "boolean"
+    },
     "force": {
       "description": "Bypass normal state guards when the server permits forced execution.",
       "type": "boolean"
@@ -2326,15 +2179,20 @@ Run one Playground lifecycle action: rollout, hard_restart, stop, start, retry_c
       "description": "Playground numeric ID or slug-safe name.",
       "type": "string"
     },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
+    "readiness": {
+      "description": "Readiness mode when wait=true: services or lifecycle.",
+      "type": "string"
     },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
+    "wait": {
+      "description": "Wait until the Playground reaches the action's target status (running for rollout/start/hard_restart/retry_compose, stopped for stop). Default: false.",
+      "type": "boolean"
+    },
+    "wait_interval": {
+      "description": "Polling interval when wait=true, such as 3s or 5s (default: 3s).",
+      "type": "string"
+    },
+    "wait_timeout": {
+      "description": "Maximum wait duration when wait=true, such as 5m or 10m (default: 10m).",
       "type": "string"
     }
   },
@@ -2488,17 +2346,6 @@ Switch a deployed Playground end-to-end: preserve the Playground ID, move it ont
         "preview",
         "apply"
       ],
-      "type": "string"
-    },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "provision_inputs": {
@@ -2734,17 +2581,6 @@ Delete a supported Fibe resource by ID, by name for named resources, or by key f
       "description": "Numeric ID or name for named resources.",
       "type": "string"
     },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
-      "type": "string"
-    },
     "resource": {
       "description": "Canonical resource name or explicit alias, for example playground, spec, repository, or api_key.",
       "enum": [
@@ -2930,6 +2766,10 @@ Get a supported Fibe resource by ID, by name for named resources, or by key for 
         "webhooks"
       ],
       "type": "string"
+    },
+    "save_to_path": {
+      "description": "Optional absolute local file path to save artefact_attachment or agent_attachment bytes instead of returning content_base64 (local MCP only).",
+      "type": "string"
     }
   },
   "required": [
@@ -3067,13 +2907,6 @@ Create, update, or run a supported resource-scoped mutation with a payload valid
       "description": "Validate the payload against fibe_schema and return without sending any API request.",
       "type": "boolean"
     },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
     "operation": {
       "description": "Mutation operation. Supported combinations are listed by fibe_schema with resource set to \"list\" and validated before dispatch.",
       "enum": [
@@ -3104,10 +2937,6 @@ Create, update, or run a supported resource-scoped mutation with a payload valid
         "upgrade_specs",
         "upload_attachment"
       ],
-      "type": "string"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "payload": {
@@ -3247,17 +3076,6 @@ Last-resort escape hatch: invoke a Fibe CLI command when no dedicated MCP tool f
     "confirm": {
       "description": "Required for destructive CLI commands unless the MCP server runs with --yolo.",
       "type": "boolean"
-    },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
-      "type": "string"
     },
     "timeout_ms": {
       "description": "Optional per-call timeout in milliseconds.",
@@ -3464,17 +3282,6 @@ Connect and verify a Team GitHub organization installation (requires live human 
       "minimum": 1,
       "type": "integer"
     },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
-      "type": "string"
-    },
     "team_id": {
       "description": "Target Team ID that owns the resource (verified against the caller's authority; does not grant access).",
       "minimum": 1,
@@ -3514,17 +3321,6 @@ Remove a Team GitHub installation (requires live human authority; reconcile any 
       "description": "Team GitHub installation connection ID to remove.",
       "minimum": 1,
       "type": "integer"
-    },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
-      "type": "string"
     },
     "team_id": {
       "description": "Target Team ID that owns the resource (verified against the caller's authority; does not grant access).",
@@ -3591,17 +3387,6 @@ Create a Team service principal (requires live human Team admin authority).
       "minLength": 1,
       "type": "string"
     },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
-      "type": "string"
-    },
     "team_id": {
       "description": "Target Team ID that owns the resource (verified against the caller's authority; does not grant access).",
       "minimum": 1,
@@ -3630,17 +3415,6 @@ Revoke a Team service principal (requires live human Team admin authority).
     "confirm": {
       "description": "Set true to confirm this destructive operation unless the MCP server runs with --yolo.",
       "type": "boolean"
-    },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
-      "type": "string"
     },
     "principal_id": {
       "description": "Service principal ID to revoke.",
@@ -3716,17 +3490,6 @@ Adopt a verified remote GitHub destination from a Team Repository operation into
       "minimum": 1,
       "type": "integer"
     },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
-      "type": "string"
-    },
     "request_id": {
       "description": "Exact Team Repository operation request ID from fibe_team_repository_operations_list.",
       "minLength": 1,
@@ -3761,17 +3524,6 @@ Reconcile a pending or unknown Team Repository operation against its remote GitH
       "description": "Optional verified Team GitHub installation connection ID.",
       "minimum": 1,
       "type": "integer"
-    },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
-      "type": "string"
     },
     "request_id": {
       "description": "Exact Team Repository operation request ID from fibe_team_repository_operations_list.",
@@ -3841,17 +3593,6 @@ Recover a revoked Team runtime principal (requires live human Team admin authori
     "confirm": {
       "description": "Set true to confirm this destructive operation unless the MCP server runs with --yolo.",
       "type": "boolean"
-    },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
-      "type": "string"
     },
     "principal_id": {
       "description": "Revoked runtime principal ID to recover.",
@@ -3937,17 +3678,6 @@ Advanced template change tool: preview or apply template patches or full-body re
         "preview",
         "apply"
       ],
-      "type": "string"
-    },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     },
     "patches": {
@@ -4198,17 +3928,6 @@ Rename the current Agent (identified by FIBE_AGENT_ID), for example when the con
   "properties": {
     "name": {
       "description": "New Agent name.",
-      "type": "string"
-    },
-    "only": {
-      "description": "Fields to keep in each result item. Example: [\"id\",\"name\",\"status\"]. Envelope metadata remains.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "output_path": {
-      "description": "JSONPath into the tool result, not a filesystem path. Example: \"$.data[0].id\" returns the first ID; \"$.data\" returns only the array.",
       "type": "string"
     }
   },

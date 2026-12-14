@@ -6,6 +6,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/fibegg/sdk/fibe"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -39,10 +40,36 @@ func (s *Server) registerAgentActionTools() {
 					p.AttachmentFilenames = append(p.AttachmentFilenames, upload.Filename)
 				}
 			}
-			return c.Agents.ChatByIdentifier(ctx, identifier, &p)
+			chatRes, err := c.Agents.ChatByIdentifier(ctx, identifier, &p)
+			if err != nil {
+				return nil, err
+			}
+			if !argBool(args, "wait") {
+				return chatRes, nil
+			}
+			timeout := parseDuration(argString(args, "timeout"), 5*time.Minute)
+			interval := parseDuration(argString(args, "interval"), 2*time.Second)
+			liveState, waitErr := s.waitForAgentTurn(ctx, c, identifier, p.ConversationID, timeout, interval)
+			if waitErr != nil {
+				return nil, waitErr
+			}
+			out := map[string]any{
+				"accepted":   chatRes,
+				"live_state": liveState,
+			}
+			if msgs, msgErr := c.Agents.GetMessagesByIdentifierWithParams(ctx, identifier, &fibe.AgentDataParams{
+				ConversationID: p.ConversationID,
+			}); msgErr == nil && msgs != nil {
+				if sliced := sliceAgentData(msgs, 1, 0); sliced != nil {
+					if items, ok := sliced.Content.([]any); ok && len(items) > 0 {
+						out["last_message"] = items[len(items)-1]
+					}
+				}
+			}
+			return out, nil
 		},
 	}, mcp.NewTool("fibe_agents_send_message",
-		mcp.WithDescription("Send one text message to an Agent chat, optionally uploading local attachments first."),
+		mcp.WithDescription("Send one text message to an Agent chat, optionally uploading local attachments first and optionally waiting for the turn to settle."),
 		withRawInputSchema(agentSendMessageInputSchema()),
 	))
 
@@ -58,10 +85,26 @@ func (s *Server) registerAgentActionTools() {
 			if err != nil {
 				return nil, fmt.Errorf("fibe_agents_start_chat requires host_id_or_name or an implicit Host: %w", err)
 			}
-			return c.Agents.StartChatByAgentIdentifier(ctx, identifier, hostIdentifier)
+			started, err := c.Agents.StartChatByAgentIdentifier(ctx, identifier, hostIdentifier)
+			if err != nil {
+				return nil, err
+			}
+			if !argBool(args, "wait") {
+				return started, nil
+			}
+			timeout := parseDuration(argString(args, "timeout"), 3*time.Minute)
+			interval := parseDuration(argString(args, "interval"), 3*time.Second)
+			status, waitErr := s.waitForAgentReachable(ctx, c, identifier, timeout, interval)
+			if waitErr != nil {
+				return nil, waitErr
+			}
+			return map[string]any{
+				"started":        started,
+				"runtime_status": status,
+			}, nil
 		},
 	}, mcp.NewTool("fibe_agents_start_chat",
-		mcp.WithDescription("Start or reconnect an Agent chat on host_id_or_name, or on the Host from FIBE_HOST_ID when omitted."),
+		mcp.WithDescription("Start or reconnect an Agent chat on host_id_or_name, or on the Host from FIBE_HOST_ID when omitted. Pass wait=true to wait until the runtime is reachable."),
 		withRawInputSchema(agentStartChatInputSchema()),
 	))
 
@@ -103,11 +146,18 @@ func (s *Server) registerAgentActionTools() {
 			if err != nil {
 				return nil, err
 			}
-			return c.Agents.GetMessagesByIdentifierWithParams(ctx, identifier, &fibe.AgentDataParams{ConversationID: argString(args, "conversation_id")})
+			tail, limit := agentDataSliceArgs(args)
+			data, err := c.Agents.GetMessagesByIdentifierWithParams(ctx, identifier, &fibe.AgentDataParams{
+				ConversationID: argString(args, "conversation_id"),
+			})
+			if err != nil {
+				return nil, err
+			}
+			return sliceAgentData(data, tail, limit), nil
 		},
 	}, mcp.NewTool("fibe_agents_messages",
-		mcp.WithDescription("Read Agent messages, optionally scoped to a conversation."),
-		withRawInputSchema(agentConversationInputSchema("Agent ID or name.", false)),
+		mcp.WithDescription("Read Agent messages, optionally scoped to a conversation. Pass tail or limit to bound response size."),
+		withRawInputSchema(agentDataInputSchema("Agent ID or name.")),
 	))
 
 	s.addTool(&toolImpl{
@@ -118,11 +168,18 @@ func (s *Server) registerAgentActionTools() {
 			if err != nil {
 				return nil, err
 			}
-			return c.Agents.GetActivityByIdentifierWithParams(ctx, identifier, &fibe.AgentDataParams{ConversationID: argString(args, "conversation_id")})
+			tail, limit := agentDataSliceArgs(args)
+			data, err := c.Agents.GetActivityByIdentifierWithParams(ctx, identifier, &fibe.AgentDataParams{
+				ConversationID: argString(args, "conversation_id"),
+			})
+			if err != nil {
+				return nil, err
+			}
+			return sliceAgentData(data, tail, limit), nil
 		},
 	}, mcp.NewTool("fibe_agents_activity",
-		mcp.WithDescription("Read Agent activity, optionally scoped to a conversation."),
-		withRawInputSchema(agentConversationInputSchema("Agent ID or name.", false)),
+		mcp.WithDescription("Read Agent activity, optionally scoped to a conversation. Pass tail or limit to bound response size."),
+		withRawInputSchema(agentDataInputSchema("Agent ID or name.")),
 	))
 
 	s.addTool(&toolImpl{
@@ -218,7 +275,20 @@ func agentIdentifierOnlyInputSchema(description string) map[string]any {
 
 func agentStartChatInputSchema() map[string]any {
 	schema := agentIdentifierOnlyInputSchema("Agent ID or name.")
-	schema["properties"].(map[string]any)["host_id_or_name"] = identifierInputProperty("Optional target Host ID or name. Defaults to the Host from FIBE_HOST_ID.")
+	props := schema["properties"].(map[string]any)
+	props["host_id_or_name"] = identifierInputProperty("Optional target Host ID or name. Defaults to the Host from FIBE_HOST_ID.")
+	props["wait"] = map[string]any{
+		"type":        "boolean",
+		"description": "Wait until the Agent runtime reports reachable (default: false).",
+	}
+	props["timeout"] = map[string]any{
+		"type":        "string",
+		"description": "Maximum wait duration when wait=true (default: 3m).",
+	}
+	props["interval"] = map[string]any{
+		"type":        "string",
+		"description": "Polling interval when wait=true (default: 3s).",
+	}
 	return schema
 }
 
@@ -246,6 +316,22 @@ func agentConversationInputSchema(description string, requireConversation bool) 
 	}
 	if requireConversation {
 		schema["required"] = []string{"id_or_name", "conversation_id"}
+	}
+	return schema
+}
+
+func agentDataInputSchema(description string) map[string]any {
+	schema := agentConversationInputSchema(description, false)
+	props := schema["properties"].(map[string]any)
+	props["tail"] = map[string]any{
+		"type":        "integer",
+		"minimum":     1,
+		"description": "Return only the last N items.",
+	}
+	props["limit"] = map[string]any{
+		"type":        "integer",
+		"minimum":     1,
+		"description": "Maximum number of items to return (from the end when tail is omitted).",
 	}
 	return schema
 }
@@ -300,8 +386,105 @@ func agentSendMessageInputSchema() map[string]any {
 		"items":       map[string]any{"type": "string"},
 		"description": "Optional runtime attachment filenames returned by a previous upload.",
 	}
+	repositories["wait"] = map[string]any{
+		"type":        "boolean",
+		"description": "Wait until the Agent finishes processing this turn and return the live state and last message (default: false).",
+	}
+	repositories["timeout"] = map[string]any{
+		"type":        "string",
+		"description": "Maximum wait duration when wait=true (default: 5m).",
+	}
+	repositories["interval"] = map[string]any{
+		"type":        "string",
+		"description": "Polling interval when wait=true (default: 2s).",
+	}
 	schema["required"] = []string{"id_or_name", "text"}
 	return schema
+}
+
+func agentDataSliceArgs(args map[string]any) (tail, limit int) {
+	if v, ok := argInt64(args, "tail"); ok && v > 0 {
+		tail = int(v)
+	}
+	if v, ok := argInt64(args, "limit"); ok && v > 0 {
+		limit = int(v)
+	}
+	return tail, limit
+}
+
+func sliceAgentData(data *fibe.AgentData, tail, limit int) *fibe.AgentData {
+	if data == nil || (tail <= 0 && limit <= 0) {
+		return data
+	}
+	items, ok := data.Content.([]any)
+	if !ok {
+		return data
+	}
+	n := tail
+	if n <= 0 || (limit > 0 && limit < n) {
+		n = limit
+	}
+	if n > 0 && len(items) > n {
+		cp := *data
+		cp.Content = items[len(items)-n:]
+		return &cp
+	}
+	return data
+}
+
+func (s *Server) waitForAgentReachable(ctx context.Context, c *fibe.Client, identifier string, timeout, interval time.Duration) (*fibe.AgentRuntimeStatus, error) {
+	progressToken := progressTokenFromCtx(ctx)
+	deadline := time.After(timeout)
+	tick := 0
+	for {
+		tick++
+		status, err := c.Agents.RuntimeStatusByIdentifier(ctx, identifier)
+		if err != nil {
+			return nil, err
+		}
+		if progressToken != nil {
+			s.sendProgress(ctx, progressToken, float64(tick), fmt.Sprintf("agent %s status=%s reachable=%v auth=%v", identifier, status.Status, status.RuntimeReachable, status.Authenticated))
+		}
+		if status.RuntimeReachable {
+			return status, nil
+		}
+		if status.Status == "error" || status.Status == "failed" || status.Status == "destroyed" {
+			return nil, fmt.Errorf("agent %s reached terminal status %s", identifier, status.Status)
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-deadline:
+			return nil, fmt.Errorf("timeout after %s waiting for agent %s to become reachable (last status: %s)", timeout, identifier, status.Status)
+		case <-time.After(interval):
+		}
+	}
+}
+
+func (s *Server) waitForAgentTurn(ctx context.Context, c *fibe.Client, identifier, conversationID string, timeout, interval time.Duration) (*fibe.AgentConversationLiveState, error) {
+	progressToken := progressTokenFromCtx(ctx)
+	deadline := time.After(timeout)
+	tick := 0
+	for {
+		tick++
+		state, err := c.Agents.LiveStateByIdentifier(ctx, identifier, &fibe.AgentDataParams{ConversationID: conversationID})
+		if err != nil {
+			return nil, err
+		}
+		if progressToken != nil {
+			s.sendProgress(ctx, progressToken, float64(tick), fmt.Sprintf("agent %s processing=%v queued=%d", identifier, state.IsProcessing, state.QueuedTurns))
+		}
+		if !state.IsProcessing && state.QueuedTurns == 0 {
+			return state, nil
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-deadline:
+			return nil, fmt.Errorf("timeout after %s waiting for agent %s turn to settle (processing=%v, queued=%d)", timeout, identifier, state.IsProcessing, state.QueuedTurns)
+		case <-time.After(interval):
+		}
+	}
 }
 
 func argStringList(args map[string]any, key string) []string {

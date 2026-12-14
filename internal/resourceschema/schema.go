@@ -438,6 +438,11 @@ func buildRegistry() map[string]map[string]any {
 		}
 	}
 	overrideResourceIDDescription(out, "artefact_attachment", "get", "Artefact ID whose single file attachment should be downloaded.")
+	if schema, ok := out["artefact_attachment"]["get"].(map[string]any); ok {
+		if props, ok := schema["properties"].(map[string]any); ok {
+			props["save_to_path"] = map[string]any{"type": "string", "description": "Optional absolute local file path to save the attachment to instead of returning base64 (local MCP only)."}
+		}
+	}
 	out["agent_attachment"]["get"] = agentAttachmentGetSchema()
 	out["agent_poke"]["get"] = agentPokeIDSchema("fibe_resource_get")
 	out["agent_poke"]["delete"] = agentPokeIDSchema("fibe_resource_delete")
@@ -647,6 +652,7 @@ func agentAttachmentGetSchema() map[string]any {
 			"agent_id_or_name": namedIdentifierSchema("agent_id_or_name", "Agent ID or name that owns the runtime attachment."),
 			"filename":         map[string]any{"type": "string", "description": "Runtime attachment filename returned by upload or stored in message history."},
 			"conversation_id":  map[string]any{"type": "string", "description": "Optional conversation or thread ID."},
+			"save_to_path":     map[string]any{"type": "string", "description": "Optional absolute local file path to save the attachment to instead of returning base64 (local MCP only)."},
 		},
 	}
 }

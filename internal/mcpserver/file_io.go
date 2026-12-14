@@ -88,3 +88,28 @@ func filenameFromContentPath(path string, fallback string) string {
 func isNotExist(err error) bool {
 	return err != nil && os.IsNotExist(err)
 }
+
+// writeLocalFile writes bytes to an absolute local file path, refusing symlink
+// destinations. Used by local-MCP download tools when save_to_path is supplied.
+func writeLocalFile(path string, data []byte) (string, error) {
+	path = strings.TrimSpace(path)
+	if !filepath.IsAbs(path) {
+		return "", fmt.Errorf("save_to_path must be absolute, got %q", path)
+	}
+	clean := filepath.Clean(path)
+	if info, err := os.Lstat(clean); err == nil {
+		if info.Mode()&os.ModeSymlink != 0 || info.IsDir() {
+			return "", fmt.Errorf("save_to_path must not be a symlink or directory: %s", clean)
+		}
+	} else if !isNotExist(err) {
+		return "", fmt.Errorf("inspect save_to_path %s: %w", clean, err)
+	}
+	if err := os.MkdirAll(filepath.Dir(clean), 0o750); err != nil {
+		return "", fmt.Errorf("create parent directory for %s: %w", clean, err)
+	}
+	// #nosec G304,G306 -- HTTP policy gates local access and destination path passed symlink/dir checks above.
+	if err := os.WriteFile(clean, data, 0o600); err != nil {
+		return "", fmt.Errorf("write save_to_path %s: %w", clean, err)
+	}
+	return clean, nil
+}

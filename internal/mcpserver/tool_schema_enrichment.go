@@ -11,13 +11,15 @@ import (
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
-func enrichToolInputSchema(toolName string, tool *mcp.Tool) {
+func enrichToolInputSchema(toolName string, readOnly bool, tool *mcp.Tool) {
 	schema := toolInputSchemaToMap(*tool)
 	m, ok := schema.(map[string]any)
 	if !ok {
 		return
 	}
-	injectGlobalResponseShapeProperties(toolName, m)
+	if advertisesResponseShape(toolName, readOnly) {
+		injectGlobalResponseShapeProperties(toolName, m)
+	}
 	if toolName == "fibe_launch" {
 		m["properties"].(map[string]any)["env_pack_attachments"] = resourceschema.EnvPackAttachmentSchema()
 	}
@@ -28,6 +30,16 @@ func enrichToolInputSchema(toolName string, tool *mcp.Tool) {
 	}
 	tool.InputSchema.Type = ""
 	tool.RawInputSchema = data
+}
+
+// advertisesResponseShape decides whether a tool's inputSchema advertises
+// only/output_path. The dispatcher still accepts them on every tool at runtime;
+// restricting advertisement to read-oriented tools trims prompt token overhead.
+func advertisesResponseShape(toolName string, readOnly bool) bool {
+	if readOnly {
+		return true
+	}
+	return toolName == "fibe_memorize"
 }
 
 func injectGlobalResponseShapeProperties(toolName string, schema map[string]any) {

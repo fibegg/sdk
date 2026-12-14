@@ -111,6 +111,7 @@ func (s *Server) registerResourceTools() {
 		mcp.WithString("agent_id_or_name", mcp.Description("Agent ID or name for Agent-scoped reads such as agent_attachment and agent_poke.")),
 		mcp.WithString("filename", mcp.Description("Runtime filename for Agent-scoped reads such as agent_attachment.")),
 		mcp.WithString("conversation_id", mcp.Description("Runtime conversation or thread ID for Agent-scoped reads such as agent_attachment.")),
+		mcp.WithString("save_to_path", mcp.Description("Optional absolute local file path to save artefact_attachment or agent_attachment bytes instead of returning content_base64 (local MCP only).")),
 	))
 
 	s.addTool(&toolImpl{
@@ -288,6 +289,21 @@ func flatResourceTools() map[string]flatResourceTool {
 				if returnedFilename == "" {
 					returnedFilename = filename
 				}
+				if savePath := argString(args, "save_to_path"); savePath != "" {
+					savedPath, err := writeLocalFile(savePath, data)
+					if err != nil {
+						return nil, err
+					}
+					return map[string]any{
+						"resource":         "agent_attachment",
+						"agent_id_or_name": agentID,
+						"filename":         returnedFilename,
+						"content_type":     contentType,
+						"saved_path":       savedPath,
+						"size":             len(data),
+						"conversation_id":  argString(args, "conversation_id"),
+					}, nil
+				}
 				return map[string]any{
 					"resource":         "agent_attachment",
 					"agent_id_or_name": agentID,
@@ -348,7 +364,11 @@ func flatResourceTools() map[string]flatResourceTool {
 			},
 		},
 		"artefact_attachment": {
-			get: func(ctx context.Context, c *fibe.Client, identifier string) (any, error) {
+			getWithArgs: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
+				identifier, err := resourceIdentifierArg("artefact_attachment", args)
+				if err != nil {
+					return nil, err
+				}
 				body, filename, contentType, err := c.Artefacts.DownloadByIdentifier(ctx, identifier)
 				if err != nil {
 					return nil, err
@@ -357,6 +377,20 @@ func flatResourceTools() map[string]flatResourceTool {
 				data, err := io.ReadAll(body)
 				if err != nil {
 					return nil, err
+				}
+				if savePath := argString(args, "save_to_path"); savePath != "" {
+					savedPath, err := writeLocalFile(savePath, data)
+					if err != nil {
+						return nil, err
+					}
+					return map[string]any{
+						"resource":     "artefact_attachment",
+						"id_or_name":   identifier,
+						"filename":     filename,
+						"content_type": contentType,
+						"saved_path":   savedPath,
+						"size":         len(data),
+					}, nil
 				}
 				return map[string]any{
 					"resource":       "artefact_attachment",

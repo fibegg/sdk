@@ -44,6 +44,21 @@ func (s *Server) registerResourceMutateTool() {
 			}
 			canonicalResource, canonicalOperation, err := resourceschema.ValidateMutationPayload(resource, operation, payload)
 			if err != nil {
+				if schema, canonRes, canonOp, ok := resourceschema.MutationSchemaFor(resource, operation); ok {
+					var expected any = schema
+					manifest := s.sessionManifest(ctx)
+					if manifest != nil {
+						expected = communityResourceSchema(canonRes, canonOp, schema)
+					}
+					return nil, &mutationValidationError{
+						err: err,
+						details: map[string]any{
+							"resource":        canonRes,
+							"operation":       canonOp,
+							"expected_schema": expected,
+						},
+					}
+				}
 				return nil, err
 			}
 			if argBool(args, "dry_run") {
@@ -65,6 +80,17 @@ func (s *Server) registerResourceMutateTool() {
 		withRawInputSchema(resourceschema.MutationToolInputSchema()),
 	))
 }
+
+type mutationValidationError struct {
+	err     error
+	details map[string]any
+}
+
+func (e *mutationValidationError) Error() string                { return e.err.Error() }
+func (e *mutationValidationError) Unwrap() error                { return e.err }
+func (e *mutationValidationError) ErrorCode() string            { return "VALIDATION_FAILED" }
+func (e *mutationValidationError) ErrorStatus() int             { return 422 }
+func (e *mutationValidationError) ErrorDetails() map[string]any { return e.details }
 
 func mutationRequiresConfirm(resource, operation string, payload map[string]any) bool {
 	switch resource + "." + operation {

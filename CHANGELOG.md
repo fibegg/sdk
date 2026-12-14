@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.28] - 2026-12-14
+
+### Added
+
+- MCP `agent` tool profile (`--tools agent` or `FIBE_MCP_TOOL_PROFILE=agent` with `--tools core`) that omits Agent-irrelevant auth/profile/defaults/watch tools from `tools/list` while keeping them callable via `fibe_call`.
+- `FIBE_MCP_EDITION=enterprise` alias for `full` to skip the `/route-manifest.json` startup probe on Enterprise servers.
+- Opt-in `compact: true` on `fibe_pipeline` to omit intermediate `steps` when `return` is set (or omit duplicate `result` when `return` is unset) while keeping full step outputs cached for `fibe_pipeline_result`.
+- Opt-in `format` (`both` | `lines` | `events`) on `fibe_logs_follow` to avoid duplicating log lines across `events` and `lines`.
+- Opt-in `wait`, `wait_timeout`, `wait_interval`, `readiness`, and `diagnose_on_failure` on `fibe_playgrounds_action`.
+- Opt-in `save_to_path` on `fibe_resource_get` for `artefact_attachment` and `agent_attachment` (local MCP only) to write attachments to disk instead of returning `content_base64`.
+- Opt-in `tail` and `limit` on `fibe_agents_messages` and `fibe_agents_activity` to bound returned history, plus opt-in `wait`/`timeout`/`interval` on `fibe_agents_start_chat` and `fibe_agents_send_message`.
+- `view: "summary"` on `fibe_local_playgrounds_info` returning `names`, `current`, `repos`, `urls`, and `mounts` in one call.
+- Compact `expected_schema` inside `fibe_resource_mutate` local validation error details so callers can self-correct without a separate `fibe_schema` turn.
+
+### Changed
+
+- Reduced MCP prompt schema footprint by restricting `only`/`output_path` schema advertisement to read-oriented tools (the dispatcher continues accepting them on every tool) and tightening `fibe_pipeline` schema descriptions.
+
+### Fixed
+
+- Propagated MCP `_meta.progressToken` from `CallToolRequest` into the tool execution context so `fibe_playgrounds_wait`, `fibe_logs_follow`, `fibe_monitor_follow`, and `fibe_resource_watch` emit live progress notifications in production.
+
 ## [0.3.27] - 2026-12-09
 
 ### Added

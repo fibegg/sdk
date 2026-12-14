@@ -27,6 +27,7 @@ Prefer fibe_playgrounds_logs for a one-shot snapshot. Use follow mode when you n
 		mcp.WithNumber("tail", mcp.Description("Initial lines from history (default: 50).")),
 		mcp.WithString("duration", mcp.Description("Maximum follow duration such as 30s or 5m (default: 30s).")),
 		mcp.WithNumber("max_lines", mcp.Description("Stop after this many new lines (default: 500).")),
+		mcp.WithString("format", mcp.Enum("both", "lines", "events"), mcp.Description("Output fields to include: both (default), lines (compact log lines only), or events (raw stream events only).")),
 	))
 }
 
@@ -34,6 +35,14 @@ func (s *Server) runLogsFollow(ctx context.Context, c *fibe.Client, args map[str
 	identifier, err := requiredIdentifier(args, "id_or_name", "")
 	if err != nil {
 		return nil, err
+	}
+	format := strings.ToLower(strings.TrimSpace(argString(args, "format")))
+	switch format {
+	case "", "both":
+		format = "both"
+	case "lines", "events":
+	default:
+		return nil, fmt.Errorf("format must be both, lines, or events")
 	}
 	service := argString(args, "service")
 	tail := 50
@@ -104,13 +113,18 @@ func (s *Server) runLogsFollow(ctx context.Context, c *fibe.Client, args map[str
 		}
 	}
 
-	return map[string]any{
+	out := map[string]any{
 		"id_or_name": identifier,
 		"target":     target,
 		"service":    service,
-		"events":     collected,
-		"lines":      lines,
-		"count":      len(collected),
-		"line_count": len(lines),
-	}, nil
+	}
+	if format == "both" || format == "events" {
+		out["events"] = collected
+		out["count"] = len(collected)
+	}
+	if format == "both" || format == "lines" {
+		out["lines"] = lines
+		out["line_count"] = len(lines)
+	}
+	return out, nil
 }

@@ -261,10 +261,11 @@ Views:
   urls     exposed service URLs for one Playground
   mounts   source-code mount locations for one Playground
   details  full local metadata for one Playground
+  summary  combined names + current link + repos + urls + mounts (or one Playground's metadata/urls/mounts when id_or_name is passed)
 
 Selectors accept local numeric Playground ID, Compose project/name, Spec, or unique Spec prefix.`),
-		mcp.WithString("view", mcp.Required(), mcp.Enum(localplaygrounds.Views...), mcp.Description("Output view: names, current, repos, urls, mounts, or details.")),
-		mcp.WithString("id_or_name", mcp.Description("Local Playground ID, name, Compose project, Spec, or unique Spec prefix. Omit for view=names, view=current, or view=repos; required for view=urls, view=mounts, and view=details.")),
+		mcp.WithString("view", mcp.Required(), mcp.Enum(localplaygrounds.Views...), mcp.Description("Output view: names, current, repos, urls, mounts, details, or summary.")),
+		mcp.WithString("id_or_name", mcp.Description("Local Playground ID, name, Compose project, Spec, or unique Spec prefix. Omit for view=names, view=current, or view=repos; optional for view=summary; required for view=urls, view=mounts, and view=details.")),
 		mcp.WithString("link_dir", mcp.Description("Current-link directory for view=current or view=repos (default: PLAYGROUNDS_DIR, then /app/playground).")),
 	))
 
@@ -710,6 +711,9 @@ func localPlaygroundSelectorFromArgs(args map[string]any, view string) (string, 
 			return "", fmt.Errorf("view '%s' does not accept id_or_name", view)
 		}
 		return "", nil
+	}
+	if view == "summary" {
+		return selector, nil
 	}
 	if selector == "" {
 		return "", fmt.Errorf("view '%s' requires id_or_name", view)
