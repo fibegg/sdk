@@ -61,6 +61,23 @@ func (s *PlaygroundService) DeleteByIdentifier(ctx context.Context, identifier s
 	return s.client.do(ctx, http.MethodDelete, identifierPath("/api/playgrounds", identifier), nil, nil)
 }
 
+// DeploymentCancellation reports either a pending cancellation or the final operation state.
+type DeploymentCancellation struct {
+	PlaygroundID int64  `json:"playground_id"`
+	OperationID  string `json:"operation_id"`
+	State        string `json:"state"`
+}
+
+// CancelDeployment targets the operation returned by runtime status. It never follows a later rollout.
+func (s *PlaygroundService) CancelDeployment(ctx context.Context, identifier, operationID string) (*DeploymentCancellation, error) {
+	if strings.TrimSpace(operationID) == "" {
+		return nil, fmt.Errorf("operation ID is required")
+	}
+	var result DeploymentCancellation
+	err := s.client.do(ctx, http.MethodPost, identifierPath("/api/playgrounds", identifier)+"/operations", map[string]string{"action_type": "cancel", "operation_id": operationID}, &result)
+	return &result, err
+}
+
 // Action performs a lifecycle action (rollout, hard_restart, stop, start, retry_compose, enable_maintenance, disable_maintenance).
 // The API returns 202 Accepted; this method polls until the operation completes.
 func (s *PlaygroundService) Action(ctx context.Context, id int64, params *PlaygroundActionParams) (*PlaygroundStatus, error) {

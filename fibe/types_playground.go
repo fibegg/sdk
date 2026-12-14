@@ -327,6 +327,9 @@ type PlaygroundCompose struct {
 }
 
 type PlaygroundLogs struct {
+	EmptyReason string                        `json:"empty_reason,omitempty"`
+	Services    []map[string]any              `json:"services,omitempty"`
+	ObservedAt  int64                         `json:"observed_at,omitempty"`
 	Service     string                        `json:"service"`
 	Lines       []string                      `json:"lines"`
 	Source      string                        `json:"source"`
@@ -336,9 +339,12 @@ type PlaygroundLogs struct {
 }
 
 type LogEntry struct {
-	Service string `json:"service,omitempty"`
-	Line    string `json:"line"`
-	Source  string `json:"source,omitempty"`
+	Timestamp   string `json:"timestamp,omitempty"`
+	ContainerID string `json:"container_id,omitempty"`
+	Stream      string `json:"stream,omitempty"`
+	Service     string `json:"service,omitempty"`
+	Line        string `json:"line"`
+	Source      string `json:"source,omitempty"`
 }
 
 type PlaygroundStartupDiagnostics struct {

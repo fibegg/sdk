@@ -13,14 +13,15 @@ type LogLine struct {
 }
 
 type LogStreamEvent struct {
-	Type       string    `json:"type"`
-	Line       string    `json:"line,omitempty"`
-	Stream     string    `json:"stream,omitempty"`
-	Service    string    `json:"service,omitempty"`
-	Timestamp  string    `json:"timestamp,omitempty"`
-	Status     string    `json:"status,omitempty"`
-	Message    string    `json:"message,omitempty"`
-	ReceivedAt time.Time `json:"received_at"`
+	ContainerID string    `json:"container_id,omitempty"`
+	Type        string    `json:"type"`
+	Line        string    `json:"line,omitempty"`
+	Stream      string    `json:"stream,omitempty"`
+	Service     string    `json:"service,omitempty"`
+	Timestamp   string    `json:"timestamp,omitempty"`
+	Status      string    `json:"status,omitempty"`
+	Message     string    `json:"message,omitempty"`
+	ReceivedAt  time.Time `json:"received_at"`
 }
 
 // LogsStreamOptions controls LogsStream polling behavior.

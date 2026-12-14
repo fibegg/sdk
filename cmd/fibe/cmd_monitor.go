@@ -191,6 +191,7 @@ EXAMPLES:
 			return runLogMonitor(cmd, target, args[0], service, tail, maxLines, duration)
 		},
 	}
+	cmd.Flags().Bool("timestamps", false, "Show container timestamps with log lines")
 	cmd.Flags().StringVar(&target, "target", "playground", "Target type: playground or task (task is Enterprise-only)")
 	cmd.Flags().StringVar(&service, "service", "", "Optional Compose service name")
 	cmd.Flags().IntVar(&tail, "tail", 0, "Initial lines from history (0 = server default)")
@@ -200,6 +201,7 @@ EXAMPLES:
 }
 
 func runLogMonitor(cmd *cobra.Command, target, identifier, service string, tail int, maxLines int, duration time.Duration) error {
+	timestamps, _ := cmd.Flags().GetBool("timestamps")
 	monitorCtx := ctx()
 	cancel := func() {}
 	if duration > 0 {
@@ -236,6 +238,9 @@ func runLogMonitor(cmd *cobra.Command, target, identifier, service string, tail 
 			}
 			switch ev.Type {
 			case "log":
+				if timestamps && ev.Timestamp != "" {
+					fmt.Fprintf(cmd.OutOrStdout(), "%s ", ev.Timestamp)
+				}
 				if service == "" && ev.Service != "" {
 					fmt.Fprintf(cmd.OutOrStdout(), "%s | %s\n", ev.Service, ev.Line)
 				} else {

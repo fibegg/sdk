@@ -11643,6 +11643,13 @@
           "type": "string",
           "default": "playground",
           "usage": "Target type: playground or task (task is Enterprise-only)"
+        },
+        {
+          "name": "timestamps",
+          "type": "bool",
+          "default": "false",
+          "no_opt_default": "true",
+          "usage": "Show container timestamps with log lines"
         }
       ],
       "exit_on_error": false
@@ -11991,6 +11998,79 @@
       "exit_on_error": false
     },
     {
+      "path": "fibe playgrounds cancel",
+      "use": "cancel \u003cid-or-name\u003e \u003coperation-id\u003e",
+      "runnable": true,
+      "safety": "mutating",
+      "flags": [
+        {
+          "name": "api-key",
+          "type": "string",
+          "default": "",
+          "usage": "API key override"
+        },
+        {
+          "name": "debug",
+          "type": "bool",
+          "default": "false",
+          "no_opt_default": "true",
+          "usage": "Enable HTTP debug logging"
+        },
+        {
+          "name": "domain",
+          "type": "string",
+          "default": "",
+          "usage": "API domain (defaults to the selected profile domain or FIBE_DOMAIN)"
+        },
+        {
+          "name": "explain-errors",
+          "type": "bool",
+          "default": "false",
+          "no_opt_default": "true",
+          "usage": "Output errors as structured JSON (stderr) or YAML (stdout) instead of plain text"
+        },
+        {
+          "name": "from-file",
+          "shorthand": "f",
+          "type": "string",
+          "default": "",
+          "usage": "Load request payload from a JSON or YAML file, or - for stdin"
+        },
+        {
+          "name": "only",
+          "type": "stringSlice",
+          "default": "[]",
+          "usage": "Filter response to specific fields (e.g. --only id,name,status)"
+        },
+        {
+          "name": "output",
+          "shorthand": "o",
+          "type": "string",
+          "default": "",
+          "usage": "Output format: table, json, yaml (defaults to $FIBE_OUTPUT or table)"
+        },
+        {
+          "name": "page",
+          "type": "int",
+          "default": "0",
+          "usage": "Page number for list endpoints (default: 1)"
+        },
+        {
+          "name": "per-page",
+          "type": "int",
+          "default": "0",
+          "usage": "Items per page for list endpoints (server default: 25, or 30 for installation repositories)"
+        },
+        {
+          "name": "profile",
+          "type": "string",
+          "default": "",
+          "usage": "Auth profile to use (defaults to active profile or default)"
+        }
+      ],
+      "exit_on_error": false
+    },
+    {
       "path": "fibe playgrounds compose",
       "use": "compose \u003cid-or-name\u003e",
       "runnable": true,
@@ -12240,6 +12320,13 @@
           "default": "false",
           "no_opt_default": "true",
           "usage": "Include retained build logs in debug output"
+        },
+        {
+          "name": "refresh",
+          "type": "bool",
+          "default": "false",
+          "no_opt_default": "true",
+          "usage": "Request a fresh observation from the Host"
         }
       ],
       "exit_on_error": false
@@ -12859,6 +12946,13 @@
           "type": "int",
           "default": "0",
           "usage": "Number of log lines (0 returns all cached job logs; omitted uses server default)"
+        },
+        {
+          "name": "timestamps",
+          "type": "bool",
+          "default": "false",
+          "no_opt_default": "true",
+          "usage": "Show container timestamps with log lines"
         }
       ],
       "exit_on_error": false
@@ -13565,7 +13659,7 @@
           "type": "bool",
           "default": "false",
           "no_opt_default": "true",
-          "usage": "Preview the switch without applying changes"
+          "usage": "Preview without saving a Template, publishing a version or starting a rollout"
         },
         {
           "name": "regenerate",

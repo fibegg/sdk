@@ -70,6 +70,7 @@ SUBCOMMANDS:
 		pgSwitchTemplateCmd(),
 		pgHardRestartCmd(),
 		pgStopCmd(),
+		pgCancelCmd(),
 		pgStartCmd(),
 		pgMaintenanceCmd(),
 		pgExtendCmd(),
@@ -771,6 +772,26 @@ EXAMPLES:
 	return cmd
 }
 
+func pgCancelCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "cancel <id-or-name> <operation-id>",
+		Short: "Cancel a deployment using the operation ID from pg status",
+		Args:  cobra.ExactArgs(2),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			result, err := newClient().Playgrounds.CancelDeployment(ctx(), args[0], args[1])
+			if err != nil {
+				return err
+			}
+			if effectiveOutput() != "table" {
+				outputJSON(result)
+			} else {
+				fmt.Printf("Deployment %s %s\n", result.OperationID, result.State)
+			}
+			return nil
+		},
+	}
+}
+
 func pgStopCmd() *cobra.Command {
 	var force bool
 	cmd := &cobra.Command{
@@ -969,6 +990,7 @@ EXAMPLES:
 			if reason := strings.TrimSpace(statusReasonText(&status.PlaygroundStatus)); reason != "" {
 				fmt.Printf("Reason: %s\n", reason)
 			}
+			printDeploymentProgress(status.RuntimeOperation)
 			for _, build := range status.BuildStatuses {
 				fmt.Printf("Commit %s: %s\n", build.ServiceName, fmtPlaygroundBuildStatus(build))
 			}
@@ -1058,7 +1080,7 @@ EXAMPLES:
 func pgLogsCmd() *cobra.Command {
 	var service string
 	var tail int
-	var all bool
+	var all, timestamps bool
 	var follow bool
 	var maxLines int
 	var duration time.Duration
@@ -1117,13 +1139,14 @@ EXAMPLES:
 				outputJSON(logs)
 				return nil
 			}
-			printPlaygroundLogs(logs)
+			printPlaygroundLogs(logs, timestamps)
 			return nil
 		},
 	}
 
 	cmd.Flags().StringVar(&service, "service", "", "Optional service name")
 	cmd.Flags().IntVar(&tail, "tail", 0, "Number of log lines (0 returns all cached job logs; omitted uses server default)")
+	cmd.Flags().BoolVar(&timestamps, "timestamps", false, "Show container timestamps with log lines")
 	cmd.Flags().BoolVar(&all, "all", false, "Return all cached job logs when available")
 	cmd.Flags().BoolVar(&follow, "follow", false, "Stream logs continuously")
 	cmd.Flags().IntVar(&maxLines, "max-lines", 0, "Follow mode: stop after N log lines (0 = unbounded)")
@@ -1156,7 +1179,7 @@ EXAMPLES:
 }
 
 func pgDebugCmd() *cobra.Command {
-	var includeBuildLogs bool
+	var includeBuildLogs, refresh bool
 	cmd := &cobra.Command{
 		Use:   "debug <id-or-name>",
 		Short: "Get Playground debug diagnostics",
@@ -1179,7 +1202,7 @@ EXAMPLES:
 			progress.Start("loading debug info for playground " + args[0] + "...")
 			defer progress.Stop()
 			c := newClient(fibe.WithProgress(progress.Progress("loading debug info for playground " + args[0])))
-			debug, err := c.Playgrounds.DebugWithBuildLogsByIdentifier(ctx(), args[0], &fibe.PlaygroundBuildLogDebugParams{IncludeBuildLogs: &includeBuildLogs})
+			debug, err := c.Playgrounds.DebugWithBuildLogsByIdentifier(ctx(), args[0], &fibe.PlaygroundBuildLogDebugParams{PlaygroundDebugParams: fibe.PlaygroundDebugParams{Refresh: &refresh}, IncludeBuildLogs: &includeBuildLogs})
 			progress.Stop()
 			if err != nil {
 				return err
@@ -1192,13 +1215,24 @@ EXAMPLES:
 			return nil
 		},
 	}
+	cmd.Flags().BoolVar(&refresh, "refresh", false, "Request a fresh observation from the Host")
 	cmd.Flags().BoolVar(&includeBuildLogs, "build-logs", false, "Include retained build logs in debug output")
 	return cmd
 }
 
-func printPlaygroundLogs(logs *fibe.PlaygroundLogs) {
+func printPlaygroundLogs(logs *fibe.PlaygroundLogs, timestamps bool) {
 	if logs.Source == "compose_up" || logs.Source == "none" {
 		fmt.Printf("Source: %s\n", logs.Source)
+		if logs.Source == "none" {
+			switch logs.EmptyReason {
+			case "container_absent":
+				fmt.Println("No matching container was present at inspection.")
+			case "no_output_in_range":
+				fmt.Println("The container had no output in the requested range.")
+			default:
+				fmt.Println("No log entries matched. Check pg debug --refresh for container state.")
+			}
+		}
 		if logs.Startup != nil {
 			fmt.Printf("Startup: %s", logs.Startup.State)
 			if logs.Startup.ExitCode != nil {
@@ -1219,9 +1253,12 @@ func printPlaygroundLogs(logs *fibe.PlaygroundLogs) {
 			fmt.Println()
 		}
 	}
-	if logs.Service == "" && len(logs.Entries) > 0 {
+	if (timestamps || logs.Service == "") && len(logs.Entries) > 0 {
 		for _, entry := range logs.Entries {
-			if entry.Service == "" {
+			if timestamps && entry.Timestamp != "" {
+				fmt.Printf("%s ", entry.Timestamp)
+			}
+			if logs.Service != "" || entry.Service == "" {
 				fmt.Println(entry.Line)
 				continue
 			}
@@ -1234,7 +1271,24 @@ func printPlaygroundLogs(logs *fibe.PlaygroundLogs) {
 	}
 }
 
+func printDeploymentProgress(op map[string]any) {
+	if op != nil {
+		for _, key := range []string{"id", "state", "phase", "phase_started_at", "observation_missing", "generation", "elapsed_seconds", "deadline", "blocked_by", "observed_generation", "observed_at", "observation_age_seconds", "last_confirmed_step", "last_confirmed_at", "last_error", "next_action", "cancellation"} {
+			if v := op[key]; v != nil {
+				fmt.Printf("%s: %v\n", strings.ReplaceAll(key, "_", " "), v)
+			}
+		}
+	}
+}
+
 func printPlaygroundDebugSummary(debug map[string]any) {
+	if op, ok := debug["runtime_operation"].(map[string]any); ok {
+		printDeploymentProgress(op)
+	}
+	if evidence, ok := debug["failure_evidence"].(map[string]any); ok {
+		fmt.Printf("Latest failed deployment %v, generation %v\n", evidence["operation_id"], evidence["generation"])
+		outputJSON(evidence["services"])
+	}
 	if playground, ok := debug["playground"].(map[string]any); ok {
 		fmt.Printf("Playground: %v", playground["id"])
 		if name, ok := playground["name"].(string); ok && name != "" {

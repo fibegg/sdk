@@ -11,7 +11,7 @@ import (
 
 func (s *Server) registerPlaygroundMutationTools() {
 	s.addTool(&toolImpl{
-		name: "fibe_playgrounds_action", routes: "PlaygroundService.ActionByIdentifier", description: "Run one Playground lifecycle action: rollout, hard_restart, stop, start, retry_compose, enable_maintenance, or disable_maintenance.", tier: tierBrownfield,
+		name: "fibe_playgrounds_action", routes: "PlaygroundService.ActionByIdentifier", description: "Run one Playground lifecycle action: cancel, rollout, hard_restart, stop, start, retry_compose, enable_maintenance, or disable_maintenance.", tier: tierBrownfield,
 		annotations: toolAnnotations{Destructive: true, Idempotent: true},
 		handler: func(ctx context.Context, c *fibe.Client, args map[string]any) (any, error) {
 			identifier, err := requiredIdentifier(args, "id_or_name", "")
@@ -21,6 +21,9 @@ func (s *Server) registerPlaygroundMutationTools() {
 			actionType := argString(args, "action_type")
 			if actionType == "" {
 				return nil, fmt.Errorf("required field 'action_type' not set")
+			}
+			if actionType == "cancel" {
+				return c.Playgrounds.CancelDeployment(ctx, identifier, argString(args, "operation_id"))
 			}
 			p := &fibe.PlaygroundActionParams{ActionType: actionType}
 			if _, ok := args["force"]; ok {
@@ -82,9 +85,10 @@ func (s *Server) registerPlaygroundMutationTools() {
 			}, nil
 		},
 	}, mcp.NewTool("fibe_playgrounds_action",
-		mcp.WithDescription("Run one Playground lifecycle action: rollout, hard_restart, stop, start, retry_compose, enable_maintenance, or disable_maintenance. Pass wait=true to wait for the target status (and attach diagnostics on failure)."),
+		mcp.WithDescription("Run one Playground lifecycle action: cancel, rollout, hard_restart, stop, start, retry_compose, enable_maintenance, or disable_maintenance. Pass wait=true to wait for the target status (and attach diagnostics on failure)."),
 		mcp.WithString("id_or_name", mcp.Required(), mcp.Description("Playground numeric ID or slug-safe name.")),
-		mcp.WithString("action_type", mcp.Required(), mcp.Description("Lifecycle action to perform: rollout, hard_restart, stop, start, retry_compose, enable_maintenance, or disable_maintenance.")),
+		mcp.WithString("action_type", mcp.Required(), mcp.Description("Lifecycle action to perform: cancel, rollout, hard_restart, stop, start, retry_compose, enable_maintenance, or disable_maintenance.")),
+		mcp.WithString("operation_id", mcp.Description("Required for cancel. Use runtime_operation.id from Playground status.")),
 		mcp.WithBoolean("force", mcp.Description("Bypass normal state guards when the server permits forced execution.")),
 		mcp.WithBoolean("wait", mcp.Description("Wait until the Playground reaches the action's target status (running for rollout/start/hard_restart/retry_compose, stopped for stop). Default: false.")),
 		mcp.WithString("wait_timeout", mcp.Description("Maximum wait duration when wait=true, such as 5m or 10m (default: 10m).")),

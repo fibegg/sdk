@@ -84,6 +84,7 @@ var cliRoutes = map[string]operationRoutes{
 	"playgrounds rollout":                  "PlaygroundService.ActionByIdentifier",
 	"playgrounds start":                    "PlaygroundService.ActionByIdentifier",
 	"playgrounds status":                   "PlaygroundService.RuntimeStatusByIdentifier",
+	"playgrounds cancel":                   "PlaygroundService.CancelDeployment",
 	"playgrounds stop":                     "PlaygroundService.ActionByIdentifier",
 	"playgrounds switch-template":          playgroundSwitchRoutes,
 	"repo-status check":                    "RepoStatusService.Check",

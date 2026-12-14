@@ -18,7 +18,12 @@ type PlaygroundRuntimeStatus struct {
 
 type PlaygroundRuntimeServiceInfo struct {
 	PlaygroundServiceInfo
-	CompletionExpected bool `json:"completion_expected,omitempty"`
+	ContainerID        string `json:"container_id,omitempty"`
+	Generation         int64  `json:"generation,omitempty"`
+	StartedAt          string `json:"started_at,omitempty"`
+	FinishedAt         string `json:"finished_at,omitempty"`
+	RestartCount       *int64 `json:"recent_restart_count,omitempty"`
+	CompletionExpected bool   `json:"completion_expected,omitempty"`
 }
 
 type PlaygroundBuildLogDebugParams struct {

@@ -400,7 +400,7 @@ EXAMPLES:
 				outputJSON(logs)
 				return nil
 			}
-			printPlaygroundLogs(logs)
+			printPlaygroundLogs(logs, false)
 			return nil
 		},
 	}

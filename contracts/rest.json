@@ -1633,6 +1633,14 @@
       "response_type": "*PlaygroundStatus, error"
     },
     {
+      "name": "PlaygroundService.CancelDeployment",
+      "http_method": "POST",
+      "path_template": "/api/playgrounds/{identifier}/operations",
+      "path_expression": "identifierPath(\"/api/playgrounds\", identifier) + \"/operations\"",
+      "codec": "json",
+      "response_type": "*DeploymentCancellation, error"
+    },
+    {
       "name": "PlaygroundService.Compose",
       "codec": "delegated",
       "response_type": "*PlaygroundCompose, error",
@@ -2093,10 +2101,7 @@
     },
     {
       "name": "ServerInfoService.Get",
-      "http_method": "GET",
-      "path_template": "/up.json",
-      "path_expression": "\"/up.json\"",
-      "codec": "json",
+      "codec": "delegated",
       "response_type": "*ServerInfo, error"
     },
     {

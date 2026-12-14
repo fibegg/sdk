@@ -156,6 +156,33 @@ func withoutApprovedFeatureFields(declaration Declaration) string {
 		allowed["Tail int `url:\"tail,omitempty\"`"] = true
 		allowed["Since string `url:\"since,omitempty\"`"] = true
 	}
+	// Keep the historical signature check exact outside the approved diagnostics
+	// and inline preview additions. Only draft preview omits the zero target.
+	switch declaration.ID {
+	case "type.LogEntry":
+		allowed["Stream string `json:\"stream,omitempty\"`"] = true
+		allowed["Timestamp string `json:\"timestamp,omitempty\"`"] = true
+		allowed["ContainerID string `json:\"container_id,omitempty\"`"] = true
+	case "type.LogStreamEvent":
+		allowed["ContainerID string `json:\"container_id,omitempty\"`"] = true
+	case "type.PlaygroundLogs":
+		allowed["EmptyReason string `json:\"empty_reason,omitempty\"`"] = true
+		allowed["Services []map[string]any `json:\"services,omitempty\"`"] = true
+		allowed["ObservedAt int64 `json:\"observed_at,omitempty\"`"] = true
+	case "type.PlaygroundRuntimeServiceInfo":
+		allowed["ContainerID string `json:\"container_id,omitempty\"`"] = true
+		allowed["Generation int64 `json:\"generation,omitempty\"`"] = true
+		allowed["StartedAt string `json:\"started_at,omitempty\"`"] = true
+		allowed["FinishedAt string `json:\"finished_at,omitempty\"`"] = true
+		allowed["RestartCount *int64 `json:\"recent_restart_count,omitempty\"`"] = true
+	case "type.TemplateVersionRef":
+		allowed["Draft bool `json:\"draft,omitempty\"`"] = true
+		allowed["DraftName string `json:\"name,omitempty\"`"] = true
+		allowed["DraftTemplateID *int64 `json:\"template_id,omitempty\"`"] = true
+	case "type.SpecTemplateVersionSwitchParams":
+		allowed["Draft *TemplateSwitchDraft `json:\"draft,omitempty\"`"] = true
+		declaration.Signature = strings.Replace(declaration.Signature, "json:\"target_template_version_id,omitempty\"", "json:\"target_template_version_id\"", 1)
+	}
 	var lines []string
 	for _, line := range strings.Split(declaration.Signature, "\n") {
 		if !allowed[strings.Join(strings.Fields(line), " ")] {

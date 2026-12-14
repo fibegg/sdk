@@ -1873,6 +1873,11 @@
       "signature": "func (s *PlaygroundService) ActionByIdentifier(ctx context.Context, identifier string, params *PlaygroundActionParams) (*PlaygroundStatus, error)"
     },
     {
+      "id": "method.PlaygroundService.CancelDeployment",
+      "kind": "method",
+      "signature": "func (s *PlaygroundService) CancelDeployment(ctx context.Context, identifier, operationID string) (*DeploymentCancellation, error)"
+    },
+    {
       "id": "method.PlaygroundService.Compose",
       "kind": "method",
       "signature": "func (s *PlaygroundService) Compose(ctx context.Context, id int64) (*PlaygroundCompose, error)"
@@ -2176,6 +2181,26 @@
       "id": "method.RepositoryService.UpdateByIdentifier",
       "kind": "method",
       "signature": "func (s *RepositoryService) UpdateByIdentifier(ctx context.Context, identifier string, params *RepositoryUpdateParams) (*Repository, error)"
+    },
+    {
+      "id": "method.RolloutWaitError.Error",
+      "kind": "method",
+      "signature": "func (e *RolloutWaitError) Error() string"
+    },
+    {
+      "id": "method.RolloutWaitError.ErrorCode",
+      "kind": "method",
+      "signature": "func (e *RolloutWaitError) ErrorCode() string"
+    },
+    {
+      "id": "method.RolloutWaitError.ErrorDetails",
+      "kind": "method",
+      "signature": "func (e *RolloutWaitError) ErrorDetails() map[string]any"
+    },
+    {
+      "id": "method.RolloutWaitError.ErrorStatus",
+      "kind": "method",
+      "signature": "func (e *RolloutWaitError) ErrorStatus() int"
     },
     {
       "id": "method.SecretCreateParams.Validate",
@@ -2808,6 +2833,11 @@
       "signature": "type CredentialStore struct {\n}"
     },
     {
+      "id": "type.DeploymentCancellation",
+      "kind": "type",
+      "signature": "type DeploymentCancellation struct {\n\tPlaygroundID int64  `json:\"playground_id\"`\n\tOperationID  string `json:\"operation_id\"`\n\tState        string `json:\"state\"`\n}"
+    },
+    {
       "id": "type.EnvPack",
       "kind": "type",
       "signature": "type EnvPack struct {\n\tOwnershipMetadata\n\tID        int64             `json:\"id\"`\n\tName      string            `json:\"name\"`\n\tEnv       map[string]string `json:\"env\"`\n\tVersion   int64             `json:\"version\"`\n\tOwnerType string            `json:\"owner_type\"`\n\tOwnerID   int64             `json:\"owner_id\"`\n\tDeletedAt *time.Time        `json:\"deleted_at,omitempty\"`\n\tCreatedAt *time.Time        `json:\"created_at,omitempty\"`\n\tUpdatedAt *time.Time        `json:\"updated_at,omitempty\"`\n}"
@@ -3185,7 +3215,7 @@
     {
       "id": "type.LogEntry",
       "kind": "type",
-      "signature": "type LogEntry struct {\n\tService string `json:\"service,omitempty\"`\n\tLine    string `json:\"line\"`\n\tSource  string `json:\"source,omitempty\"`\n}"
+      "signature": "type LogEntry struct {\n\tTimestamp   string `json:\"timestamp,omitempty\"`\n\tContainerID string `json:\"container_id,omitempty\"`\n\tStream      string `json:\"stream,omitempty\"`\n\tService     string `json:\"service,omitempty\"`\n\tLine        string `json:\"line\"`\n\tSource      string `json:\"source,omitempty\"`\n}"
     },
     {
       "id": "type.LogLine",
@@ -3195,7 +3225,7 @@
     {
       "id": "type.LogStreamEvent",
       "kind": "type",
-      "signature": "type LogStreamEvent struct {\n\tType       string    `json:\"type\"`\n\tLine       string    `json:\"line,omitempty\"`\n\tStream     string    `json:\"stream,omitempty\"`\n\tService    string    `json:\"service,omitempty\"`\n\tTimestamp  string    `json:\"timestamp,omitempty\"`\n\tStatus     string    `json:\"status,omitempty\"`\n\tMessage    string    `json:\"message,omitempty\"`\n\tReceivedAt time.Time `json:\"received_at\"`\n}"
+      "signature": "type LogStreamEvent struct {\n\tContainerID string    `json:\"container_id,omitempty\"`\n\tType        string    `json:\"type\"`\n\tLine        string    `json:\"line,omitempty\"`\n\tStream      string    `json:\"stream,omitempty\"`\n\tService     string    `json:\"service,omitempty\"`\n\tTimestamp   string    `json:\"timestamp,omitempty\"`\n\tStatus      string    `json:\"status,omitempty\"`\n\tMessage     string    `json:\"message,omitempty\"`\n\tReceivedAt  time.Time `json:\"received_at\"`\n}"
     },
     {
       "id": "type.LogsStreamOptions",
@@ -3385,7 +3415,7 @@
     {
       "id": "type.PlaygroundLogs",
       "kind": "type",
-      "signature": "type PlaygroundLogs struct {\n\tService     string                        `json:\"service\"`\n\tLines       []string                      `json:\"lines\"`\n\tSource      string                        `json:\"source\"`\n\tEntries     []LogEntry                    `json:\"entries,omitempty\"`\n\tStartup     *PlaygroundStartupDiagnostics `json:\"startup,omitempty\"`\n\tDiagnostics map[string]any                `json:\"diagnostics,omitempty\"`\n}"
+      "signature": "type PlaygroundLogs struct {\n\tEmptyReason string                        `json:\"empty_reason,omitempty\"`\n\tServices    []map[string]any              `json:\"services,omitempty\"`\n\tObservedAt  int64                         `json:\"observed_at,omitempty\"`\n\tService     string                        `json:\"service\"`\n\tLines       []string                      `json:\"lines\"`\n\tSource      string                        `json:\"source\"`\n\tEntries     []LogEntry                    `json:\"entries,omitempty\"`\n\tStartup     *PlaygroundStartupDiagnostics `json:\"startup,omitempty\"`\n\tDiagnostics map[string]any                `json:\"diagnostics,omitempty\"`\n}"
     },
     {
       "id": "type.PlaygroundRerunParams",
@@ -3395,7 +3425,7 @@
     {
       "id": "type.PlaygroundRuntimeServiceInfo",
       "kind": "type",
-      "signature": "type PlaygroundRuntimeServiceInfo struct {\n\tPlaygroundServiceInfo\n\tCompletionExpected bool `json:\"completion_expected,omitempty\"`\n}"
+      "signature": "type PlaygroundRuntimeServiceInfo struct {\n\tPlaygroundServiceInfo\n\tContainerID        string `json:\"container_id,omitempty\"`\n\tGeneration         int64  `json:\"generation,omitempty\"`\n\tStartedAt          string `json:\"started_at,omitempty\"`\n\tFinishedAt         string `json:\"finished_at,omitempty\"`\n\tRestartCount       *int64 `json:\"recent_restart_count,omitempty\"`\n\tCompletionExpected bool   `json:\"completion_expected,omitempty\"`\n}"
     },
     {
       "id": "type.PlaygroundRuntimeStatus",
@@ -3608,6 +3638,11 @@
       "signature": "type ResourceQuotaEntry struct {\n\tUsed   int    `json:\"used\"`\n\tLimit  *int   `json:\"limit\"`\n\tStatus string `json:\"status\"`\n}"
     },
     {
+      "id": "type.RolloutWaitError",
+      "kind": "type",
+      "signature": "type RolloutWaitError struct {\n\tResult   *PlaygroundTemplateSwitchResult\n\tReason   string\n\tTimedOut bool\n}"
+    },
+    {
       "id": "type.RuntimePrincipalAdoption",
       "kind": "type",
       "signature": "type RuntimePrincipalAdoption struct {\n\tAgentID          int64      `json:\"agent_id\"`\n\tStatus           string     `json:\"status\"`\n\tChatID           *int64     `json:\"chat_id,omitempty\"`\n\tHostID           *int64     `json:\"host_id,omitempty\"`\n\tChatStartedAt    *time.Time `json:\"chat_started_at,omitempty\"`\n\tRedeployEligible *bool      `json:\"redeploy_eligible,omitempty\"`\n}"
@@ -3695,7 +3730,7 @@
     {
       "id": "type.SpecTemplateVersionSwitchParams",
       "kind": "type",
-      "signature": "type SpecTemplateVersionSwitchParams struct {\n\tTargetTemplateVersionID      int64                      `json:\"target_template_version_id\"`\n\tVariables                    map[string]any             `json:\"variables,omitempty\"`\n\tRegenerateVariables          []string                   `json:\"regenerate_variables,omitempty\"`\n\tConfirmWarnings              bool                       `json:\"confirm_warnings,omitempty\"`\n\tRolloutMode                  string                     `json:\"rollout_mode,omitempty\"`\n\tTargetPlaygroundID           *int64                     `json:\"target_playground_id,omitempty\"`\n\tTargetPlaygroundIdentifier   string                     `json:\"-\"`\n\tResponseMode                 string                     `json:\"response_mode,omitempty\"`\n\tSummary                      bool                       `json:\"summary,omitempty\"`\n\tProvisionMissingRepositories string                     `json:\"provision_missing_repositories,omitempty\"`\n\tProvisionPrivate             *bool                      `json:\"provision_private,omitempty\"`\n\tProvisionInputs              []ProvisionRepositoryInput `json:\"provision_inputs,omitempty\"`\n\tReuseExistingRepositories    bool                       `json:\"reuse_existing_repositories,omitempty\"`\n}"
+      "signature": "type SpecTemplateVersionSwitchParams struct {\n\tDraft                        *TemplateSwitchDraft       `json:\"draft,omitempty\"`\n\tTargetTemplateVersionID      int64                      `json:\"target_template_version_id,omitempty\"`\n\tVariables                    map[string]any             `json:\"variables,omitempty\"`\n\tRegenerateVariables          []string                   `json:\"regenerate_variables,omitempty\"`\n\tConfirmWarnings              bool                       `json:\"confirm_warnings,omitempty\"`\n\tRolloutMode                  string                     `json:\"rollout_mode,omitempty\"`\n\tTargetPlaygroundID           *int64                     `json:\"target_playground_id,omitempty\"`\n\tTargetPlaygroundIdentifier   string                     `json:\"-\"`\n\tResponseMode                 string                     `json:\"response_mode,omitempty\"`\n\tSummary                      bool                       `json:\"summary,omitempty\"`\n\tProvisionMissingRepositories string                     `json:\"provision_missing_repositories,omitempty\"`\n\tProvisionPrivate             *bool                      `json:\"provision_private,omitempty\"`\n\tProvisionInputs              []ProvisionRepositoryInput `json:\"provision_inputs,omitempty\"`\n\tReuseExistingRepositories    bool                       `json:\"reuse_existing_repositories,omitempty\"`\n}"
     },
     {
       "id": "type.SpecTemplateVersionSwitchPreview",
@@ -3783,6 +3818,11 @@
       "signature": "type TemplateRef struct {\n\tID     *int64  `json:\"id\"`\n\tName   string  `json:\"name\"`\n\tAuthor *string `json:\"author,omitempty\"`\n\tSystem *bool   `json:\"system,omitempty\"`\n}"
     },
     {
+      "id": "type.TemplateSwitchDraft",
+      "kind": "type",
+      "signature": "type TemplateSwitchDraft struct {\n\tBody       string `json:\"body\"`\n\tName       string `json:\"name,omitempty\"`\n\tTemplateID int64  `json:\"template_id,omitempty\"`\n}"
+    },
+    {
       "id": "type.TemplateSwitchPlaygroundPlan",
       "kind": "type",
       "signature": "type TemplateSwitchPlaygroundPlan struct {\n\tBlocked   []int64 `json:\"blocked\"`\n\tRollout   []int64 `json:\"rollout\"`\n\tUnchanged []int64 `json:\"unchanged\"`\n}"
@@ -3810,7 +3850,7 @@
     {
       "id": "type.TemplateVersionRef",
       "kind": "type",
-      "signature": "type TemplateVersionRef struct {\n\tID        *int64       `json:\"id\"`\n\tVersion   *int64       `json:\"version\"`\n\tPublic    *bool        `json:\"public\"`\n\tApproved  *bool        `json:\"approved\"`\n\tCreatedAt *time.Time   `json:\"created_at,omitempty\"`\n\tTemplate  *TemplateRef `json:\"template,omitempty\"`\n}"
+      "signature": "type TemplateVersionRef struct {\n\tDraft           bool         `json:\"draft,omitempty\"`\n\tDraftName       string       `json:\"name,omitempty\"`\n\tDraftTemplateID *int64       `json:\"template_id,omitempty\"`\n\tID              *int64       `json:\"id\"`\n\tVersion         *int64       `json:\"version\"`\n\tPublic          *bool        `json:\"public\"`\n\tApproved        *bool        `json:\"approved\"`\n\tCreatedAt       *time.Time   `json:\"created_at,omitempty\"`\n\tTemplate        *TemplateRef `json:\"template,omitempty\"`\n}"
     },
     {
       "id": "type.UploadImageParams",
