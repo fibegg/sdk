@@ -44,6 +44,25 @@ type PlaygroundTemplateSwitchResult struct {
 	Diagnostics             map[string]any                   `json:"diagnostics,omitempty"`
 }
 
+// RolloutWaitError preserves the accepted switch and observations even on failure.
+type RolloutWaitError struct {
+	Result   *PlaygroundTemplateSwitchResult
+	Reason   string
+	TimedOut bool
+}
+
+func (e *RolloutWaitError) Error() string {
+	return fmt.Sprintf("template switch accepted, rollout wait failed (%s). Check with fibe wait playground %d", e.Reason, e.Result.Playground.ID)
+}
+func (e *RolloutWaitError) ErrorCode() string { return "ROLLOUT_WAIT_FAILED" }
+func (e *RolloutWaitError) ErrorStatus() int {
+	if e.TimedOut {
+		return 504
+	}
+	return 422
+}
+func (e *RolloutWaitError) ErrorDetails() map[string]any { return map[string]any{"result": e.Result} }
+
 // SwitchPlaygroundTemplate composes ImportTemplate{,Version}.Create + Spec.SwitchTemplateVersion
 // + post-rollout wait into a single brownfield playground template switch flow.
 func (c *Client) SwitchPlaygroundTemplate(ctx context.Context, params *PlaygroundTemplateSwitchParams) (*PlaygroundTemplateSwitchResult, error) {
@@ -81,20 +100,33 @@ func (c *Client) SwitchPlaygroundTemplate(ctx context.Context, params *Playgroun
 		return out, err
 	}
 
-	templateID, versionID, tmpl, version, err := c.resolveTemplateSwitchTarget(ctx, pg, params)
-	if err != nil {
-		return out, err
-	}
-	if tmpl != nil {
-		out.Template = tmpl
-	}
-	if version != nil {
-		out.TemplateVersion = version
+	var versionID int64
+	var draft *TemplateSwitchDraft
+	if mode == "preview" && params.TemplateBody != "" {
+		if params.TemplateVersionID != 0 {
+			return out, fmt.Errorf("a draft cannot select a saved version")
+		}
+		draft = &TemplateSwitchDraft{Body: params.TemplateBody, Name: params.TemplateName, TemplateID: params.TemplateID}
+		if draft.TemplateID == 0 && params.TemplateIdentifier != "" {
+			tmpl, lookupErr := c.ImportTemplates.GetByIdentifier(ctx, params.TemplateIdentifier)
+			if lookupErr != nil {
+				return out, lookupErr
+			}
+			if tmpl == nil || tmpl.ID == nil {
+				return out, fmt.Errorf("missing target template ID")
+			}
+			draft.TemplateID = *tmpl.ID
+		}
+	} else {
+		_, versionID, out.Template, out.TemplateVersion, err = c.resolveTemplateSwitchTarget(ctx, pg, params)
+		if err != nil {
+			return out, err
+		}
 	}
 
 	// Preview and apply select the same Playground, so the preview's rollout
 	// plan is the rollout the apply performs.
-	switchParams := &SpecTemplateVersionSwitchParams{
+	switchParams := &SpecTemplateVersionSwitchParams{Draft: draft,
 		TargetTemplateVersionID:      versionID,
 		Variables:                    params.Variables,
 		RegenerateVariables:          params.RegenerateVariables,
@@ -117,7 +149,7 @@ func (c *Client) SwitchPlaygroundTemplate(ctx context.Context, params *Playgroun
 		if previewResult != nil {
 			out.ProvisionedRepositories = previewResult.ProvisionedRepositories
 		}
-		_ = templateID // surface for caller
+
 		return out, nil
 	}
 
@@ -141,18 +173,27 @@ func (c *Client) SwitchPlaygroundTemplate(ctx context.Context, params *Playgroun
 	if timeout <= 0 {
 		timeout = 180 * time.Second
 	}
-	waitResult := waitForTemplateSwitchRollout(ctx, c, pg.ID, timeout)
+	waitCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	waitResult := waitForTemplateSwitchRollout(waitCtx, c, pg.ID, timeout)
 	out.WaitResults = []map[string]any{waitResult}
-	if diagnoseSwitchPlaygroundTemplate(params) && waitResult["success"] != true {
+	if waitResult["success"] == true {
+		return out, nil
+	}
+	if diagnoseSwitchPlaygroundTemplate(params) && waitCtx.Err() == nil {
 		refresh := true
-		debug, derr := c.Playgrounds.DebugWithParams(ctx, pg.ID, &PlaygroundDebugParams{Mode: "summary", Refresh: &refresh, LogsTail: 50})
+		debug, derr := c.Playgrounds.DebugWithParams(waitCtx, pg.ID, &PlaygroundDebugParams{Mode: "summary", Refresh: &refresh, LogsTail: 50})
 		if derr != nil {
 			out.Diagnostics = map[string]any{fmt.Sprintf("%d", pg.ID): map[string]any{"error": derr.Error()}}
 		} else {
 			out.Diagnostics = map[string]any{fmt.Sprintf("%d", pg.ID): debug}
 		}
 	}
-	return out, nil
+	reason, _ := waitResult["error"].(string)
+	if reason == "" {
+		reason = fmt.Sprint(waitResult["status"])
+	}
+	return out, &RolloutWaitError{Result: out, Reason: reason, TimedOut: waitResult["timed_out"] == true}
 }
 
 func (c *Client) ensureTemplateSwitchSource(ctx context.Context, pg *Playground) error {
@@ -261,15 +302,22 @@ func (c *Client) resolveTemplateSwitchTarget(ctx context.Context, pg *Playground
 }
 
 func waitForTemplateSwitchRollout(ctx context.Context, c *Client, playgroundID int64, timeout time.Duration) map[string]any {
-	deadline := time.Now().Add(timeout)
+	var last *PlaygroundRuntimeStatus
+	timedOut := func(lastStatus, why string) map[string]any {
+		return map[string]any{"id": playgroundID, "success": false, "timed_out": true, "last_status": lastStatus, "last_observation": last, "error": fmt.Sprintf("timeout after %s (%s), rollout may continue", timeout, why)}
+	}
 	var lastStatus string
 	attempt := 0
 	for {
 		attempt++
 		status, err := c.Playgrounds.RuntimeStatus(ctx, playgroundID)
-		if err != nil {
-			return map[string]any{"id": playgroundID, "success": false, "error": err.Error(), "last_status": lastStatus}
+		if ctx.Err() == context.DeadlineExceeded {
+			return timedOut(lastStatus, "status request did not complete")
 		}
+		if err != nil {
+			return map[string]any{"id": playgroundID, "success": false, "error": err.Error(), "last_status": lastStatus, "last_observation": last}
+		}
+		last = status
 		lastStatus = status.Status
 		c.reportProgress(ctx, c.cfg.progressHook, ProgressEvent{
 			Operation: "playground_rollout",
@@ -280,15 +328,15 @@ func waitForTemplateSwitchRollout(ctx context.Context, c *Client, playgroundID i
 		if ready || status.Status == "completed" && !TaskStatusResultFailed(&status.PlaygroundStatus) {
 			return map[string]any{"id": playgroundID, "success": true, "status": status.Status}
 		}
-		if status.Status == "error" || status.Status == "failed" || status.Status == "destroyed" {
-			return map[string]any{"id": playgroundID, "success": false, "status": status.Status, "failure_diagnostics": status.FailureDiagnostics}
-		}
-		if time.Now().After(deadline) {
-			return map[string]any{"id": playgroundID, "success": false, "status": status.Status, "error": fmt.Sprintf("timeout after %s: %s", timeout, pendingReason)}
+		if status.Status == "error" || status.Status == "failed" || status.Status == "destroyed" || status.Status == "cancelled" || status.Status == "completed" {
+			return map[string]any{"id": playgroundID, "success": false, "status": status.Status, "last_status": lastStatus, "last_observation": last, "failure_diagnostics": status.FailureDiagnostics}
 		}
 		select {
 		case <-ctx.Done():
-			return map[string]any{"id": playgroundID, "success": false, "status": status.Status, "error": ctx.Err().Error()}
+			if ctx.Err() == context.DeadlineExceeded {
+				return timedOut(lastStatus, pendingReason)
+			}
+			return map[string]any{"id": playgroundID, "success": false, "status": status.Status, "last_status": lastStatus, "last_observation": last, "error": ctx.Err().Error()}
 		case <-time.After(3 * time.Second):
 		}
 	}

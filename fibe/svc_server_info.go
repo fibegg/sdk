@@ -28,6 +28,14 @@ type ServerInfo struct {
 // and does not require authentication.
 func (s *ServerInfoService) Get(ctx context.Context) (*ServerInfo, error) {
 	var result ServerInfo
-	err := s.client.do(ctx, http.MethodGet, "/up.json", nil, &result)
+	// Isolate this public request from profile credentials and owner hooks.
+	// Keep the caller's transport, retry policy and deadline.
+	cfg := *s.client.cfg
+	cfg.apiKey, cfg.expectedOwner = "", nil
+	cfg.requestHook, cfg.responseHook = nil, nil
+	httpClient := *s.client.http
+	httpClient.Jar = nil
+	cfg.httpClient = &httpClient
+	err := newClientFromConfig(&cfg).do(ctx, http.MethodGet, "/up.json", nil, &result)
 	return &result, err
 }

@@ -81,6 +81,9 @@ EXAMPLES:
 				params.Wait = wait
 			}
 			if cmd.Flags().Changed("wait-timeout") {
+				if params.Mode != "preview" && params.Wait && waitTimeout < time.Second {
+					return fmt.Errorf("--wait-timeout must be at least one second")
+				}
 				params.WaitTimeoutSeconds = int64(waitTimeout / time.Second)
 			}
 			if responseMode != "" {
@@ -105,6 +108,9 @@ EXAMPLES:
 				progress.Stop()
 			}
 			if err != nil {
+				if result != nil && len(result.WaitResults) > 0 {
+					outputJSON(result)
+				}
 				return err
 			}
 			outputJSON(result)
@@ -118,7 +124,7 @@ EXAMPLES:
 	cmd.Flags().StringArrayVar(&vars, "var", nil, "Template variable override as key=value (repeatable)")
 	cmd.Flags().StringArrayVar(&regenerate, "regenerate", nil, "Random variable to regenerate (repeatable)")
 	cmd.Flags().BoolVar(&confirmWarnings, "confirm-warnings", false, "Confirm risky switch warnings")
-	cmd.Flags().BoolVar(&preview, "preview", false, "Preview the switch without applying changes")
+	cmd.Flags().BoolVar(&preview, "preview", false, "Preview without saving a Template, publishing a version or starting a rollout")
 	cmd.Flags().BoolVar(&wait, "wait", true, "Wait for Playground rollout in apply mode")
 	cmd.Flags().DurationVar(&waitTimeout, "wait-timeout", 3*time.Minute, "Maximum rollout wait duration")
 	cmd.Flags().StringVar(&responseMode, "response-mode", "", "Server response detail level: summary (compact) or full")

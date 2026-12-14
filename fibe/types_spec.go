@@ -43,12 +43,15 @@ type TemplateRef struct {
 }
 
 type TemplateVersionRef struct {
-	ID        *int64       `json:"id"`
-	Version   *int64       `json:"version"`
-	Public    *bool        `json:"public"`
-	Approved  *bool        `json:"approved"`
-	CreatedAt *time.Time   `json:"created_at,omitempty"`
-	Template  *TemplateRef `json:"template,omitempty"`
+	Draft           bool         `json:"draft,omitempty"`
+	DraftName       string       `json:"name,omitempty"`
+	DraftTemplateID *int64       `json:"template_id,omitempty"`
+	ID              *int64       `json:"id"`
+	Version         *int64       `json:"version"`
+	Public          *bool        `json:"public"`
+	Approved        *bool        `json:"approved"`
+	CreatedAt       *time.Time   `json:"created_at,omitempty"`
+	Template        *TemplateRef `json:"template,omitempty"`
 }
 
 type MountedFileInfo struct {
@@ -199,8 +202,16 @@ type RegistryCredentialResult struct {
 	Credentials []RegistryCredentialInfo `json:"credentials"`
 }
 
+// TemplateSwitchDraft is compiled in memory by the preview endpoint.
+type TemplateSwitchDraft struct {
+	Body       string `json:"body"`
+	Name       string `json:"name,omitempty"`
+	TemplateID int64  `json:"template_id,omitempty"`
+}
+
 type SpecTemplateVersionSwitchParams struct {
-	TargetTemplateVersionID      int64                      `json:"target_template_version_id"`
+	Draft                        *TemplateSwitchDraft       `json:"draft,omitempty"`
+	TargetTemplateVersionID      int64                      `json:"target_template_version_id,omitempty"`
 	Variables                    map[string]any             `json:"variables,omitempty"`
 	RegenerateVariables          []string                   `json:"regenerate_variables,omitempty"`
 	ConfirmWarnings              bool                       `json:"confirm_warnings,omitempty"`
