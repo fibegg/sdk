@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-15
+
+### Fixed
+
+- Preserve shell escapes and line breaks in Compose files and multiline template input.
+- Forward embedded query options for fresh Playground diagnostics. Show live probe results alongside retained build logs.
+
 ## [0.4.1] - 2026-12-14
 
 ### Added
