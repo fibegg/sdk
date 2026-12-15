@@ -473,3 +473,19 @@ func TestClientMissingDomainAndSavedProfile(t *testing.T) {
 		t.Fatalf("base URL = %q, want explicit domain", got)
 	}
 }
+
+func TestBuildQueryEmbeddedParameters(t *testing.T) {
+	type Params struct {
+		Mode string `url:"mode"`
+		*PlaygroundDebugParams
+	}
+	p := Params{Mode: "summary"}
+	if got := buildQuery(p); got != "?mode=summary" {
+		t.Fatal(got)
+	}
+	no := false
+	p.PlaygroundDebugParams = &PlaygroundDebugParams{Mode: "full", Service: "a+b", LogsTail: 5, Refresh: &no}
+	if got := buildQuery(&p); got != "?logs_tail=5&mode=summary&refresh=false&service=a%2Bb" {
+		t.Fatal(got)
+	}
+}

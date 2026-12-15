@@ -50,6 +50,18 @@ func (s *PlaygroundService) RuntimeStatusByIdentifier(ctx context.Context, ident
 func (s *PlaygroundService) DebugWithBuildLogsByIdentifier(ctx context.Context, identifier string, params *PlaygroundBuildLogDebugParams) (map[string]any, error) {
 	var result map[string]any
 	err := s.client.doAsync(ctx, http.MethodGet, identifierPath("/api/playgrounds", identifier)+"/debug"+buildQuery(params), "/api/async_requests/%s", nil, &result)
+	// The Host response reports live containers. Build records live in the
+	// controller journal. Merge only that field, never cached container state.
+	if err == nil && result != nil && params != nil && params.Refresh != nil && *params.Refresh &&
+		params.IncludeBuildLogs != nil && *params.IncludeBuildLogs && result["build_records"] == nil {
+		retained := *params
+		retained.Refresh = nil
+		var history map[string]any
+		err = s.client.do(ctx, http.MethodGet, identifierPath("/api/playgrounds", identifier)+"/debug"+buildQuery(&retained), nil, &history)
+		if records, ok := history["build_records"]; ok {
+			result["build_records"] = records
+		}
+	}
 	return result, err
 }
 

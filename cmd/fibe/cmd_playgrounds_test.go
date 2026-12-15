@@ -612,3 +612,98 @@ func TestPlaygroundRerunIsMutatingAndRequiresOneArgument(t *testing.T) {
 		t.Fatal("rerun accepted two arguments")
 	}
 }
+
+func TestPlaygroundDebugRefreshReachesHost(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		flags []string
+		query string
+	}{
+		{"cached", nil, "include_build_logs=false"},
+		{"refresh", []string{"--refresh"}, "include_build_logs=false&refresh=true"},
+		{"refresh and logs", []string{"--refresh", "--build-logs"}, "include_build_logs=true&refresh=true"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			setupAuthTest(t)
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if tc.name == "refresh and logs" && r.Method == http.MethodGet && r.URL.RequestURI() == "/api/playgrounds/demo/debug?include_build_logs=true" {
+					_, _ = io.WriteString(w, `{"cached":true,"objects":[],"build_records":[{"service_name":"api","build_log":"built api"}]}`)
+					return
+				}
+				if r.Method != http.MethodGet || r.URL.RequestURI() != "/api/playgrounds/demo/debug?"+tc.query {
+					t.Errorf("unexpected request %s %s", r.Method, r.URL.RequestURI())
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = io.WriteString(w, `{"startup":{"state":"running"},"objects":[{"service":"api","health":"starting","probes":[{"exit_code":1,"output":"warming up"}]}]}`)
+			}))
+			defer srv.Close()
+			t.Setenv("FIBE_DOMAIN", srv.URL)
+			t.Setenv("FIBE_API_KEY", "pk_test")
+			out, err := captureStdout(func() error {
+				cmd := RootCmd()
+				cmd.SetArgs(append([]string{"pg", "debug", "demo", "-o", "table"}, tc.flags...))
+				return cmd.Execute()
+			})
+			if tc.name == "refresh and logs" && (!strings.Contains(out, "Build log for api") || !strings.Contains(out, "built api") || strings.Contains(out, "Cached observation")) {
+				t.Fatalf("missing build log or stale observation: %s", out)
+			}
+			if err != nil || !strings.Contains(out, "Health probes for api") || !strings.Contains(out, "warming up") {
+				t.Fatalf("output %q, err %v", out, err)
+			}
+		})
+	}
+}
+
+func TestPlaygroundPreviewPreservesTemplateFile(t *testing.T) {
+	setupAuthTest(t)
+	const body = `services:
+  auth:
+    healthcheck:
+      test: ["CMD-SHELL", "printf 'GET / HTTP/1.1\\r\\n\\r\\n' | grep -q '\"UP\"'"]
+`
+	file := filepath.Join(t.TempDir(), "sample.yml")
+	if err := os.WriteFile(file, []byte(body), 0600); err != nil {
+		t.Fatal(err)
+	}
+	submitted := make(chan string, 1)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.Method + " " + r.URL.Path {
+		case "GET /api/playgrounds/demo":
+			_, _ = io.WriteString(w, `{"id":7,"name":"demo","spec_id":9}`)
+		case "GET /api/specs/9":
+			_, _ = io.WriteString(w, `{"id":9,"name":"spec","source_template_version_id":8}`)
+		case "POST /api/specs/9/template_switch_previews":
+			var payload struct {
+				Draft fibe.TemplateSwitchDraft `json:"draft"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+				t.Error(err)
+			}
+			submitted <- payload.Draft.Body
+			_, _ = io.WriteString(w, "{}")
+		default:
+			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	t.Setenv("FIBE_DOMAIN", srv.URL)
+	t.Setenv("FIBE_API_KEY", "pk_test")
+	_, err := captureStdout(func() error {
+		cmd := RootCmd()
+		cmd.SetArgs([]string{"pg", "switch-template", "demo", "--template-body", "@" + file, "--preview", "-o", "json"})
+		return cmd.Execute()
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case got := <-submitted:
+		if got != body {
+			t.Fatalf("draft changed to %q", got)
+		}
+	default:
+		t.Fatal("no preview request")
+	}
+}

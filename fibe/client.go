@@ -954,19 +954,29 @@ func filterMap(m map[string]any, fields map[string]bool) map[string]any {
 }
 
 func buildQuery(params any) string {
-	if params == nil {
+	q := url.Values{}
+	appendQuery(q, reflect.ValueOf(params))
+	encoded := q.Encode()
+	if encoded == "" {
 		return ""
 	}
-	v := reflect.ValueOf(params)
-	if v.Kind() == reflect.Ptr {
-		if v.IsNil() {
-			return ""
-		}
-		v = v.Elem()
+	return "?" + encoded
+}
+
+// Embedded parameter groups supply defaults. Directly tagged fields take
+// precedence regardless of their position in the outer struct.
+func appendQuery(q url.Values, v reflect.Value) {
+	v = reflect.Indirect(v)
+	if !v.IsValid() || v.Kind() != reflect.Struct {
+		return
 	}
 	t := v.Type()
-
-	q := url.Values{}
+	for i := range t.NumField() {
+		field := t.Field(i)
+		if field.Anonymous && field.Tag.Get("url") == "" {
+			appendQuery(q, v.Field(i))
+		}
+	}
 	for i := 0; i < t.NumField(); i++ {
 		field := t.Field(i)
 		tag := field.Tag.Get("url")
@@ -998,10 +1008,4 @@ func buildQuery(params any) string {
 			q.Set(name, str)
 		}
 	}
-
-	encoded := q.Encode()
-	if encoded == "" {
-		return ""
-	}
-	return "?" + encoded
 }

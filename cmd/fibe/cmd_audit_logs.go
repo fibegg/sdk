@@ -1,6 +1,9 @@
 package main
 
 import (
+	"errors"
+	"fmt"
+
 	"github.com/fibegg/sdk/fibe"
 	"github.com/spf13/cobra"
 )
@@ -29,6 +32,8 @@ func alListCmd() *cobra.Command {
 		Use: "list", Short: "List Audit Logs",
 		Long: `List Audit Logs for the authenticated account (Enterprise).
 
+Team API keys require --resource-type. For deployment history use --resource-type Playground.
+
 FILTERS:
   -q, --query           Search across action (substring match)
   --resource-type       Filter by resource type (e.g. Playground, Agent, Repository)
@@ -53,7 +58,7 @@ EXAMPLES:
   fibe audit-logs list
   fibe audit-logs list --channel api --resource-type Playground
   fibe audit-logs list -q "create" --created-after 2026-01-01
-  fibe audit-logs list --action-prefix playground. -o json`,
+  fibe audit-logs list --resource-type Playground --action-prefix playground. -o json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			params := &fibe.AuditLogListParams{}
@@ -86,6 +91,10 @@ EXAMPLES:
 			}
 			logs, err := c.AuditLogs.List(ctx(), params)
 			if err != nil {
+				var apiErr *fibe.APIError
+				if resType == "" && errors.As(err, &apiErr) && apiErr.IsForbidden() {
+					return fmt.Errorf("%w. Team keys require --resource-type, for example --resource-type Playground", err)
+				}
 				return err
 			}
 			if effectiveOutput() != "table" {

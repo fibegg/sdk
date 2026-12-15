@@ -1191,6 +1191,7 @@ back to JSON otherwise). Use --output json or yaml for the full diagnostic
 payload.
 
 OPTIONAL FLAGS:
+  --refresh      Inspect current containers and recent health probes on the Host
   --build-logs   Include retained build logs in debug output
 
 EXAMPLES:
@@ -1202,7 +1203,11 @@ EXAMPLES:
 			progress.Start("loading debug info for playground " + args[0] + "...")
 			defer progress.Stop()
 			c := newClient(fibe.WithProgress(progress.Progress("loading debug info for playground " + args[0])))
-			debug, err := c.Playgrounds.DebugWithBuildLogsByIdentifier(ctx(), args[0], &fibe.PlaygroundBuildLogDebugParams{PlaygroundDebugParams: fibe.PlaygroundDebugParams{Refresh: &refresh}, IncludeBuildLogs: &includeBuildLogs})
+			params := &fibe.PlaygroundBuildLogDebugParams{IncludeBuildLogs: &includeBuildLogs}
+			if refresh {
+				params.Refresh = &refresh
+			}
+			debug, err := c.Playgrounds.DebugWithBuildLogsByIdentifier(ctx(), args[0], params)
 			progress.Stop()
 			if err != nil {
 				return err
@@ -1273,7 +1278,7 @@ func printPlaygroundLogs(logs *fibe.PlaygroundLogs, timestamps bool) {
 
 func printDeploymentProgress(op map[string]any) {
 	if op != nil {
-		for _, key := range []string{"id", "state", "phase", "phase_started_at", "observation_missing", "generation", "elapsed_seconds", "deadline", "blocked_by", "observed_generation", "observed_at", "observation_age_seconds", "last_confirmed_step", "last_confirmed_at", "last_error", "next_action", "cancellation"} {
+		for _, key := range []string{"id", "state", "phase", "phase_started_at", "observation_missing", "generation", "elapsed_seconds", "deadline", "inspected_at", "blocked_by", "observed_generation", "observed_at", "observation_age_seconds", "last_confirmed_step", "last_confirmed_at", "last_error", "next_action", "cancellation"} {
 			if v := op[key]; v != nil {
 				fmt.Printf("%s: %v\n", strings.ReplaceAll(key, "_", " "), v)
 			}
@@ -1300,6 +1305,27 @@ func printPlaygroundDebugSummary(debug map[string]any) {
 		fmt.Println()
 	}
 	if startup, ok := debug["startup"].(map[string]any); ok {
+		if cached, ok := debug["cached"].(bool); ok && cached {
+			fmt.Println("Cached observation. Use --refresh for current Host diagnostics.")
+		}
+		if records, ok := debug["build_records"].([]any); ok {
+			for _, raw := range records {
+				record, _ := raw.(map[string]any)
+				if log := record["build_log"]; log != nil {
+					fmt.Printf("Build log for %v\n", record["service_name"])
+					outputJSON(log)
+				}
+			}
+		}
+		objects, _ := debug["objects"].([]any)
+		for _, raw := range objects {
+			object, _ := raw.(map[string]any)
+			probes, _ := object["probes"].([]any)
+			if len(probes) > 0 {
+				fmt.Printf("Health probes for %v (%v)\n", object["service"], object["health"])
+				outputJSON(probes)
+			}
+		}
 		fmt.Printf("Startup: %v", startup["state"])
 		if exitCode, ok := startup["exit_code"]; ok && exitCode != nil {
 			fmt.Printf(" exit=%v", exitCode)
