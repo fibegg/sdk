@@ -195,3 +195,21 @@ func TestWaitForPlaygroundTerminalStateIncludesDetails(t *testing.T) {
 		}
 	}
 }
+
+func TestTemplateBodyPreservesShellEscapes(t *testing.T) {
+	body := `services:
+  auth:
+    healthcheck:
+      test: ["CMD-SHELL", "printf 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\n\\r\\n' | grep -q '\"UP\"'"]
+`
+	file := filepath.Join(t.TempDir(), "template.yaml")
+	if err := os.WriteFile(file, []byte(body), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, input := range []string{"@" + file, body} {
+		got, err := readTemplateBody(input)
+		if err != nil || got != body {
+			t.Fatalf("body=%q want %q err=%v", got, body, err)
+		}
+	}
+}

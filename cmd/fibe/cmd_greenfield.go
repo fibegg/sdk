@@ -95,11 +95,11 @@ EXAMPLES:
 				params.Version = version
 			}
 			if cmd.Flags().Changed("template-body") {
-				value, err := readTextValue(templateBody)
+				value, err := readTemplateBody(templateBody)
 				if err != nil {
 					return err
 				}
-				params.TemplateBody = normalizeTemplateBodyValue(value)
+				params.TemplateBody = value
 			}
 			if cmd.Flags().Changed("file") {
 				params.ConfigPath = repoFile
@@ -244,6 +244,15 @@ func looksLikeTemplateBody(data []byte) bool {
 	_, hasServices := doc["services"]
 	_, hasXFibe := doc["x-fibe.gg"]
 	return hasServices || hasXFibe
+}
+
+// Keep file bytes and multiline YAML intact. Only single-line inline input
+// uses the CLI shorthand for line breaks.
+func readTemplateBody(value string) (string, error) {
+	if strings.HasPrefix(value, "@") || strings.ContainsAny(value, "\r\n") {
+		return readTextValue(value)
+	}
+	return normalizeTemplateBodyValue(value), nil
 }
 
 func normalizeTemplateBodyValue(value string) string {

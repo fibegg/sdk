@@ -55,11 +55,11 @@ EXAMPLES:
 				params.TemplateVersionID = templateVersion
 			}
 			if cmd.Flags().Changed("template-body") {
-				value, err := readTextValue(templateBody)
+				value, err := readTemplateBody(templateBody)
 				if err != nil {
 					return err
 				}
-				params.TemplateBody = normalizeTemplateBodyValue(value)
+				params.TemplateBody = value
 			}
 			if templateName != "" {
 				params.TemplateName = templateName
