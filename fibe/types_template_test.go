@@ -41,3 +41,29 @@ func TestImportTemplateUnmarshalAcceptsServerTimestampFormat(t *testing.T) {
 		t.Fatalf("expected version created_at to parse")
 	}
 }
+
+func TestSuggestedTemplateVersionIDs(t *testing.T) {
+	for _, input := range []string{
+		`{"id":91,"template_id":"15","version":11}`,
+		`{"id":"91","template_id":"15","version":11}`,
+		`{"id":91,"template_id":15,"version":11}`,
+	} {
+		var spec Spec
+		if err := json.Unmarshal([]byte(`{"suggested_template_version":`+input+`}`), &spec); err != nil {
+			t.Fatal(err)
+		}
+		v := spec.SuggestedTemplateVersion
+		if v == nil || v.ID == nil || *v.ID != 91 || v.DraftTemplateID == nil || *v.DraftTemplateID != 15 || v.Version == nil || *v.Version != 11 {
+			t.Fatalf("incorrect suggestion for %s", input)
+		}
+	}
+	var v TemplateVersionRef
+	if err := json.Unmarshal([]byte(`{"id":null,"template_id":null,"draft":true}`), &v); err != nil || v.ID != nil || v.DraftTemplateID != nil || !v.Draft {
+		t.Fatalf("draft %+v, %v", v, err)
+	}
+	for _, input := range []string{`{"template_id":"x"}`, `{"id":1.5}`, `{"template_id":"9223372036854775808"}`} {
+		if json.Unmarshal([]byte(input), &v) == nil {
+			t.Fatalf("accepted %s", input)
+		}
+	}
+}

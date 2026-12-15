@@ -54,6 +54,37 @@ type TemplateVersionRef struct {
 	Template        *TemplateRef `json:"template,omitempty"`
 }
 
+// UnmarshalJSON accepts integer identifiers from the API and decimal strings
+// from the template switch selector used for suggested versions.
+func (v *TemplateVersionRef) UnmarshalJSON(data []byte) error {
+	type plain TemplateVersionRef
+	var wire struct {
+		plain
+		ID         *json.Number `json:"id"`
+		TemplateID *json.Number `json:"template_id"`
+	}
+	if err := json.Unmarshal(data, &wire); err != nil {
+		return err
+	}
+	out := TemplateVersionRef(wire.plain)
+	if wire.ID != nil {
+		id, err := wire.ID.Int64()
+		if err != nil {
+			return fmt.Errorf("template version id: %w", err)
+		}
+		out.ID = &id
+	}
+	if wire.TemplateID != nil {
+		id, err := wire.TemplateID.Int64()
+		if err != nil {
+			return fmt.Errorf("template_id: %w", err)
+		}
+		out.DraftTemplateID = &id
+	}
+	*v = out
+	return nil
+}
+
 type MountedFileInfo struct {
 	Filename    string `json:"filename"`
 	ByteSize    int64  `json:"byte_size"`

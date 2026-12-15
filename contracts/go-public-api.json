@@ -2498,6 +2498,11 @@
       "signature": "func (p TemplateVersionPatchParams) MarshalJSON() ([]byte, error)"
     },
     {
+      "id": "method.TemplateVersionRef.UnmarshalJSON",
+      "kind": "method",
+      "signature": "func (v *TemplateVersionRef) UnmarshalJSON(data []byte) error"
+    },
+    {
       "id": "method.ValidationErrors.Error",
       "kind": "method",
       "signature": "func (ve ValidationErrors) Error() string"
