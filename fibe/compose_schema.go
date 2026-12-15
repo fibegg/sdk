@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"strings"
 	"sync"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
@@ -36,8 +35,9 @@ func (s *SpecService) validateComposeSchema(ctx context.Context, composeYAML str
 		return nil, err
 	}
 
-	if err := compiled.Validate(yamlToJSONValue(body)); err != nil {
-		return validationErrorMessages(err), nil
+	body = yamlToJSONValue(body)
+	if err := compiled.Validate(body); err != nil {
+		return validationErrorMessages(err, body, schemaData), nil
 	}
 	return nil, nil
 }
@@ -140,43 +140,4 @@ func yamlToJSONValue(value any) any {
 	default:
 		return value
 	}
-}
-
-func validationErrorMessages(err error) []string {
-	validationErr, ok := err.(*jsonschema.ValidationError)
-	if !ok {
-		return []string{err.Error()}
-	}
-
-	output := validationErr.BasicOutput()
-	units := output.Errors
-	if len(units) == 0 {
-		units = []jsonschema.OutputUnit{*output}
-	}
-
-	messages := make([]string, 0, len(units))
-	seen := map[string]struct{}{}
-	for _, unit := range units {
-		if unit.Error == nil {
-			continue
-		}
-		location := unit.InstanceLocation
-		if location == "" {
-			location = "/"
-		}
-		message := fmt.Sprintf("%s: %s", location, unit.Error.String())
-		if _, exists := seen[message]; exists {
-			continue
-		}
-		seen[message] = struct{}{}
-		messages = append(messages, message)
-	}
-	if len(messages) == 0 {
-		text := strings.TrimSpace(err.Error())
-		if text == "" {
-			text = "compose does not match Fibe JSON Schema"
-		}
-		return []string{text}
-	}
-	return messages
 }

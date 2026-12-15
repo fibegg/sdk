@@ -5,9 +5,12 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 )
 
 const testFibeComposeSchema = `{
@@ -26,17 +29,24 @@ const testFibeComposeSchema = `{
     "service": {
       "type": "object",
       "properties": {
+        "replicas": { "type": "integer" },
         "labels": { "$ref": "#/$defs/labels" }
       },
       "additionalProperties": true
     },
     "labels": {
-      "oneOf": [
-        { "$ref": "#/$defs/labelsObject" },
-        { "$ref": "#/$defs/labelsArray" }
-      ]
+      "type": ["object", "array"],
+      "if": { "type": "array" },
+      "then": { "$ref": "#/$defs/labelsArray" },
+      "else": { "$ref": "#/$defs/labelsObject" }
     },
+    "booleanLabel": {"anyOf": [{"type":"boolean"}, {"enum":["true","false"]}]},
     "labelsObject": {
+      "properties": {
+        "fibe.gg/one_shot": {"$ref":"#/$defs/booleanLabel"},
+        "fibe.gg/port": {},
+        "fibe.gg/visibility": {}
+      },
       "type": "object",
       "propertyNames": { "$ref": "#/$defs/labelName" },
       "additionalProperties": true
@@ -47,13 +57,14 @@ const testFibeComposeSchema = `{
         "anyOf": [
           { "pattern": "^fibe\\.gg/port(?:=.*)?$" },
           { "pattern": "^fibe\\.gg/visibility(?:=.*)?$" },
+          { "pattern": "^fibe\\.gg/one_shot=(true|false)$" },
           { "type": "string", "not": { "pattern": "^fibe\\.gg/" } }
         ]
       }
     },
     "labelName": {
       "anyOf": [
-        { "enum": ["fibe.gg/port", "fibe.gg/visibility"] },
+        { "enum": ["fibe.gg/one_shot", "fibe.gg/port", "fibe.gg/visibility"] },
         { "not": { "pattern": "^fibe\\.gg/" } }
       ]
     }
@@ -185,10 +196,84 @@ func TestValidateComposeWithParamsStopsBeforeServerOnSchemaFailure(t *testing.T)
 	if result.Valid {
 		t.Fatalf("expected invalid schema preflight result")
 	}
-	if len(result.Errors) == 0 {
-		t.Fatalf("expected schema errors")
+	if !slices.Equal(result.Errors, []string{"Service 'web': unknown label 'fibe.gg/unknown'"}) {
+		t.Fatalf("unexpected schema errors: %v", result.Errors)
 	}
 	if apiRequests.Load() != 0 {
 		t.Fatalf("expected no API requests after schema failure, got %d", apiRequests.Load())
+	}
+}
+
+func TestComposeSchemaDiagnostics(t *testing.T) {
+	schema := []byte(testFibeComposeSchema)
+	compiled, err := compileComposeSchema(schema, "https://example.test/compose.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name, input string
+		want        []string
+	}{
+		{"mapping", "services: {seed-map: {labels: {fibe.gg/typo: hidden}}}", []string{
+			"Service 'seed-map': unknown label 'fibe.gg/typo'",
+		}},
+		{"list", "services: {api: {labels: ['fibe.gg/typo=hidden=more', 'fibe.gg/typo=hidden']}}", []string{
+			"Service 'api': unknown label 'fibe.gg/typo'",
+		}},
+		{"different services", "services: {web: {labels: {fibe.gg/typo: hidden, fibe.gg/one_shot: hidden}}, api: {labels: ['fibe.gg/one_shot=hidden']}}", []string{
+			"Service 'api': 'fibe.gg/one_shot' must be true or false",
+			"Service 'web': 'fibe.gg/one_shot' must be true or false",
+			"Service 'web': unknown label 'fibe.gg/typo'",
+		}},
+		{"wrong type", "services: {api: {labels: hidden}}", []string{
+			"/services/api/labels: expected array or object",
+		}},
+		{"escaped path", "services: {'foo/bar~': {replicas: hidden}}", []string{
+			"/services/foo~1bar~0/replicas: expected integer",
+		}},
+		{"missing services", "{}", []string{"/: missing required property 'services'"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var doc any
+			if err := yaml.Unmarshal([]byte(tc.input), &doc); err != nil {
+				t.Fatal(err)
+			}
+			err := compiled.Validate(doc)
+			if err == nil {
+				t.Fatal("expected invalid input")
+			}
+			if got := validationErrorMessages(err, doc, schema); !slices.Equal(got, tc.want) {
+				t.Fatalf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestComposeLabelDiagnosticsAcrossSchemaAlternatives(t *testing.T) {
+	// Older schemas express the mapping/list choice with oneOf.
+	var schema map[string]any
+	if err := json.Unmarshal([]byte(testFibeComposeSchema), &schema); err != nil {
+		t.Fatal(err)
+	}
+	schema["$defs"].(map[string]any)["labels"] = json.RawMessage(`{"oneOf":[{"$ref":"#/$defs/labelsObject"},{"$ref":"#/$defs/labelsArray"}]}`)
+	data, err := json.Marshal(schema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	compiled, err := compileComposeSchema(data, "https://example.test/alternate.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc any
+	if err := yaml.Unmarshal([]byte("services: {api: {labels: {fibe.gg/nope: hidden}}, web: {labels: ['fibe.gg/nope=hidden']}}"), &doc); err != nil {
+		t.Fatal(err)
+	}
+	err = compiled.Validate(doc)
+	if err == nil {
+		t.Fatal("expected invalid labels")
+	}
+	want := []string{"Service 'api': unknown label 'fibe.gg/nope'", "Service 'web': unknown label 'fibe.gg/nope'"}
+	if got := validationErrorMessages(err, doc, data); !slices.Equal(got, want) {
+		t.Fatalf("got %q, want %q", got, want)
 	}
 }
