@@ -1,10 +1,10 @@
 # Fibe SDK, CLI, and MCP Server
 
-The official Go SDK, command-line interface, and built-in MCP server for [Fibe](https://whats.fibe.gg) — the strictly self-hosted platform where Docker Compose Playgrounds and 24/7 Cloud Agents run on your own Linux hardware and AI subscriptions.
+The official Go SDK, command-line interface, and built-in MCP server for [Fibe](https://fibe.gg) — the strictly self-hosted platform where Docker Compose Playgrounds and 24/7 Cloud Agents run on your own Linux hardware and AI subscriptions.
 
-- **Docs & guides:** [whats.fibe.gg](https://whats.fibe.gg) · [SDK, CLI & MCP](https://whats.fibe.gg/sdk/intro/) · [AI assistant setup (`llms.txt`)](https://whats.fibe.gg/llms.txt)
-- **Editions:** Free self-hosted [Community](https://whats.fibe.gg/community/) (single container, SQLite) and licensed [Enterprise](https://whats.fibe.gg/enterprise/) for teams — pay only per Host and per Team, with no per-seat or CPU-core fees ([support@fibe.gg](mailto:support@fibe.gg)).
-- **Apps & updates:** [Join Early Access](https://whats.fibe.gg/early-access/) for Fibe Hosts and Fibe Agents on iPhone, iPad, and Mac (Apple Watch coming soon).
+- **Docs & guides:** [fibe.gg](https://fibe.gg) · [SDK, CLI & MCP](https://fibe.gg/sdk/intro/) · [AI assistant setup (`llms.txt`)](https://fibe.gg/llms.txt)
+- **Editions:** Free self-hosted [Community](https://fibe.gg/community/) (single container, SQLite) and licensed [Enterprise](https://fibe.gg/enterprise/) for teams — pay only per Host and per Team, with no per-seat or CPU-core fees ([support@fibe.gg](mailto:support@fibe.gg)).
+- **Apps & updates:** [Join Early Access](https://fibe.gg/early-access/) for Fibe Hosts and Fibe Agents on iPhone, iPad, and Mac (Apple Watch coming soon).
 
 Requires Go 1.26.11 or newer when building from source. See
 [`COMPATIBILITY.md`](COMPATIBILITY.md) for the compatibility policy,
