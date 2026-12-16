@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.5] - 2026-12-16
+
+### Changed
+
+- Updated documentation links, `WithBaseURL` example, and Homebrew cask homepage from `whats.fibe.gg` to `fibe.gg`, and aligned the source-build Go requirement note with `go.mod` (`1.26.12`).
+
 ## [0.4.4] - 2026-12-15
 
 ### Fixed

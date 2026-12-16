@@ -6,7 +6,7 @@ The official Go SDK, command-line interface, and built-in MCP server for [Fibe](
 - **Editions:** Free self-hosted [Community](https://fibe.gg/community/) (single container, SQLite) and licensed [Enterprise](https://fibe.gg/enterprise/) for teams — pay only per Host and per Team, with no per-seat or CPU-core fees ([support@fibe.gg](mailto:support@fibe.gg)).
 - **Apps & updates:** [Join Early Access](https://fibe.gg/early-access/) for Fibe Hosts and Fibe Agents on iPhone, iPad, and Mac (Apple Watch coming soon).
 
-Requires Go 1.26.11 or newer when building from source. See
+Requires Go 1.26.12 or newer when building from source. See
 [`COMPATIBILITY.md`](COMPATIBILITY.md) for the compatibility policy,
 [`SUPPORT.md`](SUPPORT.md) for support channels, and
 [`SECURITY.md`](SECURITY.md) for private vulnerability reporting.
