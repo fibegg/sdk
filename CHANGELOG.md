@@ -7,12 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.6] - 2026-12-16
+
+### Changed
+
+- Upgraded Go toolchain requirement to Go `1.27.5` (fixing stdlib CVEs GO-2026-7038, GO-2026-7049, GO-2026-7051, GO-2026-7052) and updated Go dependencies (`mcp-go` v1.10.0, `pflag` v1.1.0, `websocket` v1.8.16, `jsonschema` v6.0.3, `testify` v1.12.1, `golang.org/x/*`, and linter/security tools).
+
 ## [0.4.5] - 2026-12-16
 
 ### Changed
 
-- Updated documentation links, `WithBaseURL` example, and Homebrew cask homepage from `whats.fibe.gg` to `fibe.gg`.
-- Upgraded Go toolchain requirement to Go `1.27.5` (fixing stdlib CVEs GO-2026-7038, GO-2026-7049, GO-2026-7051, GO-2026-7052) and updated Go dependencies (`mcp-go` v1.10.0, `pflag` v1.1.0, `websocket` v1.8.16, `jsonschema` v6.0.3, `testify` v1.12.1, `golang.org/x/*`, and linter/security tools).
+- Updated documentation links, `WithBaseURL` example, and Homebrew cask homepage from `whats.fibe.gg` to `fibe.gg`, and aligned the source-build Go requirement note with `go.mod` (`1.26.12`).
 
 ## [0.4.4] - 2026-12-15
 
