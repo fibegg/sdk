@@ -17,7 +17,7 @@ func withRawInputSchema(schema map[string]any) mcp.ToolOption {
 		if err != nil {
 			return
 		}
-		t.InputSchema.Type = ""
+		t.InputSchema = mcp.ToolInputSchema{}
 		t.RawInputSchema = json.RawMessage(raw)
 	}
 }

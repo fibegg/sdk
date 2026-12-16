@@ -28,7 +28,7 @@ func enrichToolInputSchema(toolName string, readOnly bool, tool *mcp.Tool) {
 	if err != nil {
 		return
 	}
-	tool.InputSchema.Type = ""
+	tool.InputSchema = mcp.ToolInputSchema{}
 	tool.RawInputSchema = data
 }
 

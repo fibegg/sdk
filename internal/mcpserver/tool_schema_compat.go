@@ -35,6 +35,6 @@ func makeToolInputSchemaClientCompatible(tool *mcp.Tool) {
 	if err != nil {
 		return
 	}
-	tool.InputSchema.Type = ""
+	tool.InputSchema = mcp.ToolInputSchema{}
 	tool.RawInputSchema = data
 }

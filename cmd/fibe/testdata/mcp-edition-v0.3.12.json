@@ -1,14 +1,14 @@
 {
   "core": {
     "catalog": "6034abfb29532c894af1f7fff577168a363f0d9de53d00cf4b29ff8492fed4e2",
-    "help": "751c137c0cdd474c5a94d229d32554331754e0c2c3bfd20568937536dbe7d5b1",
+    "help": "9bc722ab06686c0b5dba02dfda12bebab2a2a6f5aa1c3c91f955e2f306deb571",
     "registry": "e84c502eeb65d808f2be0b45d30e5ce0373cd094c3fbc26313a30e8dbbfa5bfe",
     "schema": "6b99c30cc6e92856894c2b897010432f47c21bb98680369b4d4a214bcdcb70a5",
     "tools": "ee37ad2a201df7e6aa725a5cb46e43a1f6d388468b56dff163e5ac514eed9465"
   },
   "full": {
     "catalog": "de8ae95674d7c2dbf4426bd30da0decdd8e3f7cf1a2db258b74761b699dece2f",
-    "help": "751c137c0cdd474c5a94d229d32554331754e0c2c3bfd20568937536dbe7d5b1",
+    "help": "9bc722ab06686c0b5dba02dfda12bebab2a2a6f5aa1c3c91f955e2f306deb571",
     "registry": "e84c502eeb65d808f2be0b45d30e5ce0373cd094c3fbc26313a30e8dbbfa5bfe",
     "schema": "6b99c30cc6e92856894c2b897010432f47c21bb98680369b4d4a214bcdcb70a5",
     "tools": "d0e8d2ad757359a2408e297b57e2c096e39029e7efdbc3463799e2e9ccffb349"

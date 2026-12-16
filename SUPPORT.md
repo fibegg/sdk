@@ -2,7 +2,7 @@
 
 The [latest tagged release](https://github.com/fibegg/sdk/releases/latest) is
 the supported SDK, CLI, and MCP server line. `main` is development software and
-may contain unreleased changes. Go 1.26.11 or newer is required to build this
+may contain unreleased changes. Go 1.27.5 or newer is required to build this
 repository from source.
 
 Use GitHub issues for reproducible bugs and feature requests. Include the Fibe

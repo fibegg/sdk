@@ -336,6 +336,7 @@ func cliFlagName(line string) string {
 	for _, token := range strings.Fields(line) {
 		if strings.HasPrefix(token, "--") {
 			name, _, _ := strings.Cut(strings.TrimPrefix(token, "--"), "=")
+			name, _, _ = strings.Cut(name, "[")
 			return strings.TrimRight(name, ",.")
 		}
 	}
