@@ -177,9 +177,13 @@ func resolveHostRoot(root string) string {
 	if filepath.Base(root) == "playgrounds" || hasComposeProjectDirs(root) {
 		return root
 	}
-	candidate := filepath.Join(root, "playgrounds")
-	if info, err := os.Stat(candidate); err == nil && info.IsDir() {
-		return candidate
+	dir, err := os.OpenRoot(root)
+	if err != nil {
+		return root
+	}
+	defer func() { _ = dir.Close() }()
+	if info, err := dir.Stat("playgrounds"); err == nil && info.IsDir() {
+		return filepath.Join(root, "playgrounds")
 	}
 	return root
 }
@@ -189,11 +193,16 @@ func hasComposeProjectDirs(root string) bool {
 	if err != nil {
 		return false
 	}
+	dir, err := os.OpenRoot(root)
+	if err != nil {
+		return false
+	}
+	defer func() { _ = dir.Close() }()
 	for _, entry := range entries {
 		if !entry.IsDir() {
 			continue
 		}
-		if _, err := os.Stat(filepath.Join(root, entry.Name(), "compose.yml")); err == nil {
+		if _, err := dir.Stat(filepath.Join(entry.Name(), "compose.yml")); err == nil {
 			return true
 		}
 	}
