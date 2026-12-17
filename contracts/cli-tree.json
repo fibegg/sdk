@@ -9682,6 +9682,12 @@
           "usage": "Spec ID or name"
         },
         {
+          "name": "stops-at",
+          "type": "string",
+          "default": "",
+          "usage": "Stop once at an RFC 3339 timestamp and keep data volumes for Start (Playgrounds only)"
+        },
+        {
           "name": "subdomain",
           "type": "stringArray",
           "default": "[]",
@@ -12238,6 +12244,12 @@
           "type": "string",
           "default": "",
           "usage": "Spec ID or name (required)"
+        },
+        {
+          "name": "stops-at",
+          "type": "string",
+          "default": "",
+          "usage": "Stop once at an RFC 3339 timestamp and keep data volumes for Start (Playgrounds only)"
         }
       ],
       "exit_on_error": false
@@ -13816,6 +13828,12 @@
           "type": "string",
           "default": "",
           "usage": "Switch to a different Spec by ID or name"
+        },
+        {
+          "name": "stops-at",
+          "type": "string",
+          "default": "",
+          "usage": "Stop once at an RFC 3339 timestamp and keep data volumes for Start (Playgrounds only)"
         }
       ],
       "exit_on_error": false

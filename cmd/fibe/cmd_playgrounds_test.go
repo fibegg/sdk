@@ -707,3 +707,34 @@ func TestPlaygroundPreviewPreservesTemplateFile(t *testing.T) {
 		t.Fatal("no preview request")
 	}
 }
+
+func TestPlaygroundStopDeadline(t *testing.T) {
+	setupAuthTest(t)
+	const deadline = "2027-01-15T18:00:00Z"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+		}
+		pg := body["playground"]
+		if pg["stops_at"] != deadline || pg["expires_at"] != nil {
+			t.Errorf("wrong schedule: %v", pg)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"id": 42, "stops_at": deadline})
+	}))
+	defer srv.Close()
+	t.Setenv("FIBE_DOMAIN", srv.URL)
+	t.Setenv("FIBE_API_KEY", "pk_test")
+	for _, args := range [][]string{{"create", "--spec", "1", "--name", "demo", "--host", "2"}, {"update", "demo"}} {
+		cmd := playgroundsCmd()
+		cmd.SetArgs(append(args, "--stops-at", deadline))
+		if err := cmd.Execute(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cmd := playgroundsCmd()
+	cmd.SetArgs([]string{"update", "demo", "--stops-at", "tomorrow"})
+	if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), "RFC 3339") {
+		t.Fatalf("invalid timestamp: %v", err)
+	}
+}

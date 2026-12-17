@@ -162,12 +162,18 @@ EXAMPLES:
 				outputJSON(pgs)
 				return nil
 			}
-			headers := []string{"ID", "NAME", "STATUS", "MAINT", "SPEC", "EXPIRES"}
+			headers := []string{"ID", "NAME", "STATUS", "MAINT", "SPEC", "SCHEDULE"}
 			rows := make([][]string, len(pgs.Data))
 			for i, pg := range pgs.Data {
+				deadline := fmtTime(pg.ExpiresAt)
+				if pg.StopsAt != nil {
+					deadline = "Stops " + fmtTime(pg.StopsAt)
+				} else if pg.ExpiresAt != nil {
+					deadline = "Expires " + deadline
+				}
 				rows[i] = []string{
 					fmtInt64(pg.ID), pg.Name, pg.Status, fmtMaintenance(pg.MaintenanceEnabled),
-					fmtStr(pg.SpecName), fmtTime(pg.ExpiresAt),
+					fmtStr(pg.SpecName), deadline,
 				}
 			}
 			outputTable(headers, rows)
@@ -236,7 +242,11 @@ func printPlaygroundDetails(pg *fibe.Playground) {
 	if pg.RoutingScheme != nil {
 		fmt.Printf("Routing scheme:  %s\n", *pg.RoutingScheme)
 	}
-	fmt.Printf("Expires:         %s\n", fmtTime(pg.ExpiresAt))
+	if pg.StopsAt != nil {
+		fmt.Printf("Stops once:      %s\n", fmtTime(pg.StopsAt))
+	} else {
+		fmt.Printf("Expires:         %s\n", fmtTime(pg.ExpiresAt))
+	}
 	fmt.Printf("Created:         %s\n", fmtTimeVal(pg.CreatedAt))
 	if pg.LastAppliedAt != nil {
 		fmt.Printf("Last applied:    %s\n", fmtTime(pg.LastAppliedAt))
@@ -455,6 +465,26 @@ func valueOrDash(value string) string {
 	return value
 }
 
+func stopDeadlineFlag(cmd *cobra.Command) {
+	cmd.Flags().String("stops-at", "", "Stop once at an RFC 3339 timestamp and keep data volumes for Start (Playgrounds only)")
+}
+
+func readStopDeadline(cmd *cobra.Command, target **time.Time) error {
+	if !cmd.Flags().Changed("stops-at") {
+		return nil
+	}
+	value, err := cmd.Flags().GetString("stops-at")
+	if err != nil {
+		return err
+	}
+	at, err := time.Parse(time.RFC3339, value)
+	if err != nil {
+		return fmt.Errorf("--stops-at requires an RFC 3339 timestamp with a time zone")
+	}
+	*target = &at
+	return nil
+}
+
 func pgCreateCmd() *cobra.Command {
 	var name string
 	var spec string
@@ -491,7 +521,7 @@ SERVICE OVERRIDES:
 
 EXAMPLES:
   fibe playgrounds create --name my-app --spec starter --host my-host
-  fibe pg create --name staging --spec starter
+  fibe pg create --name staging --spec starter --stops-at 2027-01-15T18:00:00Z
   fibe pg create --name demo --spec starter --host my-host --service web.subdomain=demo
   echo '{"name": "test", "spec_id": 5, "host_id": 2}' | fibe pg create -f -
   fibe pg create -f payload.json` + generateSchemaDoc(&fibe.PlaygroundCreateParams{}),
@@ -502,6 +532,9 @@ EXAMPLES:
 				return err
 			}
 
+			if err := readStopDeadline(cmd, &params.StopsAt); err != nil {
+				return err
+			}
 			if cmd.Flags().Changed("name") {
 				params.Name = name
 			}
@@ -557,6 +590,7 @@ EXAMPLES:
 		},
 	}
 
+	stopDeadlineFlag(cmd)
 	cmd.Flags().StringVar(&name, "name", "", "Playground name (required)")
 	cmd.Flags().StringVar(&spec, "spec", "", "Spec ID or name (required)")
 	cmd.Flags().StringVar(&host, "host", "", "Host ID or name (optional when FIBE_HOST_ID is set or exactly one launchable Host exists)")
@@ -583,6 +617,7 @@ For complex updates (services, build_overrides_yaml), use --from-file:
 
 EXAMPLES:
   fibe playgrounds update 42 --name new-name
+  fibe pg update 42 --stops-at 2027-01-15T18:00:00Z
   fibe pg update 42 --host 7
   fibe pg update 42 --spec 12 --host 7` + generateSchemaDoc(&fibe.PlaygroundUpdateParams{}),
 		Args: cobra.ExactArgs(1),
@@ -590,6 +625,9 @@ EXAMPLES:
 			c := newClient()
 			params := &fibe.PlaygroundUpdateParams{}
 			if err := applyFromFile(params); err != nil {
+				return err
+			}
+			if err := readStopDeadline(cmd, &params.StopsAt); err != nil {
 				return err
 			}
 			if cmd.Flags().Changed("name") {
@@ -614,6 +652,7 @@ EXAMPLES:
 		},
 	}
 
+	stopDeadlineFlag(cmd)
 	cmd.Flags().StringVar(&name, "name", "", "New Playground name")
 	cmd.Flags().StringVar(&spec, "spec", "", "Switch to a different Spec by ID or name")
 	cmd.Flags().StringVar(&host, "host", "", "Move to a different Host by ID or name")
@@ -952,6 +991,10 @@ EXAMPLES:
 			result, err := c.Playgrounds.ExtendExpirationByIdentifier(ctx(), args[0], h)
 			if err != nil {
 				return err
+			}
+			if result.StopsAt != nil {
+				fmt.Printf("Playground %d stops at %s\n", result.ID, fmtTime(result.StopsAt))
+				return nil
 			}
 			fmt.Printf("Playground %d extended: expires: %s\n", result.ID, fmtTimeVal(result.ExpiresAt))
 			return nil

@@ -170,7 +170,7 @@ EXAMPLES:
 			case launchSourceTemplateVersion:
 				result, playgroundID, err = runTemplateVersionLaunch(c, source.Value, name, hostIdentifier, persistVolumes, cmd.Flags().Changed("persist-volumes"), variables, envOverrides, subdomains, serviceOverrides, refs)
 			case launchSourceSpec:
-				result, playgroundID, err = runSpecLaunch(c, source.Value, name, hostIdentifier, serviceOverrides, refs)
+				result, playgroundID, err = runSpecLaunch(cmd, c, source.Value, name, hostIdentifier, serviceOverrides, refs)
 			case launchSourceCompose, launchSourceRepo:
 				result, playgroundID, err = runComposeOrRepoLaunch(cmd, c, source, args, name, repoFile, repoRef, githubAccount, githubInstallationID, hostIdentifier, jobMode, createPlayground, noCreatePlayground, persistVolumes, cmd.Flags().Changed("persist-volumes"), launchRepositories, variables, envOverrides, subdomains, serviceOverrides, refs)
 			default:
@@ -205,6 +205,7 @@ EXAMPLES:
 	cmd.Flags().StringVar(&envPackSelection, "env-pack-attachments", "", "Ordered ENV pack attachments as a JSON array or @file (Enterprise; [] attaches none, omitted/null inherits)")
 	cmd.Flags().StringVar(&template, "template", "", "Template ID or name")
 	cmd.Flags().StringVar(&templateVersion, "template-version", "", "Exact template version ID")
+	stopDeadlineFlag(cmd)
 	cmd.Flags().StringVar(&spec, "spec", "", "Spec ID or name")
 	cmd.Flags().StringVar(&compose, "compose", "", "Docker Compose or Fibe YAML content, or @path")
 	cmd.Flags().StringVar(&repo, "repo", "", "GitHub repository as owner/repo, owner/repo@ref, or URL")
@@ -300,9 +301,13 @@ func runTemplateVersionLaunch(c *fibe.Client, templateVersion, name, host string
 	return result, playgroundID, nil
 }
 
-func runSpecLaunch(c *fibe.Client, spec, name, host string, services map[string]*fibe.ServiceConfig, envPacks ...*[]fibe.EnvPackAttachmentInput) (*fibe.Playground, int64, error) {
+func runSpecLaunch(cmd *cobra.Command, c *fibe.Client, spec, name, host string, services map[string]*fibe.ServiceConfig, envPacks ...*[]fibe.EnvPackAttachmentInput) (*fibe.Playground, int64, error) {
 	if name == "" {
 		return nil, 0, fmt.Errorf("required field 'name' not set")
+	}
+	var stop *time.Time
+	if err := readStopDeadline(cmd, &stop); err != nil {
+		return nil, 0, err
 	}
 	ps, err := c.Specs.GetByIdentifier(ctx(), spec)
 	if err != nil {
@@ -312,6 +317,7 @@ func runSpecLaunch(c *fibe.Client, spec, name, host string, services map[string]
 		return nil, 0, err
 	}
 	params := &fibe.PlaygroundCreateParams{
+		StopsAt:            stop,
 		EnvPackAttachments: firstLaunchEnvPacks(envPacks),
 		Name:               name,
 		SpecIdentifier:     spec,
@@ -446,6 +452,9 @@ func applyLaunchRepositories(params *fibe.LaunchParams, values []string) error {
 }
 
 func validateLaunchSourceFlags(cmd *cobra.Command, kind launchSourceKind) error {
+	if cmd.Flags().Changed("stops-at") && kind != launchSourceSpec {
+		return fmt.Errorf("--stops-at requires --spec")
+	}
 	for _, name := range []string{"version", "var", "env", "subdomain", "persist-volumes", "repository", "job-mode", "create-playground", "no-create-playground", "file", "ref", "github-account", "github-installation-id"} {
 		if !cmd.Flags().Changed(name) {
 			continue

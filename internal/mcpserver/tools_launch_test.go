@@ -2,6 +2,7 @@ package mcpserver
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -59,4 +60,37 @@ func githubInstallationTestClient(t *testing.T) *fibe.Client {
 	}))
 	t.Cleanup(api.Close)
 	return fibe.NewClient(fibe.WithBaseURL(api.URL), fibe.WithAPIKey("pk_test"), fibe.WithMaxRetries(0))
+}
+
+func TestPlaygroundStopDeadline(t *testing.T) {
+	const deadline = "2027-01-15T18:00:00Z"
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+		}
+		pg := body["playground"]
+		if pg["stops_at"] != deadline || pg["expires_at"] != nil {
+			t.Errorf("wrong schedule: %v", pg)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"id": 42, "stops_at": deadline})
+	}))
+	defer api.Close()
+	srv := New(Config{APIKey: "pk_test", Domain: api.URL, ToolSet: "full"})
+	if err := srv.RegisterAll(); err != nil {
+		t.Fatal(err)
+	}
+	spec := map[string]any{"name": "demo", "spec_id_or_name": "1", "host_id_or_name": "2", "stops_at": deadline}
+	for _, tc := range []struct {
+		tool string
+		args map[string]any
+	}{
+		{"fibe_launch", spec},
+		{"fibe_resource_mutate", map[string]any{"resource": "playground", "operation": "create", "payload": spec}},
+		{"fibe_resource_mutate", map[string]any{"resource": "playground", "operation": "update", "payload": map[string]any{"id_or_name": "demo", "stops_at": deadline}}},
+	} {
+		if _, err := srv.dispatcher.dispatch(context.Background(), tc.tool, tc.args); err != nil {
+			t.Fatalf("%s: %v", tc.tool, err)
+		}
+	}
 }

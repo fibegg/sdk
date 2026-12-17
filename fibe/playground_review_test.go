@@ -122,3 +122,22 @@ func TestPublicServerInfoPreservesFailures(t *testing.T) {
 		}
 	}
 }
+
+func TestPlaygroundStopDeadline(t *testing.T) {
+	at := time.Date(2027, 1, 15, 18, 0, 0, 0, time.UTC)
+	never := true
+	create := PlaygroundCreateParams{Name: "demo", SpecID: 1, StopsAt: &at}
+	update := PlaygroundUpdateParams{StopsAt: &at}
+	if create.Validate() != nil || update.Validate() != nil {
+		t.Fatal("valid Stop rejected")
+	}
+	create.ExpiresAt = &at
+	update.NeverExpire = &never
+	if create.Validate() == nil || update.Validate() == nil {
+		t.Fatal("conflicting deadlines accepted")
+	}
+	var pg Playground
+	if err := json.Unmarshal([]byte(`{"stops_at":"2027-01-15T18:00:00Z","expires_at":null}`), &pg); err != nil || pg.StopsAt == nil || !pg.StopsAt.Equal(at) || pg.ExpiresAt != nil {
+		t.Fatalf("unexpected schedule: %+v, %v", pg, err)
+	}
+}

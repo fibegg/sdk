@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.9] - 2026-12-17
+
+### Added
+
+- Schedule one Stop with `stops_at` on Playground creation or update, or use `--stops-at` with `fibe pg create`, `fibe pg update` and `fibe launch --spec`. MCP supports `fibe_resource_mutate` and `fibe_launch` with an existing Spec. Start preserves data volumes and the schedule does not repeat. Requires a server with scheduled Stop support.
+
 ## [0.4.8] - 2026-12-17
 
 ### Fixed

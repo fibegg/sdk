@@ -966,6 +966,10 @@
             "description": "Existing Spec ID or name. Mutually exclusive with other source fields. Note: env_overrides, service_subdomains, persist_volumes, variables, and job_mode do not apply when launching an existing Spec.",
             "type": "string"
           },
+          "stops_at": {
+            "description": "For spec_id_or_name only, stop the Playground once at this RFC 3339 timestamp and keep its volumes for Start.",
+            "type": "string"
+          },
           "template_id_or_name": {
             "description": "Template ID or name. Mutually exclusive with template_version_id, spec_id_or_name, compose_yaml, compose_yaml_path, and repository_url; without version, uses the latest template version.",
             "type": "string"

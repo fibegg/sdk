@@ -119,6 +119,14 @@ fibe wait playground demo --status running --timeout 5m
 
 ### Waiting and debugging
 
+To stop a Playground once and keep its volumes for a later Start, run
+`fibe pg update demo --stops-at 2027-01-15T18:00:00Z`. The same flag works on
+`pg create` and `launch --spec`. Use a server with scheduled Stop support.
+In Go use `StopsAt`. In MCP use `stops_at` on `fibe_launch` with
+`spec_id_or_name` or in the Playground create or update payload of
+`fibe_resource_mutate`. Use `expires_at` for Destroy, or `never_expire: true`
+to clear a schedule. Choose one of these fields per request.
+
 Waiting for a running Playground checks service readiness by default: the
 requested configuration must be applied, builds must have no warnings,
 long-running services must be ready, and one-shot dependencies must have exited

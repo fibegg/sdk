@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/fibegg/sdk/fibe"
 	"github.com/fibegg/sdk/internal/resourceschema"
@@ -33,6 +34,7 @@ func (s *Server) registerLaunchTools() {
 		mcp.WithString("github_ref", mcp.Description("Git branch, tag, or commit for the config file. Optional.")),
 		mcp.WithString("github_account", mcp.Description("GitHub App installation account owner to use when multiple installations are connected.")),
 		mcp.WithNumber("github_installation_id", mcp.Description("GitHub App installation ID to use when multiple installations are connected.")),
+		mcp.WithString("stops_at", mcp.Description("For spec_id_or_name only, stop the Playground once at this RFC 3339 timestamp and keep its volumes for Start.")),
 		mcp.WithString("host_id_or_name", mcp.Description("Target Host ID or name. Falls back to FIBE_HOST_ID or the sole launchable Host when omitted. Pass create_playground: false on Compose or repository launches to create only the Spec without a Host.")),
 		mcp.WithBoolean("job_mode", mcp.Description("Create as a Task instead of a Playground (Compose or repository launches only; requires a resolvable Host).")),
 		mcp.WithBoolean("create_playground", mcp.Description("Control Playground creation on Compose or repository launches. When omitted or true, a Host is resolved and a Playground is created; pass false to create only the Spec.")),
@@ -52,6 +54,9 @@ func (s *Server) runLaunch(ctx context.Context, c *fibe.Client, args map[string]
 	source, err := mcpLaunchSource(args)
 	if err != nil {
 		return nil, err
+	}
+	if _, ok := args["stops_at"]; ok && source != "spec" {
+		return nil, fmt.Errorf("stops_at requires spec_id_or_name")
 	}
 	switch source {
 	case "template":
@@ -194,6 +199,13 @@ func launchSpecArgs(ctx context.Context, c *fibe.Client, args map[string]any) (a
 		Name:               argString(args, "name"),
 		SpecIdentifier:     identifier,
 		Services:           serviceConfigArgs(args["services"]),
+	}
+	if _, ok := args["stops_at"]; ok {
+		stop, err := time.Parse(time.RFC3339, argString(args, "stops_at"))
+		if err != nil {
+			return nil, fmt.Errorf("stops_at must be an RFC 3339 timestamp")
+		}
+		params.StopsAt = &stop
 	}
 	hostID, hostIdentifier, err := resolveMCPHost(ctx, c, args)
 	if err != nil {

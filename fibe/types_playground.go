@@ -23,6 +23,7 @@ type Playground struct {
 	HostID             *int64         `json:"host_id,omitempty"`
 	ServiceBranches    map[string]any `json:"service_branches"`
 	ExpiresAt          *time.Time     `json:"expires_at"`
+	StopsAt            *time.Time     `json:"stops_at,omitempty"`
 	CreatedAt          time.Time      `json:"created_at"`
 
 	// Detail fields (only present on Get, not List)
@@ -130,6 +131,7 @@ type PlaygroundCreateParams struct {
 	HostID             *int64                    `json:"host_id,omitempty"`
 	HostIdentifier     string                    `json:"-"`
 	ExpiresAt          *time.Time                `json:"expires_at,omitempty"`
+	StopsAt            *time.Time                `json:"stops_at,omitempty"`
 	NeverExpire        *bool                     `json:"never_expire,omitempty"`
 	Services           map[string]*ServiceConfig `json:"services,omitempty"`
 	BuildOverridesYAML map[string]any            `json:"build_overrides_yaml,omitempty"`
@@ -140,6 +142,7 @@ type PlaygroundCreateParams struct {
 
 func (p *PlaygroundCreateParams) Validate() error {
 	v := &validator{}
+	v.playgroundDeadline(p.StopsAt, p.ExpiresAt, p.NeverExpire)
 	v.required("name", p.Name)
 	v.requiredIDOrIdentifier("spec_id", p.SpecID, p.SpecIdentifier)
 	for name, svc := range p.Services {
@@ -232,9 +235,22 @@ type PlaygroundUpdateParams struct {
 	HostID             *int64                    `json:"host_id,omitempty"`
 	HostIdentifier     string                    `json:"-"`
 	ExpiresAt          *time.Time                `json:"expires_at,omitempty"`
+	StopsAt            *time.Time                `json:"stops_at,omitempty"`
 	NeverExpire        *bool                     `json:"never_expire,omitempty"`
 	Services           map[string]*ServiceConfig `json:"services,omitempty"`
 	BuildOverridesYAML map[string]any            `json:"build_overrides_yaml,omitempty"`
+}
+
+func (v *validator) playgroundDeadline(stop, expire *time.Time, never *bool) {
+	if stop != nil && (expire != nil || (never != nil && *never)) {
+		v.errors = append(v.errors, ValidationError{Field: "stops_at", Message: "cannot be combined with expires_at or never_expire=true"})
+	}
+}
+
+func (p *PlaygroundUpdateParams) Validate() error {
+	v := &validator{}
+	v.playgroundDeadline(p.StopsAt, p.ExpiresAt, p.NeverExpire)
+	return v.err()
 }
 
 func (p PlaygroundUpdateParams) MarshalJSON() ([]byte, error) {
@@ -374,9 +390,10 @@ type PlaygroundEnvMetadata struct {
 }
 
 type PlaygroundExtendResult struct {
-	ID            int64     `json:"id"`
-	ExpiresAt     time.Time `json:"expires_at"`
-	TimeRemaining float64   `json:"time_remaining"`
+	ID            int64      `json:"id"`
+	ExpiresAt     time.Time  `json:"expires_at"`
+	StopsAt       *time.Time `json:"stops_at,omitempty"`
+	TimeRemaining float64    `json:"time_remaining"`
 }
 
 type TaskTriggerParams struct {

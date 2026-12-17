@@ -47,6 +47,9 @@ func (s *PlaygroundService) Update(ctx context.Context, id int64, params *Playgr
 }
 
 func (s *PlaygroundService) UpdateByIdentifier(ctx context.Context, identifier string, params *PlaygroundUpdateParams) (*Playground, error) {
+	if err := validateParams(params); err != nil {
+		return nil, err
+	}
 	var result Playground
 	body := map[string]any{"playground": params}
 	err := s.client.do(ctx, http.MethodPatch, identifierPath("/api/playgrounds", identifier), body, &result)

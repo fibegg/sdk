@@ -147,6 +147,8 @@ func withoutApprovedFeatureFields(declaration Declaration) string {
 		allowed["EnvPackAttachments *[]EnvPackAttachmentInput `json:\"env_pack_attachments,omitempty\"`"] = true
 	}
 	switch declaration.ID {
+	case "type.Playground", "type.PlaygroundCreateParams", "type.PlaygroundUpdateParams", "type.PlaygroundExtendResult":
+		allowed["StopsAt *time.Time `json:\"stops_at,omitempty\"`"] = true
 	case "type.Agent", "type.AgentRuntimeStatus":
 		allowed["ProviderUsage *AgentProviderUsage `json:\"provider_usage,omitempty\"`"] = true
 	case "type.Host", "type.HostCreateParams", "type.HostUpdateParams":
