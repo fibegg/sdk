@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.8] - 2026-12-17
+
+### Fixed
+
+- The OpenCode integration test for OpenRouter now requests Gemini 3.1 Flash Lite, which is available in the bundled model catalog. SDK and CLI defaults are unchanged.
+
 ## [0.4.7] - 2026-12-16
 
 ### Changed

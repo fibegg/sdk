@@ -87,7 +87,7 @@ func TestAgentRuntimeMatrix(t *testing.T) {
 			name:               "OpenCode OpenRouter",
 			provider:           fibe.ProviderOpenCode,
 			providerAPIKeyMode: true,
-			modelOptions:       "google/gemini-2.5-flash-lite",
+			modelOptions:       "google/gemini-3.1-flash-lite",
 			credentialEnv:      "OPENROUTER_API_KEY",
 			opencodeProvider:   "openrouter",
 		},
