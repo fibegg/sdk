@@ -120,6 +120,7 @@ func TestMCPEditionRetiredBrowserRoutesDoNotChangeSDKSurface(t *testing.T) {
 		routeKey("HEAD", "/ui-api/v1/playgrounds/{id}/live"):               true,
 		routeKey("PATCH", "/ui-api/v1/owner_context"):                      true,
 		routeKey("PATCH", "/ui-api/v1/locale"):                             true,
+		routeKey("PATCH", "/ui-api/v1/teams/{team_id}/agent_visibility"):   true,
 	}
 	for _, edition := range []string{"community", "enterprise"} {
 		t.Run(edition, func(t *testing.T) {
