@@ -4,7 +4,7 @@ The official Go SDK, command-line interface, and built-in MCP server for [Fibe](
 
 - **Docs & guides:** [fibe.gg](https://fibe.gg) · [SDK, CLI & MCP](https://fibe.gg/sdk/intro/) · [AI assistant setup (`llms.txt`)](https://fibe.gg/llms.txt)
 - **Editions:** Free self-hosted [Community](https://fibe.gg/community/) (single container, SQLite) and licensed [Enterprise](https://fibe.gg/enterprise/) for teams — pay only per Host and per Team, with no per-seat or CPU-core fees ([support@fibe.gg](mailto:support@fibe.gg)).
-- **Apps & updates:** [Join Early Access](https://fibe.gg/early-access/) for Fibe Hosts and Fibe Agents on iPhone, iPad, and Mac (Apple Watch coming soon).
+- **Apps & updates:** [Join Early Access](https://fibe.gg/early-access/) for Fibe Hosts and Fibe Agents on iPhone, iPad, Mac, Android, Windows, and Linux (Apple Watch and Wear OS coming soon).
 
 Requires Go 1.27.5 or newer when building from source. See
 [`COMPATIBILITY.md`](COMPATIBILITY.md) for the compatibility policy,
@@ -133,14 +133,23 @@ long-running services must be ready, and one-shot dependencies must have exited
 cleanly. Pass `--readiness lifecycle` to wait only for lifecycle status, and
 increase `--timeout` for services with longer Compose healthcheck budgets.
 
-Inspect deployment failures with:
+Inspect deployment failures, live health probes, timestamped service logs, or
+cancel an in-flight deployment operation with:
 
 ```bash
 fibe playgrounds debug <id-or-name> --build-logs --output json
+fibe playgrounds logs <id-or-name> --timestamps
+fibe playgrounds cancel <id-or-name>
 ```
 
-New builds retain their complete logs; older truncated logs cannot be
-reconstructed.
+New builds retain their complete logs and encrypted failure evidence (recent
+health probes and up to 100 timestamped log lines per failed or blocking
+service); older truncated logs cannot be reconstructed. `fibe server-info` uses
+a credential-free public request without expected-owner headers so it works
+across personal, Team, and unauthenticated profiles. On Enterprise,
+`fibe playgrounds switch-template --preview` accepts unsaved draft YAML without
+writing to the Template catalog, and `--wait` exits nonzero on rollout timeout
+or failure while preserving the switch receipt.
 
 `wait --timeout` bounds the entire wait—including HTTP requests, final reads,
 and polling intervals—and both `--timeout` and `--interval` must be positive.
@@ -308,7 +317,9 @@ Compose, route, and log details. Spec jobs use `spec.create` or `spec.update`.
 `fibe_schema` documents and locally validates mutation payloads.
 
 Use `--tools core` or `FIBE_MCP_TOOLS=core` to expose the `meta`, `base`,
-`greenfield`, and `brownfield` tiers. The default `--tools full` exposes every
+`greenfield`, and `brownfield` tiers. Platform-managed Agents use `--tools agent`
+(`FIBE_MCP_TOOL_PROFILE=agent`) for the curated Agent runtime profile with
+compact output modes and ActionCable wait wakeups. The default `--tools full` exposes every
 tier. A comma-separated list such as `--tools other,meta` selects named tiers.
 Enterprise Team operations live in the `other` tier; see
 [Team operations](docs/team-operations.md) and
