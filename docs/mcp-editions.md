@@ -34,3 +34,13 @@ fibe mcp install --client codex --profile staging --edition full
 A stdio install writes the selected edition mode into the client's MCP
 configuration. For URL-backed installs, set `--edition` when starting the HTTP
 MCP server.
+
+## Hosted stateless endpoint (`POST /mcp`)
+
+Fibe Community and Fibe Enterprise images also bundle the pinned `fibe` CLI at
+`/usr/local/bin/fibe` and expose a built-in stateless Streamable HTTP MCP
+endpoint at `POST https://<your-fibe>/mcp`. Each POST starts a private loopback
+SDK worker for that installation with `Authorization: Bearer <key>`, enforces
+edition filtering and API-key scopes automatically, disables local tools and
+domain/key header overrides (`X-Fibe-Domain`, `X-Fibe-API-Key`), and does not
+persist sessions or cached pipeline results across requests.

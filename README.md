@@ -4,7 +4,7 @@ The official Go SDK, command-line interface, and built-in MCP server for [Fibe](
 
 - **Docs & guides:** [fibe.gg](https://fibe.gg) · [SDK, CLI & MCP](https://fibe.gg/sdk/intro/) · [AI assistant setup (`llms.txt`)](https://fibe.gg/llms.txt)
 - **Editions:** Free self-hosted [Community](https://fibe.gg/community/) (single container, SQLite) and licensed [Enterprise](https://fibe.gg/enterprise/) for teams — pay only per Host and per Team, with no per-seat or CPU-core fees ([support@fibe.gg](mailto:support@fibe.gg)).
-- **Apps & updates:** [Join Early Access](https://fibe.gg/early-access/) for Fibe Hosts and Fibe Agents on iPhone, iPad, Mac, Android, Windows, and Linux (Apple Watch and Wear OS coming soon).
+- **Apps & updates:** [Join Early Access](https://fibe.gg/early-access/) for a hosted Fibe Community beta environment and Fibe Agents / Fibe Hosts beta invites on iPhone, iPad, Apple Watch, Mac, Android, Wear OS, Windows, and Linux.
 
 Requires Go 1.27.5 or newer when building from source. See
 [`COMPATIBILITY.md`](COMPATIBILITY.md) for the compatibility policy,
@@ -423,6 +423,19 @@ credentials are pinned to the session so conflicting later headers fail
 authentication. Start a new session or use `fibe_auth_use` / `fibe_auth_set` to
 switch intentionally.
 
+### Hosted stateless MCP (`POST /mcp`)
+
+Both Fibe Community and Fibe Enterprise also serve a built-in stateless
+Streamable HTTP MCP endpoint at `https://<your-fibe>/mcp` (for example
+`https://app.fibe.gg/mcp`) backed by the checksum-pinned `fibe` CLI bundled in
+the server image, requiring no local CLI installation. Connect with
+`Authorization: Bearer <fibe-api-key>` over `POST` only: the hosted endpoint
+assigns no persistent MCP session, offers no standalone `GET` SSE stream,
+rejects `X-Fibe-Domain`, `X-Fibe-API-Key`, and local filesystem/profile/shell
+tools, and enforces a 4 MiB JSON body limit and 120-second execution limit
+(returning HTTP `429` with `Retry-After` under load). Keep dependent
+`fibe_pipeline` steps in a single request.
+
 ### Audit log
 
 `FIBE_MCP_AUDIT_LOG` is experimental. It writes one JSON line per tool call;
@@ -466,7 +479,13 @@ invalid.
 
 In the CLI, `--granular-scope monitor:read=` allows no monitored Agents, while
 `--granular-scope agents:read=12,15` restricts access to those Agent IDs.
-Repeat `--granular-scope` for additional scopes. Note that the Go `APIKey`
+Repeat `--granular-scope` for additional scopes. Current Fibe servers also
+accept per-record `import_templates` grants, opt-in future created-resource
+grants (`created:<permission>` with `[]` in JSON), and scoped GitHub App
+grants on Agent keys (`github:repositories` plus `github:contents:read|write`,
+`github:pull_requests:read|write`, `github:issues:read|write`, and
+`github:actions:read|write`); keys carrying `github:*` or `created:*` grants
+cannot create or rotate API keys via `/api/api_keys`. Note that the Go `APIKey`
 response struct does not deserialize normalized restriction fields when the API
 returns them.
 
