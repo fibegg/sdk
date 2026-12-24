@@ -179,6 +179,45 @@ func TestScopeEnforcement_GranularScopes(t *testing.T) {
 		}
 	})
 
+	t.Run("selected and future agents", func(t *testing.T) {
+		key, err := c.APIKeys.Create(ctx(), &fibe.APIKeyCreateParams{
+			Label:          uniqueName("future-agents"),
+			Scopes:         []string{"agents:read", "agents:write"},
+			GranularScopes: map[string][]int64{"agents:read": {agent.ID}},
+			IncludeCreated: []string{"agents:read", "agents:write"},
+		})
+		requireNoError(t, err)
+		t.Cleanup(func() { c.APIKeys.Delete(ctx(), *key.ID) })
+		scoped := c.WithKey(*key.Token)
+		before, err := scoped.Agents.List(ctx(), nil)
+		requireNoError(t, err)
+		if len(before.Data) != 1 || before.Data[0].ID != agent.ID {
+			t.Fatal("expected only the selected agent")
+		}
+		created, err := scoped.Agents.Create(ctx(), &fibe.AgentCreateParams{
+			Name: uniqueName("future-agent"), Provider: fibe.ProviderGemini,
+		})
+		requireNoError(t, err)
+		t.Cleanup(func() { c.Agents.Delete(ctx(), created.ID) })
+		_, err = scoped.Agents.Get(ctx(), created.ID)
+		requireNoError(t, err)
+		other, err := c.Agents.Create(ctx(), &fibe.AgentCreateParams{
+			Name: uniqueName("other-agent"), Provider: fibe.ProviderGemini,
+		})
+		requireNoError(t, err)
+		t.Cleanup(func() { c.Agents.Delete(ctx(), other.ID) })
+		after, err := scoped.Agents.List(ctx(), nil)
+		requireNoError(t, err)
+		if len(after.Data) != 2 {
+			t.Fatalf("expected selected and created agents, got %d", len(after.Data))
+		}
+		for _, item := range after.Data {
+			if item.ID != agent.ID && item.ID != created.ID {
+				t.Errorf("unexpected agent %d", item.ID)
+			}
+		}
+	})
+
 	t.Run("granular scope restricts access", func(t *testing.T) {
 		t.Parallel()
 		key, err := c.APIKeys.Create(ctx(), &fibe.APIKeyCreateParams{

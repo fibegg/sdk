@@ -473,6 +473,11 @@
       "signature": "func (e *APIError) Unwrap() error"
     },
     {
+      "id": "method.APIKeyCreateParams.MarshalJSON",
+      "kind": "method",
+      "signature": "func (p APIKeyCreateParams) MarshalJSON() ([]byte, error)"
+    },
+    {
       "id": "method.APIKeyService.Create",
       "kind": "method",
       "signature": "func (s *APIKeyService) Create(ctx context.Context, params *APIKeyCreateParams) (*APIKey, error)"
@@ -2565,12 +2570,12 @@
     {
       "id": "type.APIKey",
       "kind": "type",
-      "signature": "type APIKey struct {\n\tCredentialContext\n\tID                   *int64     `json:\"id\"`\n\tLabel                string     `json:\"label\"`\n\tScopes               []string   `json:\"scopes\"`\n\tExpiresAt            *time.Time `json:\"expires_at\"`\n\tClientID             string     `json:\"client_id\"`\n\tCreatedAt            *time.Time `json:\"created_at\"`\n\tRateLimitRPHOverride *int64     `json:\"rate_limit_rph_override\"`\n\tMaskedToken          string     `json:\"masked_token\"`\n\tAgentAccessible      bool       `json:\"agent_accessible\"`\n\tSource               string     `json:\"source\"`\n\tToken                *string    `json:\"token,omitempty\"`\n}"
+      "signature": "type APIKey struct {\n\tCredentialContext\n\tID                   *int64     `json:\"id\"`\n\tLabel                string     `json:\"label\"`\n\tScopes               []string   `json:\"scopes\"`\n\tExpiresAt            *time.Time `json:\"expires_at\"`\n\tClientID             string     `json:\"client_id\"`\n\tCreatedAt            *time.Time `json:\"created_at\"`\n\tRateLimitRPHOverride *int64     `json:\"rate_limit_rph_override\"`\n\tMaskedToken          string     `json:\"masked_token\"`\n\tAgentAccessible      bool       `json:\"agent_accessible\"`\n\tSource               string     `json:\"source\"`\n\tToken                *string    `json:\"token,omitempty\"`\n\n\tGranularScopes map[string][]int64 `json:\"granular_scopes,omitempty\"`\n}"
     },
     {
       "id": "type.APIKeyCreateParams",
       "kind": "type",
-      "signature": "type APIKeyCreateParams struct {\n\tPrincipalType   string             `json:\"principal_type,omitempty\"`\n\tPrincipalID     *int64             `json:\"principal_id,omitempty\"`\n\tLabel           string             `json:\"label\"`\n\tExpiresAt       *time.Time         `json:\"expires_at,omitempty\"`\n\tAgentAccessible *bool              `json:\"agent_accessible,omitempty\"`\n\tScopes          []string           `json:\"scopes,omitempty\"`\n\tGranularScopes  map[string][]int64 `json:\"granular_scopes,omitempty\"`\n}"
+      "signature": "type APIKeyCreateParams struct {\n\tPrincipalType   string             `json:\"principal_type,omitempty\"`\n\tPrincipalID     *int64             `json:\"principal_id,omitempty\"`\n\tLabel           string             `json:\"label\"`\n\tExpiresAt       *time.Time         `json:\"expires_at,omitempty\"`\n\tAgentAccessible *bool              `json:\"agent_accessible,omitempty\"`\n\tScopes          []string           `json:\"scopes,omitempty\"`\n\tGranularScopes  map[string][]int64 `json:\"granular_scopes,omitempty\"`\n\n\tIncludeCreated []string `json:\"include_created,omitempty\"`\n}"
     },
     {
       "id": "type.APIKeyListParams",

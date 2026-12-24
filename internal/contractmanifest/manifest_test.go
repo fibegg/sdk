@@ -125,9 +125,13 @@ func withoutApprovedFeatureFields(declaration Declaration) string {
 		"type.Memory", "type.Mutter", "type.Playground", "type.Repository",
 		"type.Secret", "type.Spec", "type.WebhookEndpoint":
 		allowed["OwnershipMetadata"] = true
-	case "type.APIKey", "type.CredentialEntry", "type.Player":
+	case "type.APIKey":
+		allowed["CredentialContext"] = true
+		allowed["GranularScopes map[string][]int64 `json:\"granular_scopes,omitempty\"`"] = true
+	case "type.CredentialEntry", "type.Player":
 		allowed["CredentialContext"] = true
 	case "type.APIKeyCreateParams":
+		allowed["IncludeCreated []string `json:\"include_created,omitempty\"`"] = true
 		allowed["PrincipalType string `json:\"principal_type,omitempty\"`"] = true
 		allowed["PrincipalID *int64 `json:\"principal_id,omitempty\"`"] = true
 	case "type.Client":

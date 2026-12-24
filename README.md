@@ -479,15 +479,64 @@ invalid.
 
 In the CLI, `--granular-scope monitor:read=` allows no monitored Agents, while
 `--granular-scope agents:read=12,15` restricts access to those Agent IDs.
-Repeat `--granular-scope` for additional scopes. Current Fibe servers also
-accept per-record `import_templates` grants, opt-in future created-resource
-grants (`created:<permission>` with `[]` in JSON), and scoped GitHub App
-grants on Agent keys (`github:repositories` plus `github:contents:read|write`,
-`github:pull_requests:read|write`, `github:issues:read|write`, and
-`github:actions:read|write`); keys carrying `github:*` or `created:*` grants
-cannot create or rotate API keys via `/api/api_keys`. Note that the Go `APIKey`
-response struct does not deserialize normalized restriction fields when the API
-returns them.
+Repeat `--granular-scope` for additional scopes.
+
+### Include future resources created by this key
+
+Use `--include-created` once per granted resource permission. This example
+lets the key read Playground 42 and read and write Playgrounds it creates
+later. It grants no write access to Playground 42 or delete access to any
+Playground. Creating a Playground also requires access to its Host and inputs.
+
+```sh
+fibe keys create --label Preview \
+  --scope playgrounds:read --scope playgrounds:write \
+  --granular-scope playgrounds:read=42 \
+  --include-created playgrounds:read --include-created playgrounds:write
+```
+
+The same options work with the Go SDK.
+
+```go
+key, err := client.APIKeys.Create(ctx, &fibe.APIKeyCreateParams{
+    Label:          "Preview",
+    Scopes:         []string{"playgrounds:read", "playgrounds:write"},
+    GranularScopes: map[string][]int64{"playgrounds:read": {42}},
+    IncludeCreated: []string{"playgrounds:read", "playgrounds:write"},
+})
+```
+
+For MCP, call `fibe_resource_mutate` with these arguments. Remove `dry_run`
+to send the request after validation.
+
+```json
+{
+  "resource": "api_key",
+  "operation": "create",
+  "dry_run": true,
+  "payload": {
+    "label": "Preview",
+    "scopes": ["playgrounds:read", "playgrounds:write"],
+    "granular_scopes": {"playgrounds:read": [42]},
+    "include_created": ["playgrounds:read", "playgrounds:write"]
+  }
+}
+```
+
+All three clients encode each opt-in as an empty `created:<permission>` array
+in `granular_scopes`. A server that supports these markers is required.
+For a permission with the marker, omitting the ID list starts with zero
+existing resources. Omitting both retains normal ownership access.
+A `manage` opt-in includes every action it covers, including delete.
+Another key under the same owner earns no access through this opt-in.
+`APIKey.GranularScopes` reports the configured restrictions returned by the
+server, excluding dynamically earned IDs.
+
+GitHub App permissions remain separate. Use `github:repositories` with
+`github:contents:read|write`, `github:pull_requests:read|write`,
+`github:issues:read|write` or `github:actions:read|write` in
+`granular_scopes`. Keys carrying `github:*` or `created:*` grants cannot
+create or rotate API keys via `/api/api_keys`.
 
 ## Local Playground link directory
 

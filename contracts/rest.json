@@ -2488,6 +2488,7 @@
     }
   ],
   "custom_json_types": [
+    "APIKeyCreateParams",
     "AgentCreateParams",
     "AgentMountSpec",
     "AgentUpdateParams",

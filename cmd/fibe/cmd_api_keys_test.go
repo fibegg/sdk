@@ -16,6 +16,9 @@ func TestKeyGranularScopeArguments(t *testing.T) {
 		want  map[string][]int64
 	}{
 		{"omitted", nil, nil},
+		{"future only", []string{"--include-created", "agents:read"}, map[string][]int64{"created:agents:read": {}}},
+		{"selected and future", []string{"--include-created", "monitor:read", "--granular-scope", "agents:read=12", "--include-created", "agents:read"}, map[string][]int64{"agents:read": {12}, "created:agents:read": {}, "created:monitor:read": {}}},
+		{"raw marker", []string{"--granular-scope", "created:agents:read="}, map[string][]int64{"created:agents:read": {}}},
 		{"explicit empty", []string{"--granular-scope", "agents:read="}, map[string][]int64{"agents:read": {}}},
 		{"multiple IDs", []string{"--granular-scope", "agents:read=12,15"}, map[string][]int64{"agents:read": {12, 15}}},
 		{"independent scopes", []string{"--granular-scope", "agents:read=12", "--granular-scope", "monitor:read="}, map[string][]int64{"agents:read": {12}, "monitor:read": {}}},

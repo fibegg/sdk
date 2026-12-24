@@ -3699,6 +3699,12 @@
           "usage": "Granular scope (repeatable: scope=id1,id2; scope= allows none)"
         },
         {
+          "name": "include-created",
+          "type": "stringArray",
+          "default": "[]",
+          "usage": "Include resources created by this key for a granted permission (repeatable)"
+        },
+        {
           "name": "label",
           "type": "string",
           "default": "",

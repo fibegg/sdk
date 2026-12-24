@@ -122,7 +122,7 @@ EXAMPLES:
 
 func keyCreateCmd() *cobra.Command {
 	var label, expiresAt string
-	var scopes, granularScopes []string
+	var scopes, granularScopes, includeCreated []string
 	var agentAccessible bool
 	cmd := &cobra.Command{
 		Use: "create", Short: "Create a new API key",
@@ -141,6 +141,9 @@ OPTIONAL FLAGS:
   --granular-scope       Restrict a scope to specific resource IDs (repeatable).
                          Format: scope_name=id1,id2,...; scope_name= allows no resources.
                          e.g. --granular-scope specs:read=12,15
+  --include-created      Restrict a granted permission to selected IDs plus resources
+                         this key creates later (repeatable). With no IDs selected,
+                         the key starts with no existing resources for that permission.
   --expires-at           Expiration time (RFC3339, e.g. 2026-12-31T23:59:59Z)
   --agent-accessible     Allow this key to be used by Agents (default: false)
 
@@ -148,7 +151,8 @@ EXAMPLES:
   fibe api-keys create --label "CI/CD" --scope playgrounds:manage --scope specs:read
   fibe keys create --label "Read only" --scope playgrounds:read --scope agents:read
   fibe keys create --label "Bot key" --scope playgrounds:read --agent-accessible --expires-at 2026-12-31T23:59:59Z
-  fibe keys create --label "Scoped" --scope specs:read --granular-scope specs:read=12,15` + generateSchemaDoc(&fibe.APIKeyCreateParams{}),
+  fibe keys create --label "Scoped" --scope specs:read --granular-scope specs:read=12,15
+  fibe keys create --label Preview --scope playgrounds:read --granular-scope playgrounds:read=42 --include-created playgrounds:read` + generateSchemaDoc(&fibe.APIKeyCreateParams{}),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			params := &fibe.APIKeyCreateParams{}
@@ -171,6 +175,7 @@ EXAMPLES:
 				}
 				params.ExpiresAt = &t
 			}
+			params.IncludeCreated = append(params.IncludeCreated, includeCreated...)
 			if len(granularScopes) > 0 {
 				if params.GranularScopes == nil {
 					params.GranularScopes = map[string][]int64{}
@@ -217,6 +222,7 @@ EXAMPLES:
 	}
 	cmd.Flags().StringVar(&label, "label", "", "Key label (required)")
 	cmd.Flags().StringSliceVar(&scopes, "scope", nil, "Access scope (required, repeatable)")
+	cmd.Flags().StringArrayVar(&includeCreated, "include-created", nil, "Include resources created by this key for a granted permission (repeatable)")
 	cmd.Flags().StringArrayVar(&granularScopes, "granular-scope", nil, "Granular scope (repeatable: scope=id1,id2; scope= allows none)")
 	cmd.Flags().StringVar(&expiresAt, "expires-at", "", "Expiration time (RFC3339)")
 	cmd.Flags().BoolVar(&agentAccessible, "agent-accessible", false, "Allow Agents to use this key")

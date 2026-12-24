@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Opt in to access resources created by an API key per permission with Go
+  `IncludeCreated`, CLI `--include-created`, or MCP `include_created`.
+  Key responses now preserve `granular_scopes` when returned by the server.
+
+### Changed
+
+- Key creation rejects null ID lists and malformed created-resource markers
+  locally, including during MCP dry runs.
+
 ## [0.4.11] - 2026-12-24
 
 ### Changed

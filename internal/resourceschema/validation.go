@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/fibegg/sdk/fibe"
 )
 
 func ValidateMutationPayload(rawResource, rawOperation string, payload map[string]any) (string, string, error) {
@@ -64,6 +66,18 @@ func validateOperationPayloadCombination(resource, operation string, payload map
 		return err
 	}
 	switch resource + "." + operation {
+	case "api_key.create":
+		// Exercise the same encoder during MCP dry runs as during issuance.
+		data, err := json.Marshal(payload)
+		if err != nil {
+			return err
+		}
+		var params fibe.APIKeyCreateParams
+		if err := json.Unmarshal(data, &params); err != nil {
+			return err
+		}
+		_, err = json.Marshal(params)
+		return err
 	case "playground.switch_template":
 		return validatePlaygroundSwitchTemplatePayloadCombination(resource, operation, payload)
 	case "template.change":

@@ -583,3 +583,16 @@ func TestHostACMEHTTPPassthroughSchema(t *testing.T) {
 		}
 	}
 }
+
+func TestAPIKeyCreatedPermissionSchema(t *testing.T) {
+	schema, _, _, ok := MutationSchemaFor("api_key", "create")
+	if !ok {
+		t.Fatal("missing API key create schema")
+	}
+	properties := schema["properties"].(map[string]any)
+	option := properties["include_created"].(map[string]any)
+	items := option["items"].(map[string]any)
+	if option["type"] != "array" || items["type"] != "string" || option["description"] == "" {
+		t.Fatalf("include_created schema = %#v", option)
+	}
+}
