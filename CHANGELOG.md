@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.11] - 2026-12-24
+
+### Changed
+
+- Updated Go module dependencies (`github.com/coder/websocket` v1.8.17, `github.com/spf13/cast` v1.11.0), release/CI GitHub Actions pins, and SDK documentation/route snapshots.
+
 ## [0.4.10] - 2026-12-20
 
 ### Changed
