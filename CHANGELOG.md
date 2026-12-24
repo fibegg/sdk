@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.12] - 2026-12-24
+
 ### Added
 
 - Opt in to access resources created by an API key per permission with Go
