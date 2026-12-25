@@ -120,6 +120,15 @@ func TestV03PreservesExistingAPIOutsideApprovedFeatures(t *testing.T) {
 func withoutApprovedFeatureFields(declaration Declaration) string {
 	allowed := make(map[string]bool)
 	switch declaration.ID {
+	case "type.AgentUpdateParams":
+		allowed["ClearVPN bool `json:\"-\"`"] = true
+		fallthrough
+	case "type.Agent", "type.AgentCreateParams":
+		allowed["VPN *AgentVPN `json:\"vpn,omitempty\"`"] = true
+	case "type.AgentRuntimeStatus":
+		allowed["VPN *AgentVPNStatus `json:\"vpn,omitempty\"`"] = true
+	}
+	switch declaration.ID {
 	case "type.Agent", "type.Artefact", "type.Feedback", "type.Host",
 		"type.ImportTemplate", "type.ImportTemplateVersion", "type.JobEnvEntry",
 		"type.Memory", "type.Mutter", "type.Playground", "type.Repository",

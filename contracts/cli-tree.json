@@ -744,6 +744,43 @@
           "type": "string",
           "default": "",
           "usage": "System prompt mode: default, append, override"
+        },
+        {
+          "name": "vpn",
+          "type": "string",
+          "default": "",
+          "usage": "Private network provider (tailscale, netbird, zerotier, wireguard)"
+        },
+        {
+          "name": "vpn-config",
+          "type": "string",
+          "default": "",
+          "usage": "Read VPN credentials from a file, such as wg0.conf"
+        },
+        {
+          "name": "vpn-credential",
+          "type": "string",
+          "default": "",
+          "usage": "Credential field name (defaults to the provider's key)"
+        },
+        {
+          "name": "vpn-option",
+          "type": "stringArray",
+          "default": "[]",
+          "usage": "Provider option as name=value, such as network_id=... or management_url=... (repeatable)"
+        },
+        {
+          "name": "vpn-secret",
+          "type": "string",
+          "default": "",
+          "usage": "Saved VPN Secret ID or key (Enterprise)"
+        },
+        {
+          "name": "vpn-token-stdin",
+          "type": "bool",
+          "default": "false",
+          "no_opt_default": "true",
+          "usage": "Read the VPN key or configuration from stdin"
         }
       ],
       "exit_on_error": false
@@ -3203,6 +3240,13 @@
           "usage": "New Agent name"
         },
         {
+          "name": "no-vpn",
+          "type": "bool",
+          "default": "false",
+          "no_opt_default": "true",
+          "usage": "Disconnect the private network on next deployment"
+        },
+        {
           "name": "post-init-script",
           "type": "string",
           "default": "",
@@ -3245,6 +3289,43 @@
           "type": "string",
           "default": "",
           "usage": "System prompt mode: default, append, override"
+        },
+        {
+          "name": "vpn",
+          "type": "string",
+          "default": "",
+          "usage": "Private network provider (tailscale, netbird, zerotier, wireguard)"
+        },
+        {
+          "name": "vpn-config",
+          "type": "string",
+          "default": "",
+          "usage": "Read VPN credentials from a file, such as wg0.conf"
+        },
+        {
+          "name": "vpn-credential",
+          "type": "string",
+          "default": "",
+          "usage": "Credential field name (defaults to the provider's key)"
+        },
+        {
+          "name": "vpn-option",
+          "type": "stringArray",
+          "default": "[]",
+          "usage": "Provider option as name=value, such as network_id=... or management_url=... (repeatable)"
+        },
+        {
+          "name": "vpn-secret",
+          "type": "string",
+          "default": "",
+          "usage": "Saved VPN Secret ID or key (Enterprise)"
+        },
+        {
+          "name": "vpn-token-stdin",
+          "type": "bool",
+          "default": "false",
+          "no_opt_default": "true",
+          "usage": "Read the VPN key or configuration from stdin"
         }
       ],
       "exit_on_error": false

@@ -485,10 +485,13 @@ func hasMutationUpdateFields(payload map[string]any, schema map[string]any, rout
 	}
 	props, _ := schema["properties"].(map[string]any)
 	for key, value := range payload {
-		if skip[key] || value == nil {
+		if skip[key] {
 			continue
 		}
 		fieldSchema, _ := props[key].(map[string]any)
+		if value == nil && !schemaHasType(fieldSchema, "null") {
+			continue
+		}
 		if s, ok := value.(string); ok && strings.TrimSpace(s) == "" && !schemaAllowsEmptyString(fieldSchema) {
 			continue
 		}

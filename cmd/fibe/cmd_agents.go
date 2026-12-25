@@ -225,6 +225,9 @@ EXAMPLES:
 			fmt.Printf("Provider:      %s (%s)\n", agent.Provider, agent.ProviderLabel)
 			fmt.Printf("Status:        %s\n", agent.Status)
 			fmt.Printf("Authenticated: %s\n", fmtBool(agent.Authenticated))
+			if agent.VPN != nil {
+				fmt.Printf("Private network: %s\n", agent.VPN.Provider)
+			}
 			fmt.Printf("Sync:          %s\n", fmtBool(agent.SyncEnabled))
 			fmt.Printf("Syscheck:      %s\n", fmtBool(agent.SyscheckEnabled))
 			fmt.Printf("Created:       %s\n", fmtTime(agent.CreatedAt))
@@ -245,6 +248,7 @@ func agentRuntimeStatusColumns(status *fibe.AgentRuntimeStatus) []string {
 }
 
 func agCreateCmd() *cobra.Command {
+	var vpn vpnFlags
 	var name, provider, modelOptions, memoryLimit, cpuLimit string
 	var prompt, systemPromptMode, mainMD, mainMDMode, mcpJSON, postInitScript, customEnv, cliVersion, providerArgs string
 	var skillToggleFlags []string
@@ -289,7 +293,7 @@ EXAMPLES:
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			params := &fibe.AgentCreateParams{Provider: provider}
-			if err := applyFromFile(params); err != nil {
+			if err := vpn.readAgentInput(params); err != nil {
 				return err
 			}
 
@@ -369,6 +373,9 @@ EXAMPLES:
 				return fmt.Errorf("required field 'name' not set")
 			}
 
+			if err := vpn.apply(cmd, &params.VPN); err != nil {
+				return err
+			}
 			agent, err := c.Agents.Create(ctx(), params)
 			if err != nil {
 				return err
@@ -382,6 +389,7 @@ EXAMPLES:
 		},
 	}
 
+	vpn.bind(cmd, false)
 	cmd.Flags().StringVar(&name, "name", "", "Agent name (required)")
 	cmd.Flags().StringVar(&provider, "provider", "gemini", "Provider: gemini, antigravity, claude-code, openai-codex, opencode (cursor disabled for creation)")
 	cmd.Flags().BoolVar(&syncEnabled, "sync", false, "Enable sync")
@@ -408,6 +416,7 @@ EXAMPLES:
 }
 
 func agUpdateCmd() *cobra.Command {
+	var vpn vpnFlags
 	var name, modelOptions, memoryLimit, cpuLimit string
 	var prompt, systemPromptMode, mainMD, mainMDMode, mcpJSON, postInitScript, customEnv, cliVersion, providerArgs string
 	var skillToggleFlags []string
@@ -445,7 +454,7 @@ EXAMPLES:
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c := newClient()
 			params := &fibe.AgentUpdateParams{}
-			if err := applyFromFile(params); err != nil {
+			if err := vpn.readAgentInput(params); err != nil {
 				return err
 			}
 			if cmd.Flags().Changed("name") {
@@ -503,6 +512,10 @@ EXAMPLES:
 			if len(toggles) > 0 {
 				params.SkillToggles = toggles
 			}
+			if err := vpn.apply(cmd, &params.VPN); err != nil {
+				return err
+			}
+			params.ClearVPN = params.ClearVPN || vpn.clear
 			agent, err := c.Agents.UpdateByIdentifier(ctx(), args[0], params)
 			if err != nil {
 				return err
@@ -516,6 +529,7 @@ EXAMPLES:
 		},
 	}
 
+	vpn.bind(cmd, true)
 	cmd.Flags().StringVar(&name, "name", "", "New Agent name")
 	cmd.Flags().BoolVar(&syncEnabled, "sync", false, "Enable or disable sync")
 	cmd.Flags().BoolVar(&syscheckEnabled, "syscheck", false, "Enable or disable system checks")
@@ -699,6 +713,9 @@ EXAMPLES:
 			fmt.Printf("Authenticated:     %s\n", fmtBool(status.Authenticated))
 			fmt.Printf("Processing:        %s\n", fmtBool(status.IsProcessing))
 			fmt.Printf("Queue count:       %d\n", status.QueueCount)
+			if v := status.VPN; v != nil {
+				fmt.Printf("VPN:               %s %s %s %s\n", v.Provider, v.State, v.Address, v.DeviceID)
+			}
 			return nil
 		},
 	}

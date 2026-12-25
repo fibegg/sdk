@@ -2,6 +2,7 @@ package fibe
 
 import (
 	"encoding/json"
+	"fmt"
 	"time"
 )
 
@@ -18,6 +19,7 @@ var ValidProviders = []string{ProviderGemini, ProviderAntigravity, ProviderClaud
 
 // Agent represents an AI agent configuration.
 type Agent struct {
+	VPN *AgentVPN `json:"vpn,omitempty"`
 	OwnershipMetadata
 	ID                        int64               `json:"id"`
 	Name                      string              `json:"name"`
@@ -73,6 +75,7 @@ type MountedFileEntry struct {
 }
 
 type AgentCreateParams struct {
+	VPN                               *AgentVPN        `json:"vpn,omitempty"`
 	Name                              string           `json:"name"`
 	Provider                          string           `json:"provider"`
 	APIKeyID                          *int64           `json:"api_key_id,omitempty"`
@@ -136,6 +139,8 @@ func (p AgentCreateParams) MarshalJSON() ([]byte, error) {
 }
 
 type AgentUpdateParams struct {
+	VPN                               *AgentVPN           `json:"vpn,omitempty"`
+	ClearVPN                          bool                `json:"-"`
 	Name                              *string             `json:"name,omitempty"`
 	APIKeyID                          *int64              `json:"api_key_id,omitempty"`
 	SyncEnabled                       *bool               `json:"sync_enabled,omitempty"`
@@ -169,6 +174,9 @@ type AgentRenameContext struct {
 }
 
 func (p AgentUpdateParams) MarshalJSON() ([]byte, error) {
+	if p.ClearVPN && p.VPN != nil {
+		return nil, fmt.Errorf("cannot both configure and clear a VPN")
+	}
 	type alias AgentUpdateParams
 	data, err := json.Marshal(alias(p))
 	if err != nil {
@@ -180,6 +188,9 @@ func (p AgentUpdateParams) MarshalJSON() ([]byte, error) {
 	}
 	if p.BuildInPublicPlaygroundIdentifier != "" {
 		body["build_in_public_playground_id"] = p.BuildInPublicPlaygroundIdentifier
+	}
+	if p.ClearVPN {
+		body["vpn"] = nil
 	}
 	return json.Marshal(body)
 }
@@ -243,6 +254,7 @@ type AgentChatSession struct {
 }
 
 type AgentRuntimeStatus struct {
+	VPN              *AgentVPNStatus     `json:"vpn,omitempty"`
 	ID               int64               `json:"id"`
 	Status           string              `json:"status"`
 	ChatURL          *string             `json:"chat_url"`

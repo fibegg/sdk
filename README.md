@@ -190,6 +190,47 @@ Explicit `false` values on supported boolean flags are preserved.
   and overflowing IDs before sending a request. Resource names work wherever a
   command accepts `<id-or-name>`.
 
+### Agent private networks
+
+Private network access is off by default. Choose one connection per Agent on a trusted
+Linux Host. Run one of these examples, then restart a running Agent to apply the change.
+
+```bash
+fibe ag update builder --vpn tailscale --vpn-token-stdin < auth-key.txt
+fibe ag update builder --vpn netbird --vpn-secret 7
+fibe ag update builder --vpn zerotier --vpn-option network_id=0123456789abcdef
+fibe ag update builder --vpn wireguard --vpn-config wg0.conf
+fibe ag update builder --no-vpn
+```
+
+The same connection options work on creation. Use `fibe ag runtime-status builder` to
+check the VPN and find the device ID for ZeroTier authorization. A WireGuard interface
+can be up before its first handshake. Use a dedicated client configuration with private
+routes and no executable hooks. Managed clients require `/dev/net/tun` and all
+providers need `NET_ADMIN` in the VPN container.
+
+In an Agent create or update request, put `vpn` under `agent`. For MCP, place it
+directly in the `fibe_resource_mutate` payload with `resource` set to `agent`.
+For example, this Enterprise update uses a saved Secret.
+
+```json
+{
+  "resource": "agent",
+  "operation": "update",
+  "payload": {
+    "id_or_name": "builder",
+    "vpn": {"provider": "netbird", "credentials": {"setup_key": {"secret_id": "7"}}}
+  }
+}
+```
+
+Enterprise copies the selected Secret when saving. Replace the connection to rotate it.
+Both editions accept `{"value": "..."}` inside each credential field. Use `auth_key`
+for Tailscale, `setup_key` for NetBird, or `config` for WireGuard. NetBird accepts
+`options.management_url` for a self-hosted HTTPS origin. ZeroTier only needs
+`options.network_id`. Omitting `vpn` preserves the connection. Send `vpn: null` to
+remove it and revoke the device in the provider if it should no longer have access.
+
 ## Output formatting
 
 Use `-o` (`--output`) to select JSON or YAML output:

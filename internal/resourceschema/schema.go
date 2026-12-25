@@ -389,6 +389,16 @@ func buildRegistry() map[string]map[string]any {
 	out["agent"]["create"] = agentCreate
 	agentUpdate := renameIdentifierFields(renameSchemaField(updateParamsSchemaFor[fibe.AgentUpdateParams]("agent_id"), "agent_id", "id_or_name", "Agent ID or name."), map[string]string{"build_in_public_playground_id": "build_in_public_playground_id_or_name"})
 	withPropertyDescription(agentUpdate, "api_key_id", "Agent-accessible Fibe API key ID used by the Agent runtime to call the Fibe API (not an LLM provider API key).")
+	for _, schema := range []map[string]any{agentCreate, agentUpdate} {
+		prop := schema["properties"].(map[string]any)["vpn"].(map[string]any)
+		prop["description"] = "Opt-in Agent private network. Use provider tailscale (auth_key), netbird (setup_key, optional options.management_url), zerotier (options.network_id), or wireguard (config). Each credentials field takes {secret_id: string} in Enterprise or {value: string}. Prefer Secret references. Set vpn to null on update to disconnect."
+		prop["required"] = []string{"provider"}
+		nested := prop["properties"].(map[string]any)
+		nested["provider"] = map[string]any{"type": "string", "minLength": 1}
+		nested["credentials"] = map[string]any{"type": "object", "additionalProperties": structSchema(reflect.TypeOf(fibe.VPNCredential{}))}
+		nested["options"] = map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}}
+	}
+	agentUpdate["properties"].(map[string]any)["vpn"].(map[string]any)["type"] = []string{"object", "null"}
 	out["agent"]["update"] = agentUpdate
 	out["agent"]["restart_chat"] = resourceActionIDSchema("id_or_name", "Agent ID or name whose active chat runtime should be restarted.")
 	out["agent"]["upload_attachment"] = agentUploadAttachmentSchema()
