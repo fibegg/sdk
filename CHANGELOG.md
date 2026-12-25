@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.13] - 2026-12-25
+
+### Added
+
+- Connect an Agent to a private network through Tailscale, NetBird, ZeroTier,
+  or WireGuard from the Go client, CLI, or MCP. Use `--vpn` when creating or
+  updating an Agent and `--no-vpn` to disconnect it. Existing Agents keep their
+  network settings when you omit these options.
+- Check the VPN status and retrieve the ZeroTier device ID with `fibe ag runtime-status`.
+  Requires Community 1.0.54 or Enterprise 1.0.72 or later.
+
 ## [0.4.12] - 2026-12-24
 
 ### Added
