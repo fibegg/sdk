@@ -49,14 +49,13 @@ require (
 	github.com/invopop/jsonschema v0.14.0 // indirect
 	github.com/mattn/go-colorable v0.1.16 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
-	github.com/mgechev/revive v1.17.1 // indirect
+	github.com/mgechev/revive v1.18.0 // indirect
 	github.com/openai/openai-go/v3 v3.111.0 // indirect
 	github.com/pb33f/go-yaml v0.2.0 // indirect
 	github.com/pb33f/ordered-map/v2 v2.3.2 // indirect
 	github.com/revive-lint/dots v1.1.1 // indirect
 	github.com/securego/gosec/v2 v2.30.0 // indirect
 	github.com/shopspring/decimal v1.6.0 // indirect
-	github.com/spf13/afero v1.16.1 // indirect
 	github.com/spf13/cast v1.11.0 // indirect
 	github.com/standard-webhooks/standard-webhooks/libraries v1.4.2 // indirect
 	github.com/tidwall/gjson v1.21.3 // indirect
