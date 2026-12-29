@@ -566,7 +566,7 @@ func writeDownload(body io.Reader, destination string) (int64, error) {
 			_ = os.Remove(tmpName)
 		}
 	}()
-	if err := tmp.Chmod(0o644); err != nil {
+	if err := tmp.Chmod(0o600); err != nil {
 		return 0, err
 	}
 	n, err := io.Copy(tmp, body)

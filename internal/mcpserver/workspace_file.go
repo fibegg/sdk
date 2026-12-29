@@ -44,7 +44,7 @@ func newWorkspaceMirror(workspacePath, filename string, source io.Reader) (io.Re
 		return nil, nil, fmt.Errorf("open workspace root: %w", err)
 	}
 	dir := filepath.Dir(clean)
-	if err := root.MkdirAll(dir, 0o755); err != nil {
+	if err := root.MkdirAll(dir, 0o750); err != nil {
 		return nil, nil, errors.Join(fmt.Errorf("create workspace directory: %w", err), root.Close())
 	}
 	if info, err := root.Lstat(clean); err == nil {
