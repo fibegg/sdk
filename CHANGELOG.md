@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.14] - 2026-12-29
+
+### Changed
+
+- Tightened downloaded file permissions (`0600`) and MCP workspace mirror directory permissions (`0750`).
+- Refreshed Community and Enterprise edition route-manifest filtering fixtures (including the Apple association route).
+- Updated Go lint and security tool dependencies (`revive` v1.18.0, `gosec` v2.31.0).
+
 ## [0.4.13] - 2026-12-25
 
 ### Added
