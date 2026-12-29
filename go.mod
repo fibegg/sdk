@@ -23,7 +23,7 @@ require (
 	cloud.google.com/go/compute/metadata v0.10.0 // indirect
 	codeberg.org/chavacava/garif v0.2.1 // indirect
 	github.com/PaesslerAG/gval v1.2.4 // indirect
-	github.com/anthropics/anthropic-sdk-go v1.84.0 // indirect
+	github.com/anthropics/anthropic-sdk-go/v2 v2.25.0 // indirect
 	github.com/bahlo/generic-list-go v0.2.0 // indirect
 	github.com/bitfield/gotestdox v0.2.3 // indirect
 	github.com/buger/jsonparser v1.7.0 // indirect
@@ -50,11 +50,11 @@ require (
 	github.com/mattn/go-colorable v0.1.16 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/mgechev/revive v1.18.0 // indirect
-	github.com/openai/openai-go/v3 v3.111.0 // indirect
+	github.com/openai/openai-go/v4 v4.15.0 // indirect
 	github.com/pb33f/go-yaml v0.2.0 // indirect
 	github.com/pb33f/ordered-map/v2 v2.3.2 // indirect
 	github.com/revive-lint/dots v1.1.1 // indirect
-	github.com/securego/gosec/v2 v2.30.0 // indirect
+	github.com/securego/gosec/v2 v2.31.0 // indirect
 	github.com/shopspring/decimal v1.6.0 // indirect
 	github.com/spf13/cast v1.11.0 // indirect
 	github.com/standard-webhooks/standard-webhooks/libraries v1.4.2 // indirect
@@ -71,6 +71,7 @@ require (
 	go.opentelemetry.io/otel/metric v1.48.0 // indirect
 	go.opentelemetry.io/otel/trace v1.48.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
+	go.yaml.in/yaml/v4 v4.0.0 // indirect
 	golang.org/x/crypto v0.62.0 // indirect
 	golang.org/x/exp/typeparams v0.0.0-20261214193729-c46b427933ef // indirect
 	golang.org/x/mod v0.44.0 // indirect
@@ -83,7 +84,7 @@ require (
 	golang.org/x/tools v0.54.0 // indirect
 	golang.org/x/vuln v1.11.0 // indirect
 	google.golang.org/api v0.319.0 // indirect
-	google.golang.org/genai v1.83.0 // indirect
+	google.golang.org/genai v1.85.0 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261214173527-5f09e1c32006 // indirect
 	google.golang.org/grpc v1.86.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
