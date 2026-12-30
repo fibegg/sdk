@@ -96,7 +96,7 @@ func TestLoginTeamSavesEachChosenWorkspaceDirectly(t *testing.T) {
 				"api_key_id":     12,
 				"owner_type":     "Team",
 				"owner_id":       3,
-				"owner_name":     "Vibrez HQ",
+				"owner_name":     "Nimvue HQ",
 				"principal_type": "Player",
 				"principal_id":   4,
 				"scopes":         []string{"hosts:read", "specs:read"},
@@ -132,12 +132,12 @@ func TestLoginTeamSavesEachChosenWorkspaceDirectly(t *testing.T) {
 	if personal.APIKey != "fibe_live_cli_personal" || personal.APIKeyID != 11 || personal.OwnerType != "Player" || personal.OwnerID != 4 {
 		t.Fatalf("personal profile = %+v", personal)
 	}
-	team := mustProfile(t, "acme-vibrez-hq")
+	team := mustProfile(t, "acme-nimvue-hq")
 	if team.APIKey != "fibe_live_cli_team" || team.APIKeyID != 12 || team.OwnerType != "Team" || team.OwnerID != 3 || team.PrincipalID != 4 {
 		t.Fatalf("team profile = %+v", team)
 	}
-	if active := newCLIConfigStore(defaultCLIConfigPath()).loadActiveForTest(t); active != "acme-vibrez-hq" {
-		t.Fatalf("active = %q, want acme-vibrez-hq", active)
+	if active := newCLIConfigStore(defaultCLIConfigPath()).loadActiveForTest(t); active != "acme-nimvue-hq" {
+		t.Fatalf("active = %q, want acme-nimvue-hq", active)
 	}
 }
 
@@ -159,7 +159,7 @@ func TestLoginTeamSingleWorkspaceUsesRequestedProfile(t *testing.T) {
 				"api_key_id":     12,
 				"owner_type":     "Team",
 				"owner_id":       3,
-				"owner_name":     "Vibrez",
+				"owner_name":     "Nimvue",
 				"principal_type": "Player",
 				"principal_id":   4,
 				"scopes":         []string{"hosts:read"},
@@ -169,15 +169,15 @@ func TestLoginTeamSingleWorkspaceUsesRequestedProfile(t *testing.T) {
 	defer srv.Close()
 
 	cmd := RootCmd()
-	cmd.SetArgs([]string{"login", "--profile", "vibrez", "--domain", srv.URL, "--team"})
+	cmd.SetArgs([]string{"login", "--profile", "nimvue", "--domain", srv.URL, "--team"})
 	if err := cmd.Execute(); err != nil {
 		t.Fatalf("login: %v", err)
 	}
-	if entry := mustProfile(t, "vibrez"); entry.OwnerType != "Team" || entry.OwnerID != 3 || entry.APIKey != "fibe_live_cli_team_only" || entry.APIKeyID != 12 {
+	if entry := mustProfile(t, "nimvue"); entry.OwnerType != "Team" || entry.OwnerID != 3 || entry.APIKey != "fibe_live_cli_team_only" || entry.APIKeyID != 12 {
 		t.Fatalf("profile = %+v, want Team 3 CLI key", entry)
 	}
-	if active := newCLIConfigStore(defaultCLIConfigPath()).loadActiveForTest(t); active != "vibrez" {
-		t.Fatalf("active = %q, want vibrez", active)
+	if active := newCLIConfigStore(defaultCLIConfigPath()).loadActiveForTest(t); active != "nimvue" {
+		t.Fatalf("active = %q, want nimvue", active)
 	}
 }
 

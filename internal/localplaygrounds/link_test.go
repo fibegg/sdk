@@ -232,7 +232,7 @@ func TestWatchedServiceDoesNotHideOrBlockPlayground(t *testing.T) {
 			t.Run(metadata.name+"/"+labels.name, func(t *testing.T) {
 				root := t.TempDir()
 				t.Setenv("HOST_ROOT", root)
-				pgDir := filepath.Join(root, "alice-vibrez--549")
+				pgDir := filepath.Join(root, "alice-nimvue--549")
 				apiDir := filepath.Join(pgDir, "repositories", "example--demo-api--31", "joan")
 				mobileDir := filepath.Join(pgDir, "repositories", "example--demo-mobile--30", "joan")
 				for _, dir := range []string{apiDir, mobileDir} {
@@ -443,7 +443,7 @@ func TestFindUsesPlaygroundLabelIDFallback(t *testing.T) {
 }
 
 func TestFindBarePlaygroundName(t *testing.T) {
-	mapPlayground := Playground{ID: "16", DirName: "map--16", Spec: "vibrez-map"}
+	mapPlayground := Playground{ID: "16", DirName: "map--16", Spec: "nimvue-map"}
 	for _, tc := range []struct {
 		name        string
 		playgrounds []Playground
@@ -458,10 +458,10 @@ func TestFindBarePlaygroundName(t *testing.T) {
 		{
 			name: "bare name is ambiguous",
 			playgrounds: []Playground{
-				{ID: "17", DirName: "map--17", Spec: "vibrez-map"}, mapPlayground,
+				{ID: "17", DirName: "map--17", Spec: "nimvue-map"}, mapPlayground,
 			},
 			target:  "map",
-			wantErr: "multiple playgrounds found matching 'map': map--16 (spec: vibrez-map, id: 16), map--17 (spec: vibrez-map, id: 17)",
+			wantErr: "multiple playgrounds found matching 'map': map--16 (spec: nimvue-map, id: 16), map--17 (spec: nimvue-map, id: 17)",
 		},
 		{
 			name:        "exact Spec wins",
@@ -517,7 +517,7 @@ func TestFindBarePlaygroundName(t *testing.T) {
 		},
 		{
 			name: "Spec prefix fallback still resolves", playgrounds: []Playground{mapPlayground},
-			target: "vibrez", wantDir: "map--16",
+			target: "nimvue", wantDir: "map--16",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
