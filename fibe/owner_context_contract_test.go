@@ -59,7 +59,7 @@ func TestOwnerContextProofMatchesCredentialResponse(t *testing.T) {
 }
 
 // sharedOwnerContextFixtureSHA256 pins the credential-metadata fixture shared with the Rails contract and
-// fibe-agent. Every repository pins the same digest; change all copies together.
+// fibe-agent-go. Every repository pins the same digest; change all copies together.
 const sharedOwnerContextFixtureSHA256 = "4aecc6625d01c2566752c3e33819ed91aa286988411d09d5b59433ab9b5a772b"
 
 type sharedOwnerContextCase struct {
