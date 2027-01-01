@@ -1,8 +1,11 @@
 package main
 
 import (
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/fibegg/sdk/fibe"
@@ -198,7 +201,7 @@ func trTriggerCmd() *cobra.Command {
 	var name string
 	var envOverridesJSON string
 	var onlyServices []string
-	var exceptServices []string
+	var exceptServices, revisions []string
 
 	cmd := &cobra.Command{
 		Use:   "trigger",
@@ -227,6 +230,21 @@ EXAMPLES:
 			c := newClient()
 			params := &fibe.TaskTriggerParams{
 				SpecIdentifier: spec,
+			}
+			for _, revision := range revisions {
+				id, sha, ok := strings.Cut(revision, "=")
+				number, err := strconv.ParseInt(id, 10, 64)
+				_, invalid := hex.DecodeString(sha)
+				if !ok || err != nil || number <= 0 || strconv.FormatInt(number, 10) != id || len(sha) != 40 || invalid != nil {
+					return fmt.Errorf("--revision requires REPOSITORY_ID=FULL_COMMIT_SHA")
+				}
+				if params.Revisions == nil {
+					params.Revisions = make(map[string]string)
+				}
+				if _, exists := params.Revisions[id]; exists {
+					return fmt.Errorf("duplicate revision for Repository %s", id)
+				}
+				params.Revisions[id] = strings.ToLower(sha)
 			}
 			if cmd.Flags().Changed("host") {
 				params.HostIdentifier = host
@@ -270,6 +288,7 @@ EXAMPLES:
 	cmd.Flags().StringVar(&name, "name", "", "Custom Task name (auto-generated if omitted)")
 	cmd.Flags().StringVar(&envOverridesJSON, "env-overrides", "", "JSON object of per-run environment overrides")
 	cmd.Flags().StringSliceVar(&onlyServices, "only-service", nil, "Run only this service name (repeatable or comma-separated)")
+	cmd.Flags().StringArrayVar(&revisions, "revision", nil, "Pin a Repository for this run (REPOSITORY_ID=FULL_COMMIT_SHA, repeatable)")
 	cmd.Flags().StringSliceVar(&exceptServices, "except-service", nil, "Exclude this service name (repeatable or comma-separated)")
 	return cmd
 }

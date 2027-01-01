@@ -447,6 +447,7 @@ func buildRegistry() map[string]map[string]any {
 	withPropertyDescription(taskTrigger, "env_overrides", "Per-run environment variable overrides for this job-mode Task run.")
 	withPropertyDescription(taskTrigger, "only_services", "Limit this job-mode Task run to these Compose service names.")
 	withPropertyDescription(taskTrigger, "except_services", "Exclude these Compose service names from this job-mode Task run.")
+	withPropertyDescription(taskTrigger, "revisions", "Map Repository IDs to full commit SHAs on the configured branches for this run.")
 	out["task"]["trigger"] = taskTrigger
 	out["task"]["rerun"] = resourceActionIDSchema("id_or_name", "Source Task ID or name to rerun.")
 	out["job_env"]["create"] = jobEnvCreateSchema()

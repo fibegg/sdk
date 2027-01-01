@@ -41,12 +41,16 @@ func TestTasksTriggerSendsRunOverrides(t *testing.T) {
 		"--env-overrides", `{"GITHUB_PAT":"secret"}`,
 		"--only-service", "tests",
 		"--except-service", "lint",
+		"--revision", "7=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 	})
 	if err := cmd.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
 
 	playground := body["playground"].(map[string]any)
+	if playground["revisions"].(map[string]any)["7"] != "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" {
+		t.Fatal("missing revision")
+	}
 	if playground["spec_id"] != "nightly-build" || playground["host_id"] != "lyke" {
 		t.Fatalf("unexpected identifiers: %#v", playground)
 	}

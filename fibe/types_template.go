@@ -255,16 +255,17 @@ type ImportTemplateUpgradeLinkedResult struct {
 }
 
 type ImportTemplateLaunchParams struct {
-	EnvPackAttachments *[]EnvPackAttachmentInput `json:"env_pack_attachments,omitempty"`
-	HostID             int64                     `json:"host_id"`
-	HostIdentifier     string                    `json:"-"`
-	Version            *int64                    `json:"version,omitempty"`
-	Name               string                    `json:"name,omitempty"`
-	PersistVolumes     *bool                     `json:"persist_volumes,omitempty"`
-	Variables          map[string]any            `json:"variables,omitempty"`
-	EnvOverrides       map[string]string         `json:"env_overrides,omitempty"`
-	ServiceSubdomains  map[string]string         `json:"service_subdomains,omitempty"`
-	Services           map[string]any            `json:"services,omitempty"`
+	GitHubInstallationID *int64                    `json:"github_installation_id,omitempty"`
+	EnvPackAttachments   *[]EnvPackAttachmentInput `json:"env_pack_attachments,omitempty"`
+	HostID               int64                     `json:"host_id"`
+	HostIdentifier       string                    `json:"-"`
+	Version              *int64                    `json:"version,omitempty"`
+	Name                 string                    `json:"name,omitempty"`
+	PersistVolumes       *bool                     `json:"persist_volumes,omitempty"`
+	Variables            map[string]any            `json:"variables,omitempty"`
+	EnvOverrides         map[string]string         `json:"env_overrides,omitempty"`
+	ServiceSubdomains    map[string]string         `json:"service_subdomains,omitempty"`
+	Services             map[string]any            `json:"services,omitempty"`
 }
 
 func (p *ImportTemplateLaunchParams) Validate() error {

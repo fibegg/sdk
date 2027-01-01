@@ -137,6 +137,7 @@ type PlaygroundCreateParams struct {
 	BuildOverridesYAML map[string]any            `json:"build_overrides_yaml,omitempty"`
 	EnvOverrides       map[string]string         `json:"env_overrides,omitempty"`
 	OnlyServices       []string                  `json:"only_services,omitempty"`
+	Revisions          map[string]string         `json:"revisions,omitempty"`
 	ExceptServices     []string                  `json:"except_services,omitempty"`
 }
 
@@ -405,6 +406,7 @@ type TaskTriggerParams struct {
 	Name               string                    `json:"name,omitempty"` // auto-generated if empty
 	EnvOverrides       map[string]string         `json:"env_overrides,omitempty"`
 	OnlyServices       []string                  `json:"only_services,omitempty"`
+	Revisions          map[string]string         `json:"revisions,omitempty"`
 	ExceptServices     []string                  `json:"except_services,omitempty"`
 }
 

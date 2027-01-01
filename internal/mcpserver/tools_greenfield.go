@@ -3,6 +3,7 @@ package mcpserver
 import (
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	"strconv"
 	"strings"
@@ -121,7 +122,20 @@ func greenfieldArgsWithClient(ctx context.Context, c *fibe.Client, args map[stri
 	if templateBody != "" && (templateID != nil || templateIdentifier != "" || templateVersionID != nil || version != "") {
 		return nil, 0, fmt.Errorf("template_body cannot be combined with template_id_or_name, template_version_id, or version")
 	}
-	repoRequest, err := resolveMCPGitHubRepoRequest(ctx, c, args, name)
+	var installation *int64
+	repoArgs := args
+	if firstStringArg(args, "repository_url", "repository", "repo") == "" {
+		if _, present := args["github_installation_id"]; present {
+			id, ok := argInt64(args, "github_installation_id")
+			if !ok || id <= 0 {
+				return nil, 0, fmt.Errorf("github_installation_id must be a positive integer")
+			}
+			installation = &id
+			repoArgs = maps.Clone(args)
+			delete(repoArgs, "github_installation_id")
+		}
+	}
+	repoRequest, err := resolveMCPGitHubRepoRequest(ctx, c, repoArgs, name)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -143,18 +157,19 @@ func greenfieldArgsWithClient(ctx context.Context, c *fibe.Client, args map[stri
 	timeout := parseDuration(argString(args, "wait_timeout"), 10*time.Minute)
 
 	params := &fibe.GreenfieldCreateParams{
-		Name:               name,
-		TemplateID:         templateID,
-		TemplateIdentifier: templateIdentifier,
-		TemplateVersionID:  templateVersionID,
-		Version:            version,
-		TemplateBody:       templateBody,
-		GitProvider:        argString(args, "git_provider"),
-		Private:            private,
-		HostID:             hostID,
-		HostIdentifier:     hostIdentifier,
-		Variables:          greenfieldVariables(args["variables"]),
-		ServiceSubdomains:  greenfieldStringMap(args["service_subdomains"]),
+		Name:                 name,
+		GitHubInstallationID: installation,
+		TemplateID:           templateID,
+		TemplateIdentifier:   templateIdentifier,
+		TemplateVersionID:    templateVersionID,
+		Version:              version,
+		TemplateBody:         templateBody,
+		GitProvider:          argString(args, "git_provider"),
+		Private:              private,
+		HostID:               hostID,
+		HostIdentifier:       hostIdentifier,
+		Variables:            greenfieldVariables(args["variables"]),
+		ServiceSubdomains:    greenfieldStringMap(args["service_subdomains"]),
 	}
 	if repoRequest != nil {
 		params.RepositoryURL = repoRequest.URL

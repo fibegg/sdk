@@ -319,3 +319,40 @@ func TestLaunchWorkflowVariants(t *testing.T) {
 		t.Fatal("missing host accepted")
 	}
 }
+
+func TestTaskAndTemplateSourceInputs(t *testing.T) {
+	const sha = "0123456789012345678901234567890123456789"
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+		}
+		if r.URL.Path == "/api/playgrounds" {
+			body, _ = body["playground"].(map[string]any)
+			if !reflect.DeepEqual(body["revisions"], map[string]any{"42": sha}) {
+				t.Errorf("Task revisions = %v", body["revisions"])
+			}
+		} else if body["github_installation_id"] != float64(7) {
+			t.Errorf("%s installation = %v", r.URL.Path, body["github_installation_id"])
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":1,"name":"fixture","status":"running"}`))
+	}))
+	defer api.Close()
+	client := fibe.NewClient(fibe.WithDisableAutoConfig(), fibe.WithDomain(api.URL), fibe.WithAPIKey("fixture"), fibe.WithMaxRetries(0))
+	ctx := context.Background()
+	_, err := dispatchResourceMutation(ctx, client, "task", "trigger", map[string]any{
+		"name": "fixture", "spec_id_or_name": float64(3), "host_id_or_name": float64(1), "revisions": map[string]any{"42": sha},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []string{"template_id_or_name", "template_version_id"} {
+		_, err = New(DefaultConfig()).runLaunch(ctx, client, map[string]any{
+			"name": "demo", field: float64(2), "host_id_or_name": float64(1), "github_installation_id": float64(7),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+}

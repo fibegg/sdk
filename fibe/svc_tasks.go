@@ -56,6 +56,7 @@ func (s *TaskService) Trigger(ctx context.Context, params *TaskTriggerParams) (*
 		EnvOverrides:       params.EnvOverrides,
 		OnlyServices:       params.OnlyServices,
 		ExceptServices:     params.ExceptServices,
+		Revisions:          params.Revisions,
 		EnvPackAttachments: params.EnvPackAttachments,
 	}
 

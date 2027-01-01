@@ -66,8 +66,8 @@ SERVICE OVERRIDES & FLAGS:
   Existing Spec launches use --service; --var, --env, --subdomain, and
   --persist-volumes are rejected for that source. --version requires --template.
   --repository, --job-mode, and Playground creation toggles require Compose or
-  Repository sources. --file, --ref, and GitHub installation selectors require
-  Repository sources. --wait-timeout requires --wait.
+  Repository sources. --file, --ref and --github-account require Repository sources.
+  --github-installation-id also works with Team templates. --wait-timeout requires --wait.
   Text supplied as @path must be readable; a failed read is never sent literally.
 
 EXAMPLES:
@@ -166,9 +166,9 @@ EXAMPLES:
 				if templateVersion != "" {
 					return fmt.Errorf("--template cannot be combined with --template-version; use one source selector")
 				}
-				result, playgroundID, err = runTemplateLaunch(c, source.Value, name, hostIdentifier, version, persistVolumes, cmd.Flags().Changed("persist-volumes"), variables, envOverrides, subdomains, serviceOverrides, refs)
+				result, playgroundID, err = runTemplateLaunch(c, githubInstallationID, source.Value, name, hostIdentifier, version, persistVolumes, cmd.Flags().Changed("persist-volumes"), variables, envOverrides, subdomains, serviceOverrides, refs)
 			case launchSourceTemplateVersion:
-				result, playgroundID, err = runTemplateVersionLaunch(c, source.Value, name, hostIdentifier, persistVolumes, cmd.Flags().Changed("persist-volumes"), variables, envOverrides, subdomains, serviceOverrides, refs)
+				result, playgroundID, err = runTemplateVersionLaunch(c, githubInstallationID, source.Value, name, hostIdentifier, persistVolumes, cmd.Flags().Changed("persist-volumes"), variables, envOverrides, subdomains, serviceOverrides, refs)
 			case launchSourceSpec:
 				result, playgroundID, err = runSpecLaunch(cmd, c, source.Value, name, hostIdentifier, serviceOverrides, refs)
 			case launchSourceCompose, launchSourceRepo:
@@ -245,7 +245,7 @@ func mergeWaitedPlaygroundResult(result any, pg *fibe.Playground) any {
 	}
 }
 
-func runTemplateLaunch(c *fibe.Client, template, name, host string, version int64, persistVolumes bool, persistChanged bool, variables map[string]any, env map[string]string, subdomains map[string]string, services map[string]*fibe.ServiceConfig, envPacks ...*[]fibe.EnvPackAttachmentInput) (*fibe.LaunchResult, int64, error) {
+func runTemplateLaunch(c *fibe.Client, installation int64, template, name, host string, version int64, persistVolumes bool, persistChanged bool, variables map[string]any, env map[string]string, subdomains map[string]string, services map[string]*fibe.ServiceConfig, envPacks ...*[]fibe.EnvPackAttachmentInput) (*fibe.LaunchResult, int64, error) {
 	params := &fibe.ImportTemplateLaunchParams{
 		EnvPackAttachments: firstLaunchEnvPacks(envPacks),
 		HostIdentifier:     host,
@@ -261,6 +261,9 @@ func runTemplateLaunch(c *fibe.Client, template, name, host string, version int6
 	if persistChanged {
 		params.PersistVolumes = &persistVolumes
 	}
+	if installation > 0 {
+		params.GitHubInstallationID = &installation
+	}
 	result, err := c.ImportTemplates.LaunchWithParamsByIdentifier(ctx(), template, params)
 	if err != nil {
 		return nil, 0, err
@@ -272,7 +275,7 @@ func runTemplateLaunch(c *fibe.Client, template, name, host string, version int6
 	return result, playgroundID, nil
 }
 
-func runTemplateVersionLaunch(c *fibe.Client, templateVersion, name, host string, persistVolumes bool, persistChanged bool, variables map[string]any, env map[string]string, subdomains map[string]string, services map[string]*fibe.ServiceConfig, envPacks ...*[]fibe.EnvPackAttachmentInput) (*fibe.GreenfieldResult, int64, error) {
+func runTemplateVersionLaunch(c *fibe.Client, installation int64, templateVersion, name, host string, persistVolumes bool, persistChanged bool, variables map[string]any, env map[string]string, subdomains map[string]string, services map[string]*fibe.ServiceConfig, envPacks ...*[]fibe.EnvPackAttachmentInput) (*fibe.GreenfieldResult, int64, error) {
 	id, err := strconv.ParseInt(strings.TrimSpace(templateVersion), 10, 64)
 	if err != nil || id <= 0 {
 		return nil, 0, fmt.Errorf("--template-version must be a positive integer ID")
@@ -289,6 +292,9 @@ func runTemplateVersionLaunch(c *fibe.Client, templateVersion, name, host string
 	}
 	if persistChanged {
 		params.PersistVolumes = &persistVolumes
+	}
+	if installation > 0 {
+		params.GitHubInstallationID = &installation
 	}
 	result, err := c.Greenfield.Create(ctx(), params)
 	if err != nil {
@@ -461,6 +467,8 @@ func validateLaunchSourceFlags(cmd *cobra.Command, kind launchSourceKind) error 
 		}
 		allowed := false
 		switch name {
+		case "github-installation-id":
+			allowed = kind == launchSourceTemplate || kind == launchSourceTemplateVersion || kind == launchSourceRepo
 		case "version":
 			allowed = kind == launchSourceTemplate
 		case "var", "env", "subdomain", "persist-volumes":

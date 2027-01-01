@@ -17938,6 +17938,12 @@
           "usage": "Run only this service name (repeatable or comma-separated)"
         },
         {
+          "name": "revision",
+          "type": "stringArray",
+          "default": "[]",
+          "usage": "Pin a Repository for this run (REPOSITORY_ID=FULL_COMMIT_SHA, repeatable)"
+        },
+        {
           "name": "spec",
           "type": "string",
           "default": "",

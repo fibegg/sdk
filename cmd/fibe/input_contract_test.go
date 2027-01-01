@@ -126,6 +126,9 @@ func TestLaunchSupportedSourcePayloads(t *testing.T) {
 			if source != "spec" {
 				args = append(args, "--var", "EMPTY=", "--env", "EMPTY=", "--subdomain", "web=fixture", "--persist-volumes=false")
 			}
+			if source == "template" || source == "template-version" {
+				args = append(args, "--github-installation-id=123")
+			}
 			if source == "template" {
 				args = append(args, "--version=2")
 			}
@@ -143,6 +146,9 @@ func TestLaunchSupportedSourcePayloads(t *testing.T) {
 			}
 			if source == "spec" {
 				posted = posted["playground"].(map[string]any)
+			}
+			if (source == "template" || source == "template-version") && posted["github_installation_id"] != float64(123) {
+				t.Fatalf("installation missing: %#v", posted)
 			}
 			if posted["services"] == nil {
 				t.Fatalf("service override omitted: %#v", posted)
@@ -169,7 +175,7 @@ func TestLaunchSourceSpecificFlagsFailBeforeLookup(t *testing.T) {
 		flags  [][]string
 	}{
 		{[]string{"--spec", "fixture"}, [][]string{{"--var", "A=x"}, {"--env", "A=x"}, {"--subdomain", "web=x"}, {"--persist-volumes=false"}, {"--version=2"}, {"--repository", "repo=2"}, {"--job-mode=false"}}},
-		{[]string{"--template", "fixture"}, [][]string{{"--file", "x"}, {"--ref", "main"}, {"--github-account", "owner"}, {"--github-installation-id=2"}, {"--repository", "repo=2"}, {"--create-playground=false"}, {"--no-create-playground=false"}, {"--job-mode=false"}}},
+		{[]string{"--template", "fixture"}, [][]string{{"--file", "x"}, {"--ref", "main"}, {"--github-account", "owner"}, {"--repository", "repo=2"}, {"--create-playground=false"}, {"--no-create-playground=false"}, {"--job-mode=false"}}},
 		{[]string{"--template-version", "2"}, [][]string{{"--version=2"}, {"--file", "x"}, {"--job-mode"}}},
 		{[]string{"--compose", "services: {}"}, [][]string{{"--file", "x"}, {"--ref", "main"}, {"--github-account", "owner"}, {"--github-installation-id=2"}, {"--version=2"}}},
 		{[]string{"--repo", "owner/repo"}, [][]string{{"--version=2"}}},

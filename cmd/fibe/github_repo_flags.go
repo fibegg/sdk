@@ -64,7 +64,7 @@ func resolveGitHubRepoRequest(cmd *cobra.Command, c *fibe.Client, args []string,
 	}
 
 	if repository == "" {
-		if cmd.Flags().Changed("ref") || cmd.Flags().Changed("file") || cmd.Flags().Changed("github-account") || cmd.Flags().Changed("github-installation-id") {
+		if cmd.Flags().Changed("ref") || cmd.Flags().Changed("file") || cmd.Flags().Changed("github-account") || (cmd.Flags().Changed("github-installation-id") && cmd.Name() != "greenfield") {
 			return nil, fmt.Errorf("--ref, --file, --github-account, and --github-installation-id require a GitHub repository argument or repository_url payload")
 		}
 		return nil, nil

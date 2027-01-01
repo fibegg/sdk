@@ -149,6 +149,13 @@ func launchTemplateArgs(ctx context.Context, c *fibe.Client, args map[string]any
 		v := argBool(args, "persist_volumes")
 		params.PersistVolumes = &v
 	}
+	if _, present := args["github_installation_id"]; present {
+		id, ok := argInt64(args, "github_installation_id")
+		if !ok || id <= 0 {
+			return nil, fmt.Errorf("github_installation_id must be a positive integer")
+		}
+		params.GitHubInstallationID = &id
+	}
 	return c.ImportTemplates.LaunchWithParamsByIdentifier(ctx, identifier, params)
 }
 
@@ -180,6 +187,13 @@ func launchTemplateVersionArgs(ctx context.Context, c *fibe.Client, args map[str
 	if _, ok := args["persist_volumes"]; ok {
 		v := argBool(args, "persist_volumes")
 		params.PersistVolumes = &v
+	}
+	if _, present := args["github_installation_id"]; present {
+		id, ok := argInt64(args, "github_installation_id")
+		if !ok || id <= 0 {
+			return nil, fmt.Errorf("github_installation_id must be a positive integer")
+		}
+		params.GitHubInstallationID = &id
 	}
 	return c.Greenfield.Create(ctx, params)
 }
