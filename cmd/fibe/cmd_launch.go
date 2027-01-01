@@ -268,11 +268,10 @@ func runTemplateLaunch(c *fibe.Client, installation int64, template, name, host 
 	if err != nil {
 		return nil, 0, err
 	}
-	playgroundID := result.ID
-	if playgroundID == 0 {
-		playgroundID = result.PlaygroundID
+	if result.ID <= 0 {
+		return nil, 0, fmt.Errorf("template launch response is missing its Playground admission ID")
 	}
-	return result, playgroundID, nil
+	return result, result.ID, nil
 }
 
 func runTemplateVersionLaunch(c *fibe.Client, installation int64, templateVersion, name, host string, persistVolumes bool, persistChanged bool, variables map[string]any, env map[string]string, subdomains map[string]string, services map[string]*fibe.ServiceConfig, envPacks ...*[]fibe.EnvPackAttachmentInput) (*fibe.GreenfieldResult, int64, error) {

@@ -3,7 +3,6 @@ package fibe
 import "encoding/json"
 
 // LaunchResult contains the created spec, playground, and imported Repositories.
-// Legacy fields remain for source compatibility but are not populated by the API.
 type LaunchResult struct {
 	SpecID              int64   `json:"spec_id,omitempty"`
 	PlaygroundID        int64   `json:"playground_id,omitempty"`
@@ -11,26 +10,6 @@ type LaunchResult struct {
 
 	// ID is the Playground ID in a template launch admission receipt.
 	ID int64 `json:"id,omitempty"`
-
-	// Legacy fields retained for compatibility.
-	Status string `json:"status,omitempty"`
-	Name   string `json:"name,omitempty"`
-}
-
-func (r *LaunchResult) UnmarshalJSON(data []byte) error {
-	type alias LaunchResult
-	var raw struct {
-		alias
-		LegacySpecID int64 `json:"specs_created,omitempty"`
-	}
-	if err := json.Unmarshal(data, &raw); err != nil {
-		return err
-	}
-	*r = LaunchResult(raw.alias)
-	if r.SpecID == 0 {
-		r.SpecID = raw.LegacySpecID
-	}
-	return nil
 }
 
 type LaunchParams struct {

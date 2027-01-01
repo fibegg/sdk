@@ -54,7 +54,6 @@ var defaultPollOpts = AsyncPollOptions{
 // PollAsync polls a status URL until the async operation completes or times out.
 // The statusPath must be an absolute API path like "/api/async_requests/uuid".
 // Unknown or malformed envelope states return the preserved result and an error.
-// A plain successful non-envelope payload remains a legacy success response.
 // The documented error state is returned in AsyncResult (with a nil Go error);
 // doAsync converts it to APIError for mutation-service callers.
 func (c *Client) PollAsync(ctx context.Context, statusPath string, opts *AsyncPollOptions) (*AsyncResult, error) {
@@ -154,28 +153,11 @@ func (c *Client) pollAsyncOnce(ctx context.Context, statusPath string) (*AsyncRe
 		return &AsyncResult{Status: "missing", Payload: raw}, nil
 	}
 
-	if resp.StatusCode == http.StatusUnprocessableEntity {
-		if c.breaker != nil {
-			c.breaker.releaseProbe()
-		}
-		if result, ok := asyncResultFromRaw(raw); ok {
-			if result.Status == "" {
-				result.Status = "error"
-			}
-			return result, nil
-		}
-		return asyncErrorResultFromAPIError(resp.StatusCode, raw, resp.Header.Get("X-Request-Id")), nil
-	}
-
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		if c.breaker != nil {
 			c.breaker.recordSuccess()
 		}
-		result, ok := asyncResultFromRaw(raw)
-		if !ok {
-			result = &AsyncResult{Status: "success", Payload: raw}
-		}
-		return result, nil
+		return asyncResultFromRaw(raw), nil
 	}
 
 	if c.breaker != nil && resp.StatusCode >= 500 {
@@ -186,66 +168,16 @@ func (c *Client) pollAsyncOnce(ctx context.Context, statusPath string) (*AsyncRe
 	return nil, apiErrorFromRaw(resp.StatusCode, raw, resp.Header.Get("X-Request-Id"))
 }
 
-func asyncResultFromRaw(raw map[string]any) (*AsyncResult, bool) {
-	statusValue, hasStatus := raw["status"]
-	status, _ := statusValue.(string)
-	result := &AsyncResult{
-		RequestID: stringFromMap(raw, "request_id"),
-		Status:    status,
-		StatusURL: stringFromMap(raw, "status_url"),
-		Payload:   raw,
-	}
-	result.ErrorCode = stringFromMap(raw, "error_code")
-	result.ErrorStatus = intFromMap(raw, "error_status")
-	result.ErrorDetails = mapFromMap(raw, "error_details")
-
-	if status == "success" {
-		result.Payload = raw
-		return result, true
-	}
-
-	if errText, ok := raw["error"].(string); ok {
-		if result.Status == "" {
-			result.Status = "error"
-		}
-		result.Error = errText
-		return result, true
-	}
-
-	if errObj, ok := raw["error"].(map[string]any); ok {
-		if result.Status == "" {
-			result.Status = "error"
-		}
-		result.Error = stringFromMap(errObj, "message")
-		if result.ErrorCode == "" {
-			result.ErrorCode = stringFromMap(errObj, "code")
-		}
-		if result.ErrorDetails == nil {
-			result.ErrorDetails = mapFromMap(errObj, "details")
-		}
-		return result, true
-	}
-
-	if hasStatus || result.RequestID != "" || result.StatusURL != "" {
-		if result.IsPending() {
-			return result, true
-		}
-		result.Payload = raw
-		return result, true
-	}
-
-	return result, false
-}
-
-func asyncErrorResultFromAPIError(statusCode int, raw map[string]any, requestID string) *AsyncResult {
-	apiErr := apiErrorFromRaw(statusCode, raw, requestID)
+func asyncResultFromRaw(raw map[string]any) *AsyncResult {
 	return &AsyncResult{
-		Status:       "error",
+		RequestID:    stringFromMap(raw, "request_id"),
+		Status:       stringFromMap(raw, "status"),
+		StatusURL:    stringFromMap(raw, "status_url"),
 		Payload:      raw,
-		Error:        apiErr.Message,
-		ErrorCode:    apiErr.Code,
-		ErrorStatus:  apiErr.StatusCode,
-		ErrorDetails: apiErr.Details,
+		Error:        stringFromMap(raw, "error"),
+		ErrorCode:    stringFromMap(raw, "error_code"),
+		ErrorStatus:  intFromMap(raw, "error_status"),
+		ErrorDetails: mapFromMap(raw, "error_details"),
 	}
 }
 

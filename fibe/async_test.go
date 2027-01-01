@@ -185,11 +185,9 @@ func TestPollAsync_Legacy422AsyncErrorPayload(t *testing.T) {
 		Interval: 50 * time.Millisecond,
 		Timeout:  1 * time.Second,
 	})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if result.Status != "error" || result.Error != "remote command failed" {
-		t.Fatalf("expected async error result, got %#v", result)
+	var apiErr *APIError
+	if result != nil || !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusUnprocessableEntity {
+		t.Fatalf("expected HTTP error instead of a poll result, got %#v %v", result, err)
 	}
 }
 
@@ -210,14 +208,9 @@ func TestPollAsync_Legacy422APIErrorPayload(t *testing.T) {
 		Interval: 50 * time.Millisecond,
 		Timeout:  1 * time.Second,
 	})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if result.Status != "error" || result.Error != "connection refused" {
-		t.Fatalf("expected API error converted to async error, got %#v", result)
-	}
-	if result.ErrorCode != "REMOTE_REQUEST_FAILED" {
-		t.Fatalf("expected converted error code, got %q", result.ErrorCode)
+	var apiErr *APIError
+	if result != nil || !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusUnprocessableEntity {
+		t.Fatalf("expected HTTP error instead of a poll result, got %#v %v", result, err)
 	}
 }
 

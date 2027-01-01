@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.16] - 2027-01-01
+
+### Breaking changes
+
+- Credentials use named profiles only. Replace domain-based store calls with `GetProfile`, `SetProfile`, `ListProfiles` and `DeleteProfile`. Sign in again with `fibe auth login --profile <name> --domain <url>` if you have a domain-only file.
+- Launch responses use `spec_id` and `playground_id`. Template admissions use `id`. Removed unused launch name and status fields.
+- Async polls require a status envelope. HTTP 422 returns an API error. Webhooks use a flat JSON object, `X-Webhook-Event` and a `sha256=` signature in `X-Webhook-Signature`.
+
 ## [0.4.15] - 2027-01-01
 
 ### Added

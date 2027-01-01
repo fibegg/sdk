@@ -1183,19 +1183,9 @@
       "signature": "func (c *Client) WithKey(apiKey string) *Client"
     },
     {
-      "id": "method.CredentialStore.Delete",
-      "kind": "method",
-      "signature": "func (s *CredentialStore) Delete(domain string) error"
-    },
-    {
       "id": "method.CredentialStore.DeleteProfile",
       "kind": "method",
       "signature": "func (s *CredentialStore) DeleteProfile(profile string) error"
-    },
-    {
-      "id": "method.CredentialStore.Get",
-      "kind": "method",
-      "signature": "func (s *CredentialStore) Get(domain string) (*CredentialEntry, error)"
     },
     {
       "id": "method.CredentialStore.GetProfile",
@@ -1203,19 +1193,9 @@
       "signature": "func (s *CredentialStore) GetProfile(profile string) (*CredentialEntry, error)"
     },
     {
-      "id": "method.CredentialStore.List",
-      "kind": "method",
-      "signature": "func (s *CredentialStore) List() (map[string]*CredentialEntry, error)"
-    },
-    {
       "id": "method.CredentialStore.ListProfiles",
       "kind": "method",
       "signature": "func (s *CredentialStore) ListProfiles() (map[string]*CredentialEntry, error)"
-    },
-    {
-      "id": "method.CredentialStore.Set",
-      "kind": "method",
-      "signature": "func (s *CredentialStore) Set(entry *CredentialEntry) error"
     },
     {
       "id": "method.CredentialStore.SetProfile",
@@ -1781,11 +1761,6 @@
       "id": "method.LaunchParams.Validate",
       "kind": "method",
       "signature": "func (p *LaunchParams) Validate() error"
-    },
-    {
-      "id": "method.LaunchResult.UnmarshalJSON",
-      "kind": "method",
-      "signature": "func (r *LaunchResult) UnmarshalJSON(data []byte) error"
     },
     {
       "id": "method.LaunchService.Create",
@@ -3225,7 +3200,7 @@
     {
       "id": "type.LaunchResult",
       "kind": "type",
-      "signature": "type LaunchResult struct {\n\tSpecID              int64   `json:\"spec_id,omitempty\"`\n\tPlaygroundID        int64   `json:\"playground_id,omitempty\"`\n\tRepositoriesCreated []int64 `json:\"repositories_created,omitempty\"`\n\n\tID int64 `json:\"id,omitempty\"`\n\n\tStatus string `json:\"status,omitempty\"`\n\tName   string `json:\"name,omitempty\"`\n}"
+      "signature": "type LaunchResult struct {\n\tSpecID              int64   `json:\"spec_id,omitempty\"`\n\tPlaygroundID        int64   `json:\"playground_id,omitempty\"`\n\tRepositoriesCreated []int64 `json:\"repositories_created,omitempty\"`\n\n\tID int64 `json:\"id,omitempty\"`\n}"
     },
     {
       "id": "type.LaunchService",

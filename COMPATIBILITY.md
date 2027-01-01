@@ -7,7 +7,9 @@ The historical baseline manifest in
 [`contracts/go-public-api-v0.2.45.json`](contracts/go-public-api-v0.2.45.json)
 is checked by the compatibility test, which applies the approved domain renames
 in memory and rejects any removal or exported signature or struct layout change
-outside explicitly approved additive fields. New declarations remain additive.
+outside explicitly approved changes. Version 0.4.16 removes the domain-keyed
+credential methods and obsolete launch decoding and fields. See the
+[changelog](CHANGELOG.md) for the corresponding wire format changes.
 The generated Go, REST, CLI, and MCP manifests in
 [`contracts/`](contracts/README.md) describe the current release surface.
 

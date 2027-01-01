@@ -12,7 +12,7 @@ import (
 	"testing"
 )
 
-func TestOwnerContextProfileDoesNotReplacePersonalDomainCredential(t *testing.T) {
+func TestOwnerContextProfileDoesNotReplacePersonalCredential(t *testing.T) {
 	store := NewCredentialStore(filepath.Join(t.TempDir(), "credentials.json"))
 	personal := &CredentialEntry{APIKey: "fixture-personal", Domain: "example.test"}
 	if err := store.SetProfile("personal", personal); err != nil {
@@ -23,9 +23,9 @@ func TestOwnerContextProfileDoesNotReplacePersonalDomainCredential(t *testing.T)
 	if err := store.SetProfile("team", team); err != nil {
 		t.Fatal(err)
 	}
-	got, err := store.Get("example.test")
+	got, err := store.GetProfile("personal")
 	if err != nil || got.APIKey != "fixture-personal" {
-		t.Fatal("team profile replaced personal domain lookup")
+		t.Fatal("team profile replaced personal profile")
 	}
 	stored, err := store.GetProfile("team")
 	if err != nil || stored.OwnerType != "Team" || stored.OwnerID != 19 || stored.PrincipalID != 31 {

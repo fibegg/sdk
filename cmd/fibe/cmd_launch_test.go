@@ -103,7 +103,7 @@ func TestTemplateLaunchWaitPollsAdmissionID(t *testing.T) {
 	for _, tc := range []struct{ name, receipt string }{
 		{"admission ID", `{"id":515}`},
 		{"admission ID takes precedence", `{"id":515,"playground_id":516}`},
-		{"legacy playground ID", `{"playground_id":515}`},
+		{"missing admission ID", `{"playground_id":515}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			setupAuthTest(t)
@@ -127,7 +127,14 @@ func TestTemplateLaunchWaitPollsAdmissionID(t *testing.T) {
 			cmd := launchCmd()
 			cmd.SetErr(&bytes.Buffer{})
 			cmd.SetArgs([]string{"--template", "starter", "--name", "demo", "--host", "office", "--wait", "--wait-timeout", "1s"})
-			if _, err := captureStdout(cmd.Execute); err != nil {
+			_, err := captureStdout(cmd.Execute)
+			if tc.name == "missing admission ID" {
+				if err == nil || polled.Load() {
+					t.Fatalf("expected missing admission error without polling, got %v", err)
+				}
+				return
+			}
+			if err != nil {
 				t.Fatal(err)
 			}
 			if !polled.Load() {

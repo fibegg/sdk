@@ -123,11 +123,6 @@ func loadClientAuthConfig(cfg *clientConfig) {
 			}
 		}
 	}
-	if cfg.apiKey == "" && strings.TrimSpace(cfg.domain) != "" {
-		if entry, err := credentials.Get(cfg.domain); err == nil && entry != nil {
-			cfg.apiKey = entry.APIKey
-		}
-	}
 }
 
 func newClientFromConfig(cfg *clientConfig) *Client {

@@ -57,6 +57,11 @@ func TestV03PreservesExistingAPIOutsideApprovedFeatures(t *testing.T) {
 		}
 		signature := canonicalDomainDeclaration(declaration.Signature)
 		switch declaration.ID {
+		case "method.LaunchResult.UnmarshalJSON", "method.CredentialStore.Get", "method.CredentialStore.Set", "method.CredentialStore.List", "method.CredentialStore.Delete":
+			// v0.4.16 dropped domain-only credential storage and obsolete launch decoding.
+			continue
+		case "type.LaunchResult":
+			signature = strings.Replace(signature, "\tStatus string `json:\"status,omitempty\"`\n\tName   string `json:\"name,omitempty\"`\n", "", 1)
 		case "const.DefaultProfileDomain":
 			signature = strings.Replace(signature, `"fibe.gg"`, `""`, 1)
 		case "var.ValidProviders":

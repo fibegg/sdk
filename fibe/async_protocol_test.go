@@ -44,11 +44,8 @@ func TestPollAsyncMissingEnvelopeStatusAndLegacyPlainPayload(t *testing.T) {
 		c := NewClient(WithBaseURL(srv.URL), WithAPIKey("synthetic"), WithMaxRetries(0))
 		result, err := c.PollAsync(context.Background(), "/status", nil)
 		srv.Close()
-		if envelope && (err == nil || result == nil || result.Status == "success") {
-			t.Fatalf("missing status accepted: %#v %v", result, err)
-		}
-		if !envelope && (err != nil || result.Status != "success" || result.Payload["id"] != float64(12)) {
-			t.Fatalf("legacy payload rejected: %#v %v", result, err)
+		if err == nil || result == nil || result.Status != "" || result.Payload["id"] != float64(12) {
+			t.Fatalf("unrecognized poll result accepted or discarded: %#v %v", result, err)
 		}
 	}
 }

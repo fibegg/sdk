@@ -27,8 +27,8 @@ func TestLaunch_Create(t *testing.T) {
 			}
 			requireNoError(t, err)
 		}
-		if result.SpecID == 0 && result.PlaygroundID == 0 && result.ID == 0 {
-			t.Fatalf("launch response did not include a spec, playground, or legacy resource ID: %#v", result)
+		if result.SpecID == 0 && result.PlaygroundID == 0 {
+			t.Fatalf("launch response did not include a Spec or Playground ID: %#v", result)
 		}
 		if result.SpecID != 0 {
 			t.Cleanup(func() { c.Specs.Delete(ctx(), result.SpecID) })
@@ -55,8 +55,8 @@ func TestLaunch_Create(t *testing.T) {
 			}
 			requireNoError(t, err)
 		}
-		if result.SpecID == 0 && result.PlaygroundID == 0 && result.ID == 0 {
-			t.Fatalf("job-mode launch response did not include a spec, playground, or legacy resource ID: %#v", result)
+		if result.SpecID == 0 && result.PlaygroundID == 0 {
+			t.Fatalf("job-mode launch response did not include a Spec or Playground ID: %#v", result)
 		}
 		if result.SpecID != 0 {
 			t.Cleanup(func() { c.Specs.Delete(ctx(), result.SpecID) })

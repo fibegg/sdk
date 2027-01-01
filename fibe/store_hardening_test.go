@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 )
@@ -18,16 +19,16 @@ func TestCredentialStoreIsAtomicPrivateAndReturnsCopies(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config", "credentials.json")
 	store := NewCredentialStore(path)
 	entry := &CredentialEntry{APIKey: "secret", Domain: "fibe.gg"}
-	if err := store.Set(entry); err != nil {
+	if err := store.SetProfile("work", entry); err != nil {
 		t.Fatal(err)
 	}
 	entry.APIKey = "mutated"
-	got, err := store.Get("fibe.gg")
+	got, err := store.GetProfile("work")
 	if err != nil || got.APIKey != "secret" {
 		t.Fatalf("stored entry=%#v err=%v", got, err)
 	}
 	got.APIKey = "caller mutation"
-	again, err := store.Get("fibe.gg")
+	again, err := store.GetProfile("work")
 	if err != nil || again.APIKey != "secret" {
 		t.Fatalf("store leaked mutable entry=%#v err=%v", again, err)
 	}
@@ -193,5 +194,31 @@ func TestStoresReadWhenLockFilesAreNotWritable(t *testing.T) {
 	}
 	if err := credentials.SetProfile("other", &CredentialEntry{APIKey: "x", Domain: "fibe.gg"}); !errors.Is(err, fs.ErrPermission) {
 		t.Fatalf("SetProfile without the lock = %v, want a permission error", err)
+	}
+}
+
+func TestCredentialsIgnoreDomainKeysAndAllowProfileLogin(t *testing.T) {
+	filename := filepath.Join(t.TempDir(), "credentials.json")
+	if err := os.WriteFile(filename, []byte(`{"domains":{"fibe.gg":{"domain":"fibe.gg","api_key":"fixture"}}}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	store := NewCredentialStore(filename)
+	for _, key := range []string{"default", "fibe.gg"} {
+		if entry, err := store.GetProfile(key); err != nil || entry != nil {
+			t.Fatalf("imported domain credential %q: %v", key, err)
+		}
+	}
+	if profiles, err := store.ListProfiles(); err != nil || len(profiles) != 0 {
+		t.Fatalf("imported domain list: %v", err)
+	}
+	if err := store.SetProfile("default", &CredentialEntry{Domain: "fibe.gg", APIKey: "current"}); err != nil {
+		t.Fatal(err)
+	}
+	if entry, err := store.GetProfile("default"); err != nil || entry == nil || entry.APIKey != "current" {
+		t.Fatalf("profile login failed: %v", err)
+	}
+	data, err := os.ReadFile(filename)
+	if err != nil || strings.Contains(string(data), `"domains"`) {
+		t.Fatalf("unexpected domain mirror: %v", err)
 	}
 }

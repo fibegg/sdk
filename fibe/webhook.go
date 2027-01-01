@@ -19,8 +19,7 @@ type WebhookPayload struct {
 
 // VerifyWebhookSignature verifies the HMAC-SHA256 signature on a webhook request.
 // Native deliveries use X-Webhook-Signature and a flat JSON body. The returned
-// Data contains that body and Event comes from X-Webhook-Event. Legacy wrapped
-// deliveries signed with X-Fibe-Signature keep their original representation.
+// Data contains that body and Event comes from X-Webhook-Event.
 // It does NOT check payload age: use VerifyWebhookSignatureWithMaxAge for replay protection.
 func VerifyWebhookSignature(r *http.Request, secret string) (*WebhookPayload, error) {
 	return VerifyWebhookSignatureWithMaxAge(r, secret, 0)
@@ -38,18 +37,13 @@ func VerifyWebhookSignatureWithMaxAge(r *http.Request, secret string, maxAge tim
 	if r == nil || r.Body == nil {
 		return nil, fmt.Errorf("fibe: webhook request body is missing")
 	}
-	signature := r.Header.Get("X-Fibe-Signature")
-	native := signature == ""
-	if native {
-		header := r.Header.Get("X-Webhook-Signature")
-		if header == "" {
-			return nil, fmt.Errorf("fibe: missing webhook signature header")
-		}
-		var ok bool
-		signature, ok = strings.CutPrefix(header, "sha256=")
-		if !ok {
-			return nil, fmt.Errorf("fibe: invalid signature")
-		}
+	header := r.Header.Get("X-Webhook-Signature")
+	if header == "" {
+		return nil, fmt.Errorf("fibe: missing webhook signature header")
+	}
+	signature, ok := strings.CutPrefix(header, "sha256=")
+	if !ok {
+		return nil, fmt.Errorf("fibe: invalid signature")
 	}
 
 	body, err := readLimited(r.Body, maxErrorBody, "webhook body")
@@ -69,29 +63,25 @@ func VerifyWebhookSignatureWithMaxAge(r *http.Request, secret string, maxAge tim
 	}
 
 	var payload WebhookPayload
-	if native {
-		if err := json.Unmarshal(body, &payload.Data); err != nil {
-			return nil, fmt.Errorf("fibe: decode payload: %w", err)
-		}
-		if payload.Data == nil {
-			return nil, fmt.Errorf("fibe: webhook payload must be an object")
-		}
-		payload.Event = r.Header.Get("X-Webhook-Event")
-		if payload.Event == "" {
-			return nil, fmt.Errorf("fibe: missing X-Webhook-Event header")
-		}
-		switch timestamp := payload.Data["timestamp"].(type) {
-		case string:
-			payload.Timestamp = timestamp
-		case float64:
-			seconds := int64(timestamp)
-			if float64(seconds) != timestamp {
-				return nil, fmt.Errorf("fibe: invalid Unix timestamp")
-			}
-			payload.Timestamp = time.Unix(seconds, 0).UTC().Format(time.RFC3339)
-		}
-	} else if err := json.Unmarshal(body, &payload); err != nil {
+	if err := json.Unmarshal(body, &payload.Data); err != nil {
 		return nil, fmt.Errorf("fibe: decode payload: %w", err)
+	}
+	if payload.Data == nil {
+		return nil, fmt.Errorf("fibe: webhook payload must be an object")
+	}
+	payload.Event = r.Header.Get("X-Webhook-Event")
+	if payload.Event == "" {
+		return nil, fmt.Errorf("fibe: missing X-Webhook-Event header")
+	}
+	switch timestamp := payload.Data["timestamp"].(type) {
+	case string:
+		payload.Timestamp = timestamp
+	case float64:
+		seconds := int64(timestamp)
+		if float64(seconds) != timestamp {
+			return nil, fmt.Errorf("fibe: invalid Unix timestamp")
+		}
+		payload.Timestamp = time.Unix(seconds, 0).UTC().Format(time.RFC3339)
 	}
 
 	if maxAge > 0 {

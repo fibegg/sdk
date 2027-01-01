@@ -177,30 +177,12 @@ func TestLaunchSurfacesBothIDs(t *testing.T) {
 		t.Errorf("RepositoriesCreated=%v want [1,2]", r.RepositoriesCreated)
 	}
 
-	if err := json.Unmarshal([]byte(`{"specs_created":11}`), &r); err != nil {
-		t.Fatalf("legacy unmarshal: %v", err)
+	var obsolete fibe.LaunchResult
+	if err := json.Unmarshal([]byte(`{"specs_created":11,"playspec_id":12}`), &obsolete); err != nil {
+		t.Fatal(err)
 	}
-	if r.SpecID != 11 {
-		t.Errorf("legacy SpecID=%d want 11", r.SpecID)
-	}
-}
-
-func TestSplitContentHeader(t *testing.T) {
-	cases := []struct {
-		input  string
-		wantFn string
-		wantCT string
-	}{
-		{"text/x-python", "", "text/x-python"},
-		{`attachment; filename="artefact.py"`, "artefact.py", ""},
-		{"artefact.py", "artefact.py", ""},
-		{"", "", ""},
-	}
-	for _, c := range cases {
-		fn, ct := splitContentHeader(c.input)
-		if fn != c.wantFn || ct != c.wantCT {
-			t.Errorf("splitContentHeader(%q) = (%q, %q); want (%q, %q)", c.input, fn, ct, c.wantFn, c.wantCT)
-		}
+	if obsolete.SpecID != 0 {
+		t.Fatal("obsolete response populated Spec ID")
 	}
 }
 

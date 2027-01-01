@@ -202,17 +202,17 @@ func TestClient_Retry(t *testing.T) {
 
 func TestClient_NoRetryOnRequestTimeout(t *testing.T) {
 	var attempts atomic.Int32
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	// Count transport attempts before waiting for the real client deadline.
+	// A loopback listener may never be scheduled within the request timeout.
+	transport := transportFunc(func(r *http.Request) (*http.Response, error) {
 		attempts.Add(1)
-		time.Sleep(75 * time.Millisecond)
-		w.WriteHeader(200)
-		json.NewEncoder(w).Encode(listEnv([]Playground{}))
-	}))
-	defer srv.Close()
-
+		<-r.Context().Done()
+		return nil, r.Context().Err()
+	})
 	c := NewClient(
 		WithAPIKey("test"),
-		WithBaseURL(srv.URL),
+		WithBaseURL("https://example.test"),
+		WithHTTPClient(&http.Client{Transport: transport}),
 		WithTimeout(10*time.Millisecond),
 		WithMaxRetries(3),
 		WithRetryDelay(time.Millisecond, time.Millisecond),

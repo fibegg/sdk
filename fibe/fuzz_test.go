@@ -32,7 +32,8 @@ func FuzzWebhookParsing(f *testing.F) {
 		if err != nil {
 			t.Skip()
 		}
-		req.Header.Set("X-Fibe-Signature", hex.EncodeToString(mac.Sum(nil)))
+		req.Header.Set("X-Webhook-Signature", "sha256="+hex.EncodeToString(mac.Sum(nil)))
+		req.Header.Set("X-Webhook-Event", "playground.created")
 		payload, err := VerifyWebhookSignature(req, "fuzz-secret")
 		if err == nil {
 			_, _ = ParseWebhookData(payload)

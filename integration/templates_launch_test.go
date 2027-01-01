@@ -49,8 +49,8 @@ func TestImportTemplates_Launch(t *testing.T) {
 			}
 			requireNoError(t, err)
 		}
-		if result.ID == 0 && result.Name == "" && result.Status == "" {
-			t.Error("expected at least one of ID/Name/Status in LaunchResult")
+		if result.ID == 0 {
+			t.Error("expected a Playground admission ID in LaunchResult")
 		}
 		if result.ID != 0 {
 			t.Cleanup(func() { c.Playgrounds.Delete(ctx(), result.ID) })

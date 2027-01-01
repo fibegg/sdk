@@ -79,6 +79,9 @@ Credentials are stored in `$XDG_CONFIG_HOME/fibe/credentials.json` (default
 `$XDG_CONFIG_HOME/fibe/config.json` (default `~/.config/fibe/config.json`).
 `FIBE_DOMAIN` supplies the domain when the selected profile lacks one.
 `FIBE_API_KEY` is a CI fallback when no profile is configured.
+If your credentials predate named profiles, sign in again using
+`fibe auth login --profile <name> --domain <url>` for each installation.
+Old domain-only entries are ignored. Use `fibe auth status` to verify the selected profile.
 
 ## CLI examples
 

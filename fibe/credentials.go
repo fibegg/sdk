@@ -7,8 +7,7 @@ import (
 	"path/filepath"
 )
 
-// CredentialEntry holds a stored API key for a domain and, for modern CLI
-// auth, an optional named profile.
+// CredentialEntry stores the API key and owner context for a named profile.
 type CredentialEntry struct {
 	CredentialContext
 	APIKey   string `json:"api_key"`
@@ -17,14 +16,12 @@ type CredentialEntry struct {
 	Profile  string `json:"profile,omitempty"`
 }
 
-// CredentialStore persists named profiles and the legacy domain map used by
-// older CLIs and ambient SDK lookup.
+// CredentialStore persists named profiles.
 type CredentialStore struct {
 	path string
 }
 
 type credentialFile struct {
-	Domains  map[string]*CredentialEntry `json:"domains,omitempty"`
 	Profiles map[string]*CredentialEntry `json:"profiles,omitempty"`
 }
 
@@ -42,20 +39,7 @@ func NewCredentialStore(path string) *CredentialStore {
 	return &CredentialStore{path: path}
 }
 
-// Get returns the stored credential for the given domain, or nil.
-func (s *CredentialStore) Get(domain string) (*CredentialEntry, error) {
-	return withStoreReadLock(s.path, func() (*CredentialEntry, error) {
-		f, err := s.loadUnlocked()
-		if err != nil {
-			return nil, err
-		}
-		return cloneCredential(f.Domains[domain]), nil
-	})
-}
-
 // GetProfile returns the stored credential for a named profile.
-// If the credential file only has legacy domain-keyed entries, it imports the
-// best available legacy entry in memory without rewriting the file.
 func (s *CredentialStore) GetProfile(profile string) (*CredentialEntry, error) {
 	return withStoreReadLock(s.path, func() (*CredentialEntry, error) {
 		f, err := s.loadUnlocked()
@@ -67,31 +51,11 @@ func (s *CredentialStore) GetProfile(profile string) (*CredentialEntry, error) {
 			out.Profile = profile
 			return &out, nil
 		}
-		if entry := legacyProfileEntry(f, profile); entry != nil {
-			return entry, nil
-		}
 		return nil, nil
 	})
 }
 
-// Set stores a credential for the given domain, creating the file if needed.
-func (s *CredentialStore) Set(entry *CredentialEntry) error {
-	return withStoreLockError(s.path, func() error {
-		f, err := s.loadUnlocked()
-		if err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
-		}
-		if f == nil {
-			f = &credentialFile{Domains: make(map[string]*CredentialEntry)}
-		}
-		f.Domains[entry.Domain] = cloneCredential(entry)
-		return s.saveUnlocked(f)
-	})
-}
-
-// SetProfile stores a credential for a named profile and mirrors it by domain
-// for older SDK/CLI callers that still resolve credentials by domain. Team
-// credentials stay in their explicit profile and cannot replace personal lookup.
+// SetProfile stores a credential for a named profile.
 func (s *CredentialStore) SetProfile(profile string, entry *CredentialEntry) error {
 	return withStoreLockError(s.path, func() error {
 		f, err := s.loadUnlocked()
@@ -101,34 +65,15 @@ func (s *CredentialStore) SetProfile(profile string, entry *CredentialEntry) err
 		if f == nil {
 			f = &credentialFile{}
 		}
-		ensureCredentialMaps(f)
+		ensureProfiles(f)
 		cloned := *entry
 		cloned.Profile = profile
 		f.Profiles[profile] = &cloned
-		if cloned.Domain != "" && !(cloned.OwnerType == "Team" && cloned.AuthorizationVersion >= 2) {
-			f.Domains[cloned.Domain] = &cloned
-		}
 		return s.saveUnlocked(f)
 	})
 }
 
-// Delete removes the credential for the given domain.
-func (s *CredentialStore) Delete(domain string) error {
-	return withStoreLockError(s.path, func() error {
-		f, err := s.loadUnlocked()
-		if err != nil {
-			if errors.Is(err, os.ErrNotExist) {
-				return nil
-			}
-			return err
-		}
-		delete(f.Domains, domain)
-		return s.saveUnlocked(f)
-	})
-}
-
-// DeleteProfile removes the credential for a named profile. It removes the
-// mirrored domain entry only when it points at the same API key.
+// DeleteProfile removes only the named profile.
 func (s *CredentialStore) DeleteProfile(profile string) error {
 	return withStoreLockError(s.path, func() error {
 		f, err := s.loadUnlocked()
@@ -138,35 +83,12 @@ func (s *CredentialStore) DeleteProfile(profile string) error {
 			}
 			return err
 		}
-		entry := f.Profiles[profile]
-		if entry == nil {
-			delete(f.Profiles, profile)
-			return s.saveUnlocked(f)
-		}
 		delete(f.Profiles, profile)
-		if domainEntry := f.Domains[entry.Domain]; domainEntry != nil && domainEntry.APIKey == entry.APIKey {
-			delete(f.Domains, entry.Domain)
-		}
 		return s.saveUnlocked(f)
 	})
 }
 
-// List returns all stored credentials.
-func (s *CredentialStore) List() (map[string]*CredentialEntry, error) {
-	return withStoreReadLock(s.path, func() (map[string]*CredentialEntry, error) {
-		f, err := s.loadUnlocked()
-		if err != nil {
-			if errors.Is(err, os.ErrNotExist) {
-				return nil, nil
-			}
-			return nil, err
-		}
-		return cloneCredentialMap(f.Domains), nil
-	})
-}
-
-// ListProfiles returns profile-keyed credentials, importing legacy
-// domain-keyed entries in memory when no explicit profile exists.
+// ListProfiles returns the credentials keyed by profile name.
 func (s *CredentialStore) ListProfiles() (map[string]*CredentialEntry, error) {
 	return withStoreReadLock(s.path, func() (map[string]*CredentialEntry, error) {
 		f, err := s.loadUnlocked()
@@ -176,19 +98,9 @@ func (s *CredentialStore) ListProfiles() (map[string]*CredentialEntry, error) {
 			}
 			return nil, err
 		}
-		out := make(map[string]*CredentialEntry, len(f.Profiles)+len(f.Domains))
+		out := make(map[string]*CredentialEntry, len(f.Profiles))
 		for profile, entry := range f.Profiles {
 			cloned := *entry
-			cloned.Profile = profile
-			out[profile] = &cloned
-		}
-		for domain, entry := range f.Domains {
-			profile := legacyProfileName(domain)
-			if _, exists := out[profile]; exists {
-				continue
-			}
-			cloned := *entry
-			cloned.Domain = domain
 			cloned.Profile = profile
 			out[profile] = &cloned
 		}
@@ -205,7 +117,7 @@ func (s *CredentialStore) loadUnlocked() (*credentialFile, error) {
 	if err := json.Unmarshal(data, &f); err != nil {
 		return nil, err
 	}
-	ensureCredentialMaps(&f)
+	ensureProfiles(&f)
 	return &f, nil
 }
 
@@ -217,52 +129,8 @@ func (s *CredentialStore) saveUnlocked(f *credentialFile) error {
 	return atomicWriteFile(s.path, append(data, '\n'), 0o600)
 }
 
-func cloneCredential(entry *CredentialEntry) *CredentialEntry {
-	if entry == nil {
-		return nil
-	}
-	cloned := *entry
-	return &cloned
-}
-
-func cloneCredentialMap(entries map[string]*CredentialEntry) map[string]*CredentialEntry {
-	out := make(map[string]*CredentialEntry, len(entries))
-	for key, entry := range entries {
-		out[key] = cloneCredential(entry)
-	}
-	return out
-}
-
-func ensureCredentialMaps(f *credentialFile) {
-	if f.Domains == nil {
-		f.Domains = make(map[string]*CredentialEntry)
-	}
+func ensureProfiles(f *credentialFile) {
 	if f.Profiles == nil {
 		f.Profiles = make(map[string]*CredentialEntry)
 	}
-}
-
-func legacyProfileEntry(f *credentialFile, profile string) *CredentialEntry {
-	if profile == "default" {
-		if entry := f.Domains["fibe.gg"]; entry != nil {
-			cloned := *entry
-			cloned.Domain = "fibe.gg"
-			cloned.Profile = profile
-			return &cloned
-		}
-	}
-	if entry := f.Domains[profile]; entry != nil {
-		cloned := *entry
-		cloned.Domain = profile
-		cloned.Profile = profile
-		return &cloned
-	}
-	return nil
-}
-
-func legacyProfileName(domain string) string {
-	if domain == "fibe.gg" {
-		return "default"
-	}
-	return domain
 }
