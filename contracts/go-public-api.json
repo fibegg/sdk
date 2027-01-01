@@ -2408,6 +2408,11 @@
       "signature": "func (p SpecServiceDef) MarshalJSON() ([]byte, error)"
     },
     {
+      "id": "method.SpecServiceDef.UnmarshalJSON",
+      "kind": "method",
+      "signature": "func (p *SpecServiceDef) UnmarshalJSON(data []byte) error"
+    },
+    {
       "id": "method.SpecTemplateVersionSwitchParams.MarshalJSON",
       "kind": "method",
       "signature": "func (p SpecTemplateVersionSwitchParams) MarshalJSON() ([]byte, error)"
@@ -3085,7 +3090,7 @@
     {
       "id": "type.ImportTemplateLaunchParams",
       "kind": "type",
-      "signature": "type ImportTemplateLaunchParams struct {\n\tEnvPackAttachments *[]EnvPackAttachmentInput `json:\"env_pack_attachments,omitempty\"`\n\tHostID             int64                     `json:\"host_id\"`\n\tHostIdentifier     string                    `json:\"-\"`\n\tVersion            *int64                    `json:\"version,omitempty\"`\n\tName               string                    `json:\"name,omitempty\"`\n\tPersistVolumes     *bool                     `json:\"persist_volumes,omitempty\"`\n\tVariables          map[string]any            `json:\"variables,omitempty\"`\n\tEnvOverrides       map[string]string         `json:\"env_overrides,omitempty\"`\n\tServiceSubdomains  map[string]string         `json:\"service_subdomains,omitempty\"`\n\tServices           map[string]any            `json:\"services,omitempty\"`\n}"
+      "signature": "type ImportTemplateLaunchParams struct {\n\tGitHubInstallationID *int64                    `json:\"github_installation_id,omitempty\"`\n\tEnvPackAttachments   *[]EnvPackAttachmentInput `json:\"env_pack_attachments,omitempty\"`\n\tHostID               int64                     `json:\"host_id\"`\n\tHostIdentifier       string                    `json:\"-\"`\n\tVersion              *int64                    `json:\"version,omitempty\"`\n\tName                 string                    `json:\"name,omitempty\"`\n\tPersistVolumes       *bool                     `json:\"persist_volumes,omitempty\"`\n\tVariables            map[string]any            `json:\"variables,omitempty\"`\n\tEnvOverrides         map[string]string         `json:\"env_overrides,omitempty\"`\n\tServiceSubdomains    map[string]string         `json:\"service_subdomains,omitempty\"`\n\tServices             map[string]any            `json:\"services,omitempty\"`\n}"
     },
     {
       "id": "type.ImportTemplateListParams",
@@ -3420,7 +3425,7 @@
     {
       "id": "type.PlaygroundCreateParams",
       "kind": "type",
-      "signature": "type PlaygroundCreateParams struct {\n\tEnvPackAttachments *[]EnvPackAttachmentInput `json:\"env_pack_attachments,omitempty\"`\n\tName               string                    `json:\"name\"`\n\tSpecID             int64                     `json:\"spec_id\"`\n\tSpecIdentifier     string                    `json:\"-\"`\n\tHostID             *int64                    `json:\"host_id,omitempty\"`\n\tHostIdentifier     string                    `json:\"-\"`\n\tExpiresAt          *time.Time                `json:\"expires_at,omitempty\"`\n\tStopsAt            *time.Time                `json:\"stops_at,omitempty\"`\n\tNeverExpire        *bool                     `json:\"never_expire,omitempty\"`\n\tServices           map[string]*ServiceConfig `json:\"services,omitempty\"`\n\tBuildOverridesYAML map[string]any            `json:\"build_overrides_yaml,omitempty\"`\n\tEnvOverrides       map[string]string         `json:\"env_overrides,omitempty\"`\n\tOnlyServices       []string                  `json:\"only_services,omitempty\"`\n\tExceptServices     []string                  `json:\"except_services,omitempty\"`\n}"
+      "signature": "type PlaygroundCreateParams struct {\n\tEnvPackAttachments *[]EnvPackAttachmentInput `json:\"env_pack_attachments,omitempty\"`\n\tName               string                    `json:\"name\"`\n\tSpecID             int64                     `json:\"spec_id\"`\n\tSpecIdentifier     string                    `json:\"-\"`\n\tHostID             *int64                    `json:\"host_id,omitempty\"`\n\tHostIdentifier     string                    `json:\"-\"`\n\tExpiresAt          *time.Time                `json:\"expires_at,omitempty\"`\n\tStopsAt            *time.Time                `json:\"stops_at,omitempty\"`\n\tNeverExpire        *bool                     `json:\"never_expire,omitempty\"`\n\tServices           map[string]*ServiceConfig `json:\"services,omitempty\"`\n\tBuildOverridesYAML map[string]any            `json:\"build_overrides_yaml,omitempty\"`\n\tEnvOverrides       map[string]string         `json:\"env_overrides,omitempty\"`\n\tOnlyServices       []string                  `json:\"only_services,omitempty\"`\n\tRevisions          map[string]string         `json:\"revisions,omitempty\"`\n\tExceptServices     []string                  `json:\"except_services,omitempty\"`\n}"
     },
     {
       "id": "type.PlaygroundDebugParams",
@@ -3755,7 +3760,7 @@
     {
       "id": "type.SpecServiceDef",
       "kind": "type",
-      "signature": "type SpecServiceDef struct {\n\tName                 string           `json:\"name\"`\n\tType                 string           `json:\"type\"`\n\tRepositoryID         *int64           `json:\"repository_id,omitempty\"`\n\tRepositoryIdentifier string           `json:\"-\"`\n\tWorkdir              string           `json:\"workdir,omitempty\"`\n\tWorkflow             string           `json:\"workflow,omitempty\"`\n\tEnvFilePath          string           `json:\"env_file_path,omitempty\"`\n\tDockerfilePath       string           `json:\"dockerfile_path,omitempty\"`\n\tImage                string           `json:\"image,omitempty\"`\n\tExposure             *ServiceExposure `json:\"exposure,omitempty\"`\n\tJobWatch             *bool            `json:\"job_watch,omitempty\"`\n}"
+      "signature": "type SpecServiceDef struct {\n\tName                   string            `json:\"name\"`\n\tType                   string            `json:\"type\"`\n\tRepositoryID           *int64            `json:\"repository_id,omitempty\"`\n\tRepositoryIdentifier   string            `json:\"-\"`\n\tWorkdir                string            `json:\"workdir,omitempty\"`\n\tWorkflow               string            `json:\"workflow,omitempty\"`\n\tEnvFilePath            string            `json:\"env_file_path,omitempty\"`\n\tDockerfilePath         string            `json:\"dockerfile_path,omitempty\"`\n\tImage                  string            `json:\"image,omitempty\"`\n\tExposure               *ServiceExposure  `json:\"exposure,omitempty\"`\n\tBranch                 *string           `json:\"branch,omitempty\"`\n\tCreateBranch           *bool             `json:\"create_branch,omitempty\"`\n\tBaseBranch             *string           `json:\"base_branch,omitempty\"`\n\tStartCommand           *string           `json:\"start_command,omitempty\"`\n\tProduction             *bool             `json:\"production,omitempty\"`\n\tBuildTarget            *string           `json:\"build_target,omitempty\"`\n\tBuildArgs              map[string]string `json:\"build_args,omitempty\"`\n\tZerodowntime           *bool             `json:\"zerodowntime,omitempty\"`\n\tHealthcheckPath        *string           `json:\"healthcheck_path,omitempty\"`\n\tHealthcheckInterval    *string           `json:\"healthcheck_interval,omitempty\"`\n\tHealthcheckTimeout     *string           `json:\"healthcheck_timeout,omitempty\"`\n\tHealthcheckRetries     *uint32           `json:\"healthcheck_retries,omitempty\"`\n\tHealthcheckStartPeriod *string           `json:\"healthcheck_start_period,omitempty\"`\n\tJobWatch               *bool             `json:\"job_watch,omitempty\"`\n}"
     },
     {
       "id": "type.SpecTemplateVersionSwitchParams",
@@ -3795,7 +3800,7 @@
     {
       "id": "type.TaskTriggerParams",
       "kind": "type",
-      "signature": "type TaskTriggerParams struct {\n\tEnvPackAttachments *[]EnvPackAttachmentInput `json:\"env_pack_attachments,omitempty\"`\n\tSpecID             int64                     `json:\"spec_id\"`\n\tSpecIdentifier     string                    `json:\"-\"`\n\tHostID             *int64                    `json:\"host_id,omitempty\"`\n\tHostIdentifier     string                    `json:\"-\"`\n\tName               string                    `json:\"name,omitempty\"`\n\tEnvOverrides       map[string]string         `json:\"env_overrides,omitempty\"`\n\tOnlyServices       []string                  `json:\"only_services,omitempty\"`\n\tExceptServices     []string                  `json:\"except_services,omitempty\"`\n}"
+      "signature": "type TaskTriggerParams struct {\n\tEnvPackAttachments *[]EnvPackAttachmentInput `json:\"env_pack_attachments,omitempty\"`\n\tSpecID             int64                     `json:\"spec_id\"`\n\tSpecIdentifier     string                    `json:\"-\"`\n\tHostID             *int64                    `json:\"host_id,omitempty\"`\n\tHostIdentifier     string                    `json:\"-\"`\n\tName               string                    `json:\"name,omitempty\"`\n\tEnvOverrides       map[string]string         `json:\"env_overrides,omitempty\"`\n\tOnlyServices       []string                  `json:\"only_services,omitempty\"`\n\tRevisions          map[string]string         `json:\"revisions,omitempty\"`\n\tExceptServices     []string                  `json:\"except_services,omitempty\"`\n}"
     },
     {
       "id": "type.TeamGitAuthority",

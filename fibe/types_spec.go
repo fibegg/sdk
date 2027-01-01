@@ -132,17 +132,64 @@ const (
 
 // SpecServiceDef defines a service in a spec template.
 type SpecServiceDef struct {
-	Name                 string           `json:"name"`
-	Type                 string           `json:"type"`
-	RepositoryID         *int64           `json:"repository_id,omitempty"`
-	RepositoryIdentifier string           `json:"-"`
-	Workdir              string           `json:"workdir,omitempty"`
-	Workflow             string           `json:"workflow,omitempty"`
-	EnvFilePath          string           `json:"env_file_path,omitempty"`
-	DockerfilePath       string           `json:"dockerfile_path,omitempty"`
-	Image                string           `json:"image,omitempty"`
-	Exposure             *ServiceExposure `json:"exposure,omitempty"`
-	JobWatch             *bool            `json:"job_watch,omitempty"`
+	cleared                []string
+	Name                   string            `json:"name"`
+	Type                   string            `json:"type"`
+	RepositoryID           *int64            `json:"repository_id,omitempty"`
+	RepositoryIdentifier   string            `json:"-"`
+	Workdir                string            `json:"workdir,omitempty"`
+	Workflow               string            `json:"workflow,omitempty"`
+	EnvFilePath            string            `json:"env_file_path,omitempty"`
+	DockerfilePath         string            `json:"dockerfile_path,omitempty"`
+	Image                  string            `json:"image,omitempty"`
+	Exposure               *ServiceExposure  `json:"exposure,omitempty"`
+	Branch                 *string           `json:"branch,omitempty"`
+	CreateBranch           *bool             `json:"create_branch,omitempty"`
+	BaseBranch             *string           `json:"base_branch,omitempty"`
+	StartCommand           *string           `json:"start_command,omitempty"`
+	Production             *bool             `json:"production,omitempty"`
+	BuildTarget            *string           `json:"build_target,omitempty"`
+	BuildArgs              map[string]string `json:"build_args,omitempty"`
+	Zerodowntime           *bool             `json:"zerodowntime,omitempty"`
+	HealthcheckPath        *string           `json:"healthcheck_path,omitempty"`
+	HealthcheckInterval    *string           `json:"healthcheck_interval,omitempty"`
+	HealthcheckTimeout     *string           `json:"healthcheck_timeout,omitempty"`
+	HealthcheckRetries     *uint32           `json:"healthcheck_retries,omitempty"`
+	HealthcheckStartPeriod *string           `json:"healthcheck_start_period,omitempty"`
+	JobWatch               *bool             `json:"job_watch,omitempty"`
+}
+
+// UnmarshalJSON preserves explicit clears separately from omitted label defaults.
+// Compose validation can return retries as a decimal string.
+func (p *SpecServiceDef) UnmarshalJSON(data []byte) error {
+	type plain SpecServiceDef
+	var wire struct {
+		plain
+		Retries *json.Number `json:"healthcheck_retries"`
+	}
+	if err := json.Unmarshal(data, &wire); err != nil {
+		return err
+	}
+	out := SpecServiceDef(wire.plain)
+	if wire.Retries != nil {
+		n, err := strconv.ParseUint(wire.Retries.String(), 10, 32)
+		if err != nil {
+			return fmt.Errorf("healthcheck_retries: %w", err)
+		}
+		v := uint32(n)
+		out.HealthcheckRetries = &v
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+	for _, key := range []string{"production", "zerodowntime", "branch", "healthcheck_path", "healthcheck_interval", "healthcheck_timeout", "healthcheck_retries", "healthcheck_start_period"} {
+		if string(fields[key]) == "null" {
+			out.cleared = append(out.cleared, key)
+		}
+	}
+	*p = out
+	return nil
 }
 
 func (p SpecServiceDef) MarshalJSON() ([]byte, error) {
@@ -151,12 +198,20 @@ func (p SpecServiceDef) MarshalJSON() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	var body map[string]any
+	var body map[string]json.RawMessage
 	if err := json.Unmarshal(data, &body); err != nil {
 		return nil, err
 	}
 	if p.RepositoryIdentifier != "" {
-		body["repository_id"] = p.RepositoryIdentifier
+		body["repository_id"], err = json.Marshal(p.RepositoryIdentifier)
+		if err != nil {
+			return nil, err
+		}
+	}
+	for _, key := range p.cleared {
+		if _, present := body[key]; !present {
+			body[key] = nil
+		}
 	}
 	return json.Marshal(body)
 }

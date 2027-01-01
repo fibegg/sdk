@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 )
 
@@ -134,4 +135,35 @@ func resetFromFileFlagsForTest(t *testing.T) {
 		flagFromFile = oldFlag
 		rawPayload = oldRaw
 	})
+}
+
+func TestSpecUpdateFileKeepsRolloutFields(t *testing.T) {
+	setupAuthTest(t)
+	resetFromFileFlagsForTest(t)
+	flagFromFile = t.TempDir() + "/spec.json"
+	if err := os.WriteFile(flagFromFile, []byte(`{"services":[{"name":"web","type":"dynamic","production":false,"zerodowntime":true,"branch":null,"healthcheck_retries":"4","healthcheck_path":"/ready"}]}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var patched map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPatch || r.URL.Path != "/api/specs/7" {
+			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+		}
+		if err := json.NewDecoder(r.Body).Decode(&patched); err != nil {
+			t.Error(err)
+		}
+		_, _ = w.Write([]byte(`{"id":7,"name":"web"}`))
+	}))
+	defer srv.Close()
+	t.Setenv("FIBE_DOMAIN", srv.URL)
+	t.Setenv("FIBE_API_KEY", "pk_test")
+	cmd := specsCmd()
+	cmd.SetArgs([]string{"update", "7"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	svc := patched["spec"].(map[string]any)["services"].([]any)[0].(map[string]any)
+	if branch, ok := svc["branch"]; !ok || branch != nil || svc["production"] != false || svc["zerodowntime"] != true || svc["healthcheck_retries"] != float64(4) || svc["healthcheck_path"] != "/ready" {
+		t.Fatalf("incorrect service payload: %#v", svc)
+	}
 }

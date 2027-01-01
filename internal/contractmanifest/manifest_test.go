@@ -120,6 +120,26 @@ func TestV03PreservesExistingAPIOutsideApprovedFeatures(t *testing.T) {
 func withoutApprovedFeatureFields(declaration Declaration) string {
 	allowed := make(map[string]bool)
 	switch declaration.ID {
+	case "type.ImportTemplateLaunchParams":
+		allowed["GitHubInstallationID *int64 `json:\"github_installation_id,omitempty\"`"] = true
+	case "type.PlaygroundCreateParams":
+		allowed["Revisions map[string]string `json:\"revisions,omitempty\"`"] = true
+	case "type.SpecServiceDef":
+		allowed["BaseBranch *string `json:\"base_branch,omitempty\"`"] = true
+		allowed["Branch *string `json:\"branch,omitempty\"`"] = true
+		allowed["BuildArgs map[string]string `json:\"build_args,omitempty\"`"] = true
+		allowed["BuildTarget *string `json:\"build_target,omitempty\"`"] = true
+		allowed["CreateBranch *bool `json:\"create_branch,omitempty\"`"] = true
+		allowed["HealthcheckInterval *string `json:\"healthcheck_interval,omitempty\"`"] = true
+		allowed["HealthcheckPath *string `json:\"healthcheck_path,omitempty\"`"] = true
+		allowed["HealthcheckRetries *uint32 `json:\"healthcheck_retries,omitempty\"`"] = true
+		allowed["HealthcheckStartPeriod *string `json:\"healthcheck_start_period,omitempty\"`"] = true
+		allowed["HealthcheckTimeout *string `json:\"healthcheck_timeout,omitempty\"`"] = true
+		allowed["Production *bool `json:\"production,omitempty\"`"] = true
+		allowed["StartCommand *string `json:\"start_command,omitempty\"`"] = true
+		allowed["Zerodowntime *bool `json:\"zerodowntime,omitempty\"`"] = true
+	case "type.TaskTriggerParams":
+		allowed["Revisions map[string]string `json:\"revisions,omitempty\"`"] = true
 	case "type.AgentUpdateParams":
 		allowed["ClearVPN bool `json:\"-\"`"] = true
 		fallthrough

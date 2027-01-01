@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.15] - 2027-01-01
+
+### Added
+
+- The Go SDK, CLI and MCP tools support Task revisions and template installation choices.
+
+### Fixed
+
+- Spec updates preserve zero-downtime settings, health checks, build options and branch choices, including explicit clears and false values.
+- Compose health check retries can be read as a number or a decimal string.
+
 ## [0.4.14] - 2026-12-29
 
 ### Changed
